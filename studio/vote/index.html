@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="description" content="학생회 선거용 기표소 투표 프로그램. 익명, 인터넷 없이 동작, 후보별 합계만 기기에 저장.">
+<title>학생 선거 투표 · 노안중학교</title>
+<link rel="icon" href="../../assets/noan-ai-icon-32.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#14213d">
+<!--
+  학생 선거 투표 (기표소 방식) — 파일 하나, 인터넷 없이 동작.
+  · 누가 누구를 찍었는지 기록하지 않습니다. 후보별 합계와 투표자 수만 이 기기에 저장합니다.
+  · 한 명이 투표하면 화면이 잠기고, 진행 요원이 번호를 눌러야 다음 사람이 투표할 수 있습니다.
+  · 합계는 관리자 번호로 봉인합니다. 번호 없이 기록을 고치면 개표 때 경고가 뜹니다.
+-->
+<style>
+:root{--ink:#14213d;--sub:#5a6478;--line:#d9d4c7;--paper:#fffdf7;--bg:#f2efe6;--navy:#14213d;--navy-2:#1f3564;--gold:#a8853f;--red:#c8102e;--ok:#12715a;--bad:#b3261e}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;word-break:keep-all;display:flex;flex-direction:column}
+#top{background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 22px;font-size:17px;border-bottom:3px solid var(--gold)}
+#top b{font-weight:800;letter-spacing:.3px}#top span{opacity:.85;font-size:15px;white-space:nowrap}
+#app{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 20px 36px}
+.wrap{width:100%;max-width:900px;animation:fadein .3s ease both}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+h1{font-size:40px;font-weight:900;line-height:1.25;text-align:center;letter-spacing:-.5px}
+h2{font-size:25px;font-weight:800;margin-bottom:10px}
+p.lead{font-size:21px;color:var(--sub);text-align:center;margin-top:10px;line-height:1.55}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:24px;margin-top:18px;box-shadow:0 1px 0 #fff inset,0 6px 18px rgba(20,33,61,.06)}
+.btn{font:inherit;font-size:21px;font-weight:800;border:0;border-radius:12px;padding:15px 28px;min-height:62px;background:var(--navy);color:#fff;cursor:pointer;transition:transform .08s,background .15s}
+.btn:active{transform:translateY(1px);background:var(--navy-2)}
+.btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.btn.bad{background:var(--bad)}.btn.ok{background:var(--ok)}
+.btn.big{font-size:27px;min-height:82px;padding:20px 44px}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:20px}
+.kicker{font-size:16px;font-weight:800;color:var(--gold);text-align:center;letter-spacing:6px;margin-bottom:10px}
+.emblem{width:112px;height:112px;margin:0 auto 18px;display:block}
+.pulse{position:relative}.pulse:before{content:"";position:absolute;inset:-8px;border-radius:18px;border:2px solid var(--navy);opacity:0;animation:ring 2.6s ease-out infinite}
+@keyframes ring{0%{opacity:.35;transform:scale(.96)}70%,100%{opacity:0;transform:scale(1.06)}}
+/* ballot paper */
+.paper{background:var(--paper);border:2px solid var(--ink);border-radius:6px;margin-top:20px;box-shadow:0 10px 26px rgba(20,33,61,.12);overflow:hidden}
+.p-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:2px solid var(--ink);background:#f6f1e3}
+.p-head span{font-size:17px;font-weight:800;letter-spacing:10px;color:var(--sub)}
+.p-head b{font-size:26px;font-weight:900}
+.rowb{font:inherit;color:inherit;width:100%;display:grid;grid-template-columns:96px 1fr 132px;align-items:stretch;background:none;border:0;border-bottom:1.5px solid var(--ink);cursor:pointer;text-align:left;min-height:112px;transition:background .15s}
+.rowb:last-child{border-bottom:0}
+.rowb:active{background:#f3ecd8}
+.rowb.sel{background:#fbf3df}
+.rowb.dim{opacity:.38}
+.rowb .no{display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:900;border-right:1.5px solid var(--ink)}
+.rowb .nm{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:10px 20px;font-size:34px;font-weight:900;line-height:1.2}
+.rowb .nm small{font-size:17px;font-weight:600;color:var(--sub);line-height:1.35}
+.rowb .box{display:flex;align-items:center;justify-content:center;border-left:1.5px solid var(--ink);position:relative}
+.rowb .box:before{content:"기표란";position:absolute;top:8px;font-size:12px;color:#9a917c;letter-spacing:2px}
+.rowb .box svg{width:64px;height:64px;opacity:0;transform:scale(1.9) rotate(-18deg)}
+.rowb.sel .box svg{opacity:1;transform:scale(1) rotate(-8deg);transition:transform .22s cubic-bezier(.2,1.4,.4,1),opacity .1s}
+.rowb.yn{grid-template-columns:1fr 132px}.rowb.yn .nm{font-size:38px;padding-left:28px}
+.rowb.abst{min-height:76px;background:#f7f4ea}.rowb.abst .nm{font-size:22px;color:var(--sub);font-weight:700}.rowb.abst .no{font-size:24px;color:var(--sub)}
+.subject{text-align:center;font-size:30px;font-weight:900;margin-top:16px}.subject small{display:block;font-size:18px;font-weight:600;color:var(--sub);margin-top:4px}
+.rv{display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px;padding:18px 22px;border-bottom:1.5px solid var(--ink);font-size:22px}
+.rv:last-child{border-bottom:0}.rv b{display:block;font-size:30px;font-weight:900;margin-top:2px}.rv svg{width:54px;height:54px;transform:rotate(-8deg)}
+/* cast animation */
+.urn{width:220px;height:220px;margin:0 auto 6px;position:relative}
+.urn svg{width:100%;height:100%}
+.slip{position:absolute;left:50%;top:-34px;width:92px;height:62px;margin-left:-46px;background:var(--paper);border:2px solid var(--ink);border-radius:3px;animation:drop 1.25s cubic-bezier(.5,0,.6,1) .15s both}
+.slip:after{content:"";position:absolute;right:10px;top:16px;width:22px;height:22px;border:3px solid var(--red);border-radius:50%}
+@keyframes drop{0%{transform:translateY(-40px);opacity:0}18%{opacity:1}70%{transform:translateY(74px) scaleY(.5);opacity:1}100%{transform:translateY(96px) scaleY(.1);opacity:0}}
+.after{animation:rise .5s ease 1.2s both}
+/* keypad */
+#ov{position:fixed;inset:0;background:rgba(14,22,40,.6);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+#ov.on{display:flex}
+.pad{background:var(--paper);border-radius:18px;padding:24px;width:100%;max-width:380px;text-align:center;border-top:5px solid var(--gold);animation:rise .2s ease both}
+.pad h3{font-size:22px;font-weight:800}
+.pad .hint{font-size:16px;color:var(--sub);margin-top:6px;min-height:22px}
+.dots{font-size:32px;letter-spacing:10px;height:52px;margin:10px 0;font-weight:900}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.keys button{font:inherit;font-size:28px;font-weight:800;height:68px;border-radius:12px;border:2px solid var(--line);background:#fff;cursor:pointer}
+.keys button:active{background:#f3ecd8}
+.keys .fn{font-size:18px;color:var(--sub)}
+/* setup */
+label{display:block;font-size:17px;font-weight:700;margin:14px 0 6px}
+input[type=text],input[type=number],input[type=password],select{font:inherit;font-size:20px;width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:10px;background:#fff;-webkit-user-select:text;user-select:text}
+input:focus,select:focus{outline:3px solid rgba(31,53,100,.25);border-color:var(--navy-2)}
+.race{border:2px solid var(--line);border-radius:12px;padding:16px;margin-top:14px;background:#fff}
+.crow{display:grid;grid-template-columns:70px 1fr 1.3fr 44px;gap:8px;margin-top:8px;align-items:center}
+.crow button,.mini{font:inherit;font-size:16px;font-weight:700;border:2px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;min-height:44px}
+.note{font-size:16px;color:var(--sub);line-height:1.6;margin-top:10px}
+.warn{background:#fff6dc;border:1px solid #e6cf8a;border-radius:10px;padding:12px 14px;font-size:16px;line-height:1.6;margin-top:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.backlink{display:inline-block;margin-bottom:14px;font-size:16px;font-weight:700;color:var(--navy-2);text-decoration:none}
+/* results */
+.res{margin-top:16px}
+.bar{display:grid;grid-template-columns:230px 1fr 140px;gap:12px;align-items:center;margin:12px 0;font-size:20px}
+.bar .t{font-weight:800}
+.bar .g{height:30px;background:#e9e4d6;border-radius:6px;overflow:hidden}
+.bar .g i{display:block;height:100%;background:var(--navy-2);border-radius:6px;transform-origin:left;animation:grow .9s cubic-bezier(.2,.8,.2,1) .2s both}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.bar.win .g i{background:var(--ok)}
+.bar .n{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:14px;font-weight:800;padding:2px 10px;border-radius:999px;background:var(--ok);color:#fff;margin-left:8px;vertical-align:middle}
+.seal{font-size:17px;font-weight:700;padding:10px 14px;border-radius:10px;margin-top:14px}
+.seal.ok{background:#e4f3ec;color:var(--ok)}.seal.bad{background:#fbe9e7;color:var(--bad)}
+.count{font-size:68px;font-weight:900;font-variant-numeric:tabular-nums}
+.gear,.fsb{position:fixed;bottom:14px;width:50px;height:50px;border-radius:50%;border:0;background:rgba(20,33,61,.1);font-size:22px;cursor:pointer;z-index:5;color:var(--ink)}
+.gear{right:14px}.fsb{left:14px}
+.sign{display:none}
+@media (max-width:640px){h1{font-size:29px}#top{padding:10px 14px;font-size:15px}.bar{grid-template-columns:1fr;gap:4px}.bar .n{text-align:left}.two{grid-template-columns:1fr}.crow{grid-template-columns:60px 1fr 44px}.crow .nt{grid-column:1/-1}
+  .rowb{grid-template-columns:64px 1fr 92px;min-height:92px}.rowb .no{font-size:32px}.rowb .nm{font-size:25px;padding:8px 12px}.rowb .box svg{width:50px;height:50px}.rowb.yn{grid-template-columns:1fr 92px}.p-head b{font-size:20px}.p-head span{letter-spacing:5px;font-size:14px}}
+@media (prefers-reduced-motion:reduce){.wrap,.pad,.after,.bar .g i{animation:none}.slip{animation-duration:.01s}.pulse:before{display:none}.rowb .box svg{transition:none}}
+@media print{body{background:#fff}.noprint,.gear,.fsb,#top{display:none!important}#app{padding:0;justify-content:flex-start}.card{border:0;padding:0;box-shadow:none;background:#fff}.bar .g i{animation:none}
+  .sign{display:block;margin-top:40px;font-size:16px;line-height:2.6}}
+</style>
+</head>
+<body>
+<div id="top"></div>
+<div id="app"></div>
+<div id="ov"></div>
+<script>
+(function () {
+  "use strict";
+  var CFG_KEY = "schoolvote.config.v1", ST_KEY = "schoolvote.state.v1", IDLE_MS = 90000;
+  var app = document.getElementById("app"), ov = document.getElementById("ov"), topEl = document.getElementById("top"), status = "";
+  var STAMP = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#c8102e" stroke-width="4"/><path d="M21 12v24M21 21l12 7" fill="none" stroke="#c8102e" stroke-width="4.5" stroke-linecap="round"/></svg>';
+  var URN = '<svg viewBox="0 0 220 220" aria-hidden="true"><rect x="38" y="84" width="144" height="112" rx="8" fill="#14213d"/><rect x="28" y="66" width="164" height="26" rx="6" fill="#1f3564"/><rect x="74" y="74" width="72" height="9" rx="4.5" fill="#0b1220"/><rect x="38" y="92" width="144" height="5" fill="#a8853f"/><circle cx="110" cy="146" r="26" fill="none" stroke="#a8853f" stroke-width="5"/><path d="M106 133v26M106 143l13 8" fill="none" stroke="#a8853f" stroke-width="5.5" stroke-linecap="round"/></svg>';
+  var cfg = load(CFG_KEY), st = load(ST_KEY), sessionKey = null, idleTimer = null;
+
+  /* ---------- small helpers ---------- */
+  function load(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { alertBox("이 기기에 저장할 수 없어요. 시크릿(비공개) 창이 아닌 일반 창에서 열어 주세요."); return false; } }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function el(html) { var d = document.createElement("div"); d.innerHTML = html; return d.firstElementChild; }
+  function show(html) {
+    clearTimeout(idleTimer);
+    topEl.innerHTML = "<b>" + esc(cfg && cfg.title ? cfg.title : "학생 선거 투표") + "</b><span>" + esc(status) + "</span>";
+    app.innerHTML = '<div class="wrap">' + html + "</div>"; window.scrollTo(0, 0); return app.firstElementChild;
+  }
+  function fullscreen() { var d = document.documentElement; try { if (!document.fullscreenElement) (d.requestFullscreen || d.webkitRequestFullscreen).call(d); else (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { /* not supported */ } }
+  function on(root, sel, fn) { var n = root.querySelector(sel); if (n) n.addEventListener("click", fn); return n; }
+  function rand() { var a = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(a); return Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
+  function beep(freq, ms) {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      var ctx = beep.ctx || (beep.ctx = new AC()), o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = freq; o.type = "sine"; g.gain.value = 0.15; o.connect(g); g.connect(ctx.destination);
+      o.start(); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + ms / 1000); o.stop(ctx.currentTime + ms / 1000);
+    } catch (e) { /* sound is optional */ }
+  }
+
+  /* ---------- SHA-256 (sync, no dependencies) ---------- */
+  function sha256(str) {
+    var K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+    var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    var s = unescape(encodeURIComponent(str)), l = s.length, words = [], i, j;
+    function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+    for (i = 0; i < l; i++) words[i >> 2] |= (s.charCodeAt(i) & 0xff) << (24 - (i % 4) * 8);
+    words[l >> 2] |= 0x80 << (24 - (l % 4) * 8);
+    words[(((l + 8) >> 6) << 4) + 15] = l * 8;
+    for (j = 0; j < words.length; j += 16) {
+      var w = [], a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (i = 0; i < 64; i++) {
+        if (i < 16) w[i] = words[j + i] | 0;
+        else w[i] = (w[i - 16] + (rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3)) + w[i - 7] + (rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10))) | 0;
+        var t1 = (h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+        var t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    return H.map(function (x) { return ("00000000" + (x >>> 0).toString(16)).slice(-8); }).join("");
+  }
+  function deriveKey(pin) { return sha256(cfg.salt + "|admin|" + pin); }
+  function sealOf(key, s) {
+    var parts = [String(s.ballots)];
+    cfg.races.forEach(function (r) { optionKeys(r).forEach(function (k) { parts.push(r.id + ":" + k + "=" + ((s.tallies[r.id] || {})[k] || 0)); }); });
+    return sha256(key + "|" + cfg.id + "|" + parts.join(","));
+  }
+
+  /* ---------- election model ---------- */
+  function optionKeys(r) {
+    var keys = r.type === "yesno" ? ["yes", "no"] : r.candidates.map(function (c) { return "c" + c.no; });
+    if (r.allowAbstain) keys.push("abstain");
+    return keys;
+  }
+  function optionLabel(r, k) {
+    if (k === "abstain") return "기권";
+    if (k === "yes") return "찬성";
+    if (k === "no") return "반대";
+    var c = r.candidates.filter(function (x) { return "c" + x.no === k; })[0];
+    return c ? "기호 " + c.no + "번 " + c.name : k;
+  }
+  function emptyTallies() { var t = {}; cfg.races.forEach(function (r) { t[r.id] = {}; optionKeys(r).forEach(function (k) { t[r.id][k] = 0; }); }); return t; }
+
+  /* ---------- keypad overlay ---------- */
+  function askCode(title, hint, done, opts) {
+    opts = opts || {}; var val = "";
+    ov.innerHTML = "";
+    var box = el('<div class="pad"><h3>' + esc(title) + '</h3><div class="hint">' + esc(hint || "") + '</div><div class="dots"></div><div class="keys"></div></div>');
+    var dots = box.querySelector(".dots"), keys = box.querySelector(".keys"), hintEl = box.querySelector(".hint");
+    function paint() { dots.textContent = val.replace(/./g, "●"); }
+    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "취소", "0", "지움"].forEach(function (k) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = k; if (isNaN(+k)) b.className = "fn";
+      b.addEventListener("click", function () {
+        if (k === "취소") { close(); if (opts.onCancel) opts.onCancel(); return; }
+        if (k === "지움") { val = val.slice(0, -1); paint(); return; }
+        if (val.length < 8) { val += k; paint(); }
+      });
+      keys.appendChild(b);
+    });
+    var okBtn = el('<button type="button" class="btn" style="width:100%;margin-top:12px">확인</button>');
+    okBtn.addEventListener("click", function () {
+      var res = done(val);
+      if (res === false) { val = ""; paint(); hintEl.textContent = "번호가 맞지 않아요. 다시 눌러 주세요."; hintEl.style.color = "var(--bad)"; beep(220, 250); } else if (ov.firstChild === box) close();
+    });
+    box.appendChild(okBtn);
+    function close() { ov.classList.remove("on"); ov.innerHTML = ""; }
+    ov.appendChild(box); ov.classList.add("on"); paint();
+  }
+  function alertBox(msg, then) {
+    ov.innerHTML = "";
+    var box = el('<div class="pad"><h3 style="line-height:1.5;font-size:20px">' + esc(msg) + '</h3><button type="button" class="btn" style="width:100%;margin-top:16px">확인</button></div>');
+    box.querySelector("button").addEventListener("click", function () { ov.classList.remove("on"); ov.innerHTML = ""; if (then) then(); });
+    ov.appendChild(box); ov.classList.add("on");
+  }
+  function confirmBox(msg, yesLabel, yes) {
+    ov.innerHTML = "";
+    var box = el('<div class="pad"><h3 style="line-height:1.5;font-size:20px">' + esc(msg) + '</h3><div class="row"><button type="button" class="btn ghost" data-n>아니요</button><button type="button" class="btn" data-y>' + esc(yesLabel) + "</button></div></div>");
+    function close() { ov.classList.remove("on"); ov.innerHTML = ""; }
+    box.querySelector("[data-n]").addEventListener("click", close);
+    box.querySelector("[data-y]").addEventListener("click", function () { close(); yes(); });
+    ov.appendChild(box); ov.classList.add("on");
+  }
+  function needAdmin(then) {
+    askCode("관리자 번호", "선거 담당 선생님만 눌러 주세요", function (pin) {
+      var key = deriveKey(pin);
+      if (sha256("check|" + key) !== cfg.pinCheck) return false;
+      sessionKey = key; then();
+    });
+  }
+
+  /* ---------- setup ---------- */
+  function defaultDraft() {
+    return { title: "", voters: "", device: "1번 기표소", staffOn: true, races: [{ title: "학생회장", type: "pick", allowAbstain: true, candidates: [{ no: 1, name: "", note: "" }, { no: 2, name: "", note: "" }] }] };
+  }
+  function viewSetup(draft) {
+    status = "선거 준비";
+    draft = draft || defaultDraft();
+    var racesHtml = draft.races.map(function (r, ri) {
+      var cands = r.type === "yesno" ? '<div class="note">후보 한 명(또는 한 팀)에 대해 찬성·반대를 묻습니다. 아래에 후보 이름을 적어 주세요.</div>' : "";
+      cands += r.candidates.map(function (c, ci) {
+        return '<div class="crow"><input type="number" min="1" data-f="no" data-r="' + ri + '" data-c="' + ci + '" value="' + esc(c.no) + '" aria-label="기호">' +
+          '<input type="text" data-f="name" data-r="' + ri + '" data-c="' + ci + '" value="' + esc(c.name) + '" placeholder="후보 이름 (팀이면 「김○○ · 이○○」)">' +
+          '<input type="text" class="nt" data-f="note" data-r="' + ri + '" data-c="' + ci + '" value="' + esc(c.note) + '" placeholder="한 줄 소개 (선택)">' +
+          '<button type="button" data-delc="' + ri + "," + ci + '" aria-label="후보 지우기">✕</button></div>';
+      }).join("");
+      return '<div class="race"><div class="two"><div><label>무엇을 뽑나요</label><input type="text" data-f="title" data-r="' + ri + '" value="' + esc(r.title) + '" placeholder="예) 학생회장"></div>' +
+        '<div><label>투표 방식</label><select data-f="type" data-r="' + ri + '"><option value="pick"' + (r.type === "pick" ? " selected" : "") + '>후보 중 한 명(한 팀) 고르기</option><option value="yesno"' + (r.type === "yesno" ? " selected" : "") + ">후보 한 명 찬성·반대</option></select></div></div>" +
+        '<label>후보 (기호 · 이름 · 한 줄 소개)</label>' + cands +
+        '<div class="row" style="justify-content:flex-start;margin-top:10px">' + (r.type === "pick" ? '<button type="button" class="mini" data-addc="' + ri + '">＋ 후보 추가</button>' : "") +
+        '<label style="margin:0;display:flex;align-items:center;gap:8px;font-weight:700"><input type="checkbox" data-f="allowAbstain" data-r="' + ri + '"' + (r.allowAbstain ? " checked" : "") + ' style="width:22px;height:22px"> 기권 버튼 넣기</label>' +
+        (draft.races.length > 1 ? '<button type="button" class="mini" data-delr="' + ri + '">이 투표 지우기</button>' : "") + "</div></div>";
+    }).join("");
+    var root = show((location.protocol.indexOf("http") === 0 ? '<a class="backlink" href="../index.html">← 수업 도구로</a>' : "") + '<div class="kicker">선 거 준 비</div><h1>학생 선거 투표 만들기</h1><p class="lead">담당 선생님이 한 번만 설정하면 됩니다.</p>' +
+      '<div class="card"><h2>1. 선거 정보</h2><label>선거 이름</label><input type="text" id="s-title" value="' + esc(draft.title) + '" placeholder="예) 2027학년도 학생회 임원 선거">' +
+      '<div class="two"><div><label>투표할 학생 수 (선택, 투표율 계산용)</label><input type="number" id="s-voters" min="0" value="' + esc(draft.voters) + '" placeholder="예) 58"></div>' +
+      '<div><label>이 기기 이름</label><input type="text" id="s-device" value="' + esc(draft.device) + '" placeholder="예) 1번 기표소"></div></div></div>' +
+      '<div class="card"><h2>2. 투표 내용</h2><div class="note">회장·부회장을 따로 뽑으면 「투표 추가」로 두 개를 만드세요. 한 팀으로 나오면 후보 이름에 두 사람을 같이 적으세요.</div>' + racesHtml +
+      '<div class="row" style="justify-content:flex-start"><button type="button" class="mini" id="s-addr">＋ 투표 추가</button></div></div>' +
+      '<div class="card"><h2>3. 번호 정하기</h2><div class="two"><div><label>관리자 번호 (숫자 4~8자리)</label><input type="password" inputmode="numeric" id="s-pin" autocomplete="off"></div>' +
+      '<div><label>관리자 번호 한 번 더</label><input type="password" inputmode="numeric" id="s-pin2" autocomplete="off"></div></div>' +
+      '<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="s-staffon"' + (draft.staffOn ? " checked" : "") + ' style="width:22px;height:22px"> 한 명 투표할 때마다 진행 요원 번호로 잠금 풀기 (권장)</label>' +
+      '<div id="s-staffbox"><label>진행 요원 번호 (숫자 2~4자리, 관리자 번호와 다르게)</label><input type="password" inputmode="numeric" id="s-staff" autocomplete="off"></div>' +
+      '<div class="warn">⚠️ 관리자 번호를 잊으면 개표할 수 없어요. 종이에 적어 봉투에 넣어 두세요.<br>이 프로그램은 <b>누가 누구를 찍었는지 기록하지 않고</b>, 후보별 합계만 이 기기에 저장합니다.</div></div>' +
+      '<div class="row"><button type="button" class="btn ghost" id="s-import">설정 파일 불러오기</button><button type="button" class="btn ghost" id="s-preview">투표 화면 미리 보기</button><button type="button" class="btn big" id="s-start">투표 시작</button></div>' +
+      '<input type="file" id="s-file" accept=".json,application/json" style="display:none">');
+
+    function read() {
+      draft.title = root.querySelector("#s-title").value.trim(); draft.voters = root.querySelector("#s-voters").value; draft.device = root.querySelector("#s-device").value.trim() || "기표소";
+      draft.staffOn = root.querySelector("#s-staffon").checked;
+      Array.prototype.forEach.call(root.querySelectorAll("[data-f]"), function (inp) {
+        var r = draft.races[+inp.getAttribute("data-r")], f = inp.getAttribute("data-f"), c = inp.getAttribute("data-c");
+        var v = inp.type === "checkbox" ? inp.checked : inp.value;
+        if (c == null) r[f] = typeof v === "string" ? v.trim() : v; else r.candidates[+c][f] = f === "no" ? parseInt(v, 10) || 0 : v.trim();
+      });
+      draft.races.forEach(function (r) { if (r.type === "yesno") r.candidates = r.candidates.slice(0, 1); if (!r.candidates.length) r.candidates = [{ no: 1, name: "", note: "" }]; });
+      return draft;
+    }
+    function validate() {
+      read();
+      if (!draft.title) return "선거 이름을 적어 주세요.";
+      for (var i = 0; i < draft.races.length; i++) {
+        var r = draft.races[i], seen = {};
+        if (!r.title) return "「무엇을 뽑나요」를 적어 주세요.";
+        if (r.type === "pick" && r.candidates.length < 2) return "「" + r.title + "」 후보가 한 명이면 투표 방식을 「찬성·반대」로 바꿔 주세요.";
+        for (var j = 0; j < r.candidates.length; j++) {
+          var c = r.candidates[j];
+          if (!c.name) return "「" + r.title + "」 후보 이름이 빈 칸이 있어요.";
+          if (r.type === "pick") { if (!(c.no > 0)) return "「" + r.title + "」 기호는 1 이상의 숫자로 적어 주세요."; if (seen[c.no]) return "「" + r.title + "」에 같은 기호가 두 번 있어요."; seen[c.no] = 1; }
+        }
+      }
+      return "";
+    }
+    function build(pin, staff) {
+      var salt = rand(), id = rand().slice(0, 12);
+      cfg = { v: 1, id: id, salt: salt, title: draft.title, voters: parseInt(draft.voters, 10) || 0, device: draft.device, staffOn: draft.staffOn,
+        races: draft.races.map(function (r, i) { return { id: "r" + (i + 1), title: r.title, type: r.type, allowAbstain: !!r.allowAbstain, candidates: r.candidates.slice().sort(function (a, b) { return a.no - b.no; }).map(function (c) { return { no: c.no, name: c.name, note: c.note }; }) }; }) };
+      var key = deriveKey(pin); cfg.pinCheck = sha256("check|" + key); cfg.staffCheck = draft.staffOn ? sha256(salt + "|staff|" + staff) : "";
+      return key;
+    }
+    root.querySelector("#s-staffon").addEventListener("change", function () { root.querySelector("#s-staffbox").style.display = this.checked ? "" : "none"; });
+    root.querySelector("#s-staffbox").style.display = draft.staffOn ? "" : "none";
+    on(root, "#s-addr", function () { read(); draft.races.push({ title: "", type: "pick", allowAbstain: true, candidates: [{ no: 1, name: "", note: "" }, { no: 2, name: "", note: "" }] }); viewSetup(draft); });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-addc]"), function (b) { b.addEventListener("click", function () { read(); var r = draft.races[+b.getAttribute("data-addc")]; r.candidates.push({ no: r.candidates.length + 1, name: "", note: "" }); viewSetup(draft); }); });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-delc]"), function (b) { b.addEventListener("click", function () { read(); var p = b.getAttribute("data-delc").split(","); draft.races[+p[0]].candidates.splice(+p[1], 1); viewSetup(draft); }); });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-delr]"), function (b) { b.addEventListener("click", function () { read(); draft.races.splice(+b.getAttribute("data-delr"), 1); viewSetup(draft); }); });
+    Array.prototype.forEach.call(root.querySelectorAll('select[data-f="type"]'), function (s) { s.addEventListener("change", function () { read(); viewSetup(draft); }); });
+    on(root, "#s-preview", function () {
+      var msg = validate(); if (msg) return alertBox(msg);
+      var keep = cfg; build("0000", "00"); var preview = cfg; cfg = keep;
+      viewBallot(preview, true, function () { viewSetup(draft); });
+    });
+    on(root, "#s-start", function () {
+      var msg = validate(); if (msg) return alertBox(msg);
+      var pin = root.querySelector("#s-pin").value, pin2 = root.querySelector("#s-pin2").value, staff = root.querySelector("#s-staff").value;
+      if (!/^\d{4,8}$/.test(pin)) return alertBox("관리자 번호는 숫자 4~8자리로 정해 주세요.");
+      if (pin !== pin2) return alertBox("관리자 번호 두 칸이 서로 달라요.");
+      if (draft.staffOn && !/^\d{2,4}$/.test(staff)) return alertBox("진행 요원 번호는 숫자 2~4자리로 정해 주세요.");
+      if (draft.staffOn && staff === pin) return alertBox("진행 요원 번호는 관리자 번호와 다르게 정해 주세요.");
+      confirmBox("이 내용으로 투표를 시작할까요? 시작하면 후보와 번호를 바꿀 수 없어요.", "시작", function () {
+        sessionKey = build(pin, staff);
+        st = { phase: "open", ballots: 0, tallies: emptyTallies(), merged: [] }; st.seal = sealOf(sessionKey, st);
+        if (save(CFG_KEY, cfg) && save(ST_KEY, st)) viewWaiting();
+      });
+    });
+    on(root, "#s-import", function () { root.querySelector("#s-file").click(); });
+    root.querySelector("#s-file").addEventListener("change", function () {
+      var f = this.files[0]; if (!f) return; var rd = new FileReader();
+      rd.onload = function () {
+        try {
+          var data = JSON.parse(rd.result); if (data.kind !== "schoolvote-config" || !data.config || !data.config.races) throw new Error("kind");
+          askCode("관리자 번호", "이 설정을 만들 때 정한 번호", function (pin) {
+            var keep = cfg; cfg = data.config; var key = deriveKey(pin);
+            if (sha256("check|" + key) !== cfg.pinCheck) { cfg = keep; return false; }
+            cfg.device = "기표소 " + rand().slice(0, 3); sessionKey = key;
+            st = { phase: "open", ballots: 0, tallies: emptyTallies(), merged: [] }; st.seal = sealOf(sessionKey, st);
+            if (save(CFG_KEY, cfg) && save(ST_KEY, st)) alertBox("설정을 불러왔어요. 이 기기 이름: " + cfg.device, viewWaiting);
+          });
+        } catch (e) { alertBox("설정 파일이 아니에요. 다른 기기에서 「설정 파일 저장」으로 받은 파일을 골라 주세요."); }
+      };
+      rd.readAsText(f);
+    });
+  }
+
+  /* ---------- waiting (locked) ---------- */
+  function viewWaiting(note) {
+    status = "🔒 대기 중 · " + cfg.device;
+    var root = show('<div class="emblem">' + URN + '</div><div class="kicker">학 생 선 거</div><h1>다음 분, 잠시만 기다려 주세요</h1>' +
+      '<p class="lead">' + (note ? esc(note) + "<br>" : "") + (cfg.staffOn ? "진행 요원이 번호를 누르면 투표가 시작됩니다." : "진행 요원이 아래 버튼을 누르면 투표가 시작됩니다.") + "</p>" +
+      '<div class="row"><button type="button" class="btn big pulse" id="w-go">투표 시작</button></div>' +
+      '<button type="button" class="fsb" id="w-fs" aria-label="전체 화면">⛶</button><button type="button" class="gear" id="w-admin" aria-label="관리자">⚙</button>');
+    on(root, "#w-fs", fullscreen);
+    on(root, "#w-go", function () {
+      if (!cfg.staffOn) return viewBallot(cfg, false);
+      askCode("진행 요원 번호", "진행 요원만 눌러 주세요", function (code) { if (sha256(cfg.salt + "|staff|" + code) !== cfg.staffCheck) return false; viewBallot(cfg, false); });
+    });
+    on(root, "#w-admin", function () { needAdmin(viewAdmin); });
+  }
+
+  /* ---------- ballot ---------- */
+  function viewBallot(c, preview, onExit) {
+    var picks = {}, step = 0;
+    status = preview ? "미리 보기 (기록되지 않음)" : "투표 중";
+    function arm() { clearTimeout(idleTimer); if (!preview) idleTimer = setTimeout(function () { ov.classList.remove("on"); ov.innerHTML = ""; viewWaiting("시간이 지나 투표가 취소됐어요 (기록되지 않았어요)."); }, IDLE_MS); }
+    function exit() { clearTimeout(idleTimer); if (onExit) onExit(); else viewWaiting(); }
+    function label(r, k) { var keep = cfg; cfg = c; var t = optionLabel(r, k); cfg = keep; return t; }
+    function race() {
+      var r = c.races[step], rows, head = "";
+      if (r.type === "yesno") {
+        var cd = r.candidates[0];
+        head = '<div class="subject">' + esc(cd.name) + (cd.note ? "<small>" + esc(cd.note) + "</small>" : "") + "</div>";
+        rows = '<button type="button" class="rowb yn" data-k="yes"><span class="nm" style="color:var(--ok)">찬성</span><span class="box">' + STAMP + "</span></button>" +
+          '<button type="button" class="rowb yn" data-k="no"><span class="nm" style="color:var(--bad)">반대</span><span class="box">' + STAMP + "</span></button>";
+      } else {
+        rows = r.candidates.map(function (cd) {
+          return '<button type="button" class="rowb" data-k="c' + cd.no + '"><span class="no">' + cd.no + '</span><span class="nm">' + esc(cd.name) + (cd.note ? "<small>" + esc(cd.note) + "</small>" : "") + '</span><span class="box">' + STAMP + "</span></button>";
+        }).join("");
+      }
+      if (r.allowAbstain) rows += '<button type="button" class="rowb abst' + (r.type === "yesno" ? " yn" : "") + '" data-k="abstain">' + (r.type === "yesno" ? "" : '<span class="no">–</span>') + '<span class="nm">기권 (아무도 뽑지 않음)</span><span class="box">' + STAMP + "</span></button>";
+      var root = show('<div class="kicker">' + (c.races.length > 1 ? (step + 1) + " / " + c.races.length : "투 표") + "</div><h1>" + esc(r.title) + (r.type === "yesno" ? " 찬반 투표" : " 투표") + "</h1>" +
+        '<p class="lead">' + (r.type === "yesno" ? "찬성 또는 반대 칸을 한 번 눌러 도장을 찍어 주세요." : "뽑을 후보의 칸을 한 번 눌러 도장을 찍어 주세요.") + "</p>" + head +
+        '<div class="paper"><div class="p-head"><span>투표용지</span><b>' + esc(r.title) + '</b></div><div class="p-rows">' + rows + "</div></div>" +
+        '<div class="row">' + (step > 0 ? '<button type="button" class="btn ghost" id="b-back">← 이전</button>' : "") + (preview ? '<button type="button" class="btn ghost" id="b-exit">미리 보기 끝내기</button>' : "") + "</div>");
+      var busy = false, all = root.querySelectorAll(".rowb");
+      Array.prototype.forEach.call(all, function (b) {
+        b.addEventListener("click", function () {
+          if (busy) return; busy = true; picks[r.id] = b.getAttribute("data-k");
+          Array.prototype.forEach.call(all, function (o) { o.classList.toggle("dim", o !== b); }); b.classList.add("sel"); beep(150, 140);
+          setTimeout(function () { step++; if (step < c.races.length) race(); else review(); }, 700);
+        });
+      });
+      on(root, "#b-back", function () { if (busy) return; step--; race(); });
+      on(root, "#b-exit", exit);
+      arm();
+    }
+    function review() {
+      var lines = c.races.map(function (r) { return '<div class="rv"><div>' + esc(r.title) + "<b>" + esc(label(r, picks[r.id])) + "</b></div>" + STAMP + "</div>"; }).join("");
+      var root = show('<div class="kicker">마 지 막 확 인</div><h1>이렇게 투표할까요?</h1><p class="lead">투표함에 넣으면 바꿀 수 없어요.</p>' +
+        '<div class="paper review">' + lines + "</div>" +
+        '<div class="row"><button type="button" class="btn ghost big" id="b-redo">다시 고르기</button><button type="button" class="btn ok big" id="b-cast">투표함에 넣기</button></div>');
+      on(root, "#b-redo", function () { step = 0; picks = {}; race(); });
+      on(root, "#b-cast", function () {
+        if (preview) return done();
+        if (!sessionKey) return viewResume();
+        if (st.seal !== sealOf(sessionKey, st)) st.sealBroken = true;
+        c.races.forEach(function (r) { st.tallies[r.id][picks[r.id]] = (st.tallies[r.id][picks[r.id]] || 0) + 1; });
+        st.ballots += 1; st.seal = sealOf(sessionKey, st);
+        if (save(ST_KEY, st)) done();
+      });
+      arm();
+    }
+    function done() {
+      clearTimeout(idleTimer); picks = {};
+      setTimeout(function () { beep(880, 180); setTimeout(function () { beep(1175, 300); }, 190); }, 1100);
+      show('<div class="urn"><div class="slip"></div>' + URN + '</div><div class="after"><h1>투표가 끝났습니다</h1><p class="lead">' + (preview ? "미리 보기라서 기록되지 않았어요." : "소중한 한 표 고맙습니다. 기표소에서 나와 주세요.") + "</p></div>");
+      setTimeout(exit, preview ? 2600 : 4200);
+    }
+    race();
+  }
+
+  /* ---------- resume after reload ---------- */
+  function viewResume() {
+    status = "🔒 잠김";
+    var root = show('<div class="emblem">' + URN + '</div><div class="kicker">학 생 선 거</div><h1>' + (st.phase === "closed" ? "투표가 끝난 선거입니다" : "투표가 진행 중입니다") + "</h1>" +
+      '<p class="lead">화면이 새로 열렸어요. 계속하려면 담당 선생님이 관리자 번호를 눌러 주세요.<br>지금까지의 투표는 그대로 남아 있습니다.</p>' +
+      '<div class="row"><button type="button" class="btn big" id="r-go">관리자 번호 누르기</button></div>');
+    on(root, "#r-go", function () { needAdmin(function () { if (st.phase === "closed") viewResults(); else viewWaiting(); }); });
+  }
+
+  /* ---------- admin ---------- */
+  function sealOk() { return !st.sealBroken && st.seal === sealOf(sessionKey, st); }
+  function viewAdmin() {
+    status = "관리자 · " + cfg.device;
+    var turnout = cfg.voters ? " / " + cfg.voters + "명 (" + Math.round(st.ballots / cfg.voters * 100) + "%)" : "명";
+    var root = show('<div class="kicker">관 리 자</div><h1>투표 현황</h1>' +
+      '<div class="card" style="text-align:center"><div style="font-size:22px;color:var(--sub)">지금까지 투표한 사람</div><div class="count">' + st.ballots + '<span style="font-size:26px">' + esc(turnout) + "</span></div>" +
+      '<div class="note">종이 명부에 표시한 사람 수와 같은지 확인하세요. 득표 수는 투표를 끝내야 볼 수 있어요.</div>' +
+      '<div class="seal ' + (sealOk() ? "ok" : "bad") + '">' + (sealOk() ? "🔒 기록 봉인 이상 없음" : "⚠️ 기록이 관리자 번호 없이 바뀐 흔적이 있어요") + "</div></div>" +
+      '<div class="row"><button type="button" class="btn big" id="a-back">투표 계속하기</button></div>' +
+      '<div class="row"><button type="button" class="btn ghost" id="a-cfg">설정 파일 저장 (다른 기표소용)</button><button type="button" class="btn bad" id="a-close">투표 끝내고 개표하기</button></div>');
+    on(root, "#a-back", function () { viewWaiting(); });
+    on(root, "#a-cfg", function () { download("선거설정-" + cfg.title + ".json", { kind: "schoolvote-config", config: cfg }); });
+    on(root, "#a-close", function () {
+      confirmBox("투표를 끝낼까요? 끝내면 이 기기에서는 더 투표할 수 없어요.", "끝내고 개표", function () { st.phase = "closed"; if (save(ST_KEY, st)) viewResults(); });
+    });
+  }
+  function download(name, obj) {
+    var blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" }), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name.replace(/[\\/:*?"<>|]/g, "_"); document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+
+  /* ---------- results ---------- */
+  function combined() {
+    var total = { ballots: st.ballots, tallies: JSON.parse(JSON.stringify(st.tallies)), devices: [{ device: cfg.device, ballots: st.ballots, ok: sealOk() }] };
+    (st.merged || []).forEach(function (m) {
+      total.ballots += m.ballots; total.devices.push({ device: m.device, ballots: m.ballots, ok: m.ok });
+      cfg.races.forEach(function (r) { optionKeys(r).forEach(function (k) { total.tallies[r.id][k] += ((m.tallies[r.id] || {})[k] || 0); }); });
+    });
+    return total;
+  }
+  function viewResults() {
+    status = "개표 결과";
+    var all = combined(), allOk = all.devices.every(function (d) { return d.ok; });
+    var racesHtml = cfg.races.map(function (r) {
+      var keys = optionKeys(r), t = all.tallies[r.id], sum = keys.reduce(function (a, k) { return a + (t[k] || 0); }, 0);
+      var real = keys.filter(function (k) { return k !== "abstain"; }), best = Math.max.apply(null, real.map(function (k) { return t[k] || 0; }));
+      var winners = real.filter(function (k) { return (t[k] || 0) === best && best > 0; });
+      var bars = keys.map(function (k) {
+        var n = t[k] || 0, pct = sum ? Math.round(n / sum * 1000) / 10 : 0, win = winners.length === 1 && winners[0] === k;
+        return '<div class="bar' + (win ? " win" : "") + '"><div class="t">' + esc(optionLabel(r, k)) + (win ? '<span class="tag">' + (r.type === "yesno" ? "다수" : "최다 득표") + "</span>" : "") + '</div><div class="g"><i style="width:' + pct + '%"></i></div><div class="n">' + n + "표 · " + pct + "%</div></div>";
+      }).join("");
+      var note = winners.length > 1 ? '<div class="seal bad">동점입니다. 학교 선거 규정에 따라 결정해 주세요.</div>' : "";
+      if (sum !== all.ballots) note += '<div class="seal bad">표 합계(' + sum + ")와 투표자 수(" + all.ballots + ")가 달라요. 기록을 확인해 주세요.</div>";
+      return '<div class="card"><h2>' + esc(r.title) + (r.type === "yesno" ? " (" + esc(r.candidates[0].name) + " 찬반)" : "") + '</h2><div class="res">' + bars + "</div>" + note + "</div>";
+    }).join("");
+    var turnout = cfg.voters ? " / " + cfg.voters + "명 · 투표율 " + Math.round(all.ballots / cfg.voters * 1000) / 10 + "%" : "명";
+    var devs = all.devices.map(function (d) { return esc(d.device) + " " + d.ballots + "명" + (d.ok ? "" : " ⚠️"); }).join(" · ");
+    var root = show('<div class="kicker">개 표 결 과</div><h1>' + esc(cfg.title) + "</h1>" +
+      '<p class="lead">투표한 사람 <b>' + all.ballots + "</b>" + esc(turnout) + '<br><span style="font-size:17px">' + devs + "</span></p>" +
+      '<div class="seal ' + (allOk ? "ok" : "bad") + '" style="text-align:center">' + (allOk ? "🔒 모든 기록의 봉인이 이상 없습니다" : "⚠️ 봉인이 맞지 않는 기록이 있어요. 종이 명부와 다시 확인해 주세요") + "</div>" + racesHtml +
+      '<div class="sign">개표 일시: ' + esc(new Date().toLocaleString("ko-KR")) + "<br>선거관리위원장: ______________ (서명) &nbsp;&nbsp; 담당 교사: ______________ (서명)</div>" +
+      '<div class="row noprint"><button type="button" class="btn" id="x-print">결과 인쇄</button><button type="button" class="btn ghost" id="x-save">이 기기 결과 파일 저장</button><button type="button" class="btn ghost" id="x-merge">다른 기표소 결과 합치기</button></div>' +
+      '<div class="row noprint"><button type="button" class="btn ghost" id="x-reset" style="color:var(--bad)">선거 기록 지우고 새로 만들기</button></div>' +
+      '<input type="file" id="x-file" accept=".json,application/json" style="display:none">');
+    on(root, "#x-print", function () { window.print(); });
+    on(root, "#x-save", function () { download("선거결과-" + cfg.device + ".json", { kind: "schoolvote-result", electionId: cfg.id, device: cfg.device, ballots: st.ballots, tallies: st.tallies, seal: st.seal, sealBroken: !!st.sealBroken }); });
+    on(root, "#x-merge", function () { root.querySelector("#x-file").click(); });
+    root.querySelector("#x-file").addEventListener("change", function () {
+      var f = this.files[0]; if (!f) return; var rd = new FileReader();
+      rd.onload = function () {
+        try {
+          var d = JSON.parse(rd.result); if (d.kind !== "schoolvote-result") throw new Error("kind");
+          if (d.electionId !== cfg.id) return alertBox("다른 선거의 결과 파일이에요. 같은 설정 파일로 시작한 기표소의 결과만 합칠 수 있어요.");
+          if (d.device === cfg.device || (st.merged || []).some(function (m) { return m.device === d.device; })) return alertBox("「" + d.device + "」 결과는 이미 들어 있어요.");
+          var ok = !d.sealBroken && d.seal === sealOf(sessionKey, { ballots: d.ballots, tallies: d.tallies });
+          st.merged = (st.merged || []).concat([{ device: d.device, ballots: d.ballots, tallies: d.tallies, ok: ok }]);
+          if (save(ST_KEY, st)) viewResults();
+        } catch (e) { alertBox("결과 파일이 아니에요. 다른 기표소에서 「이 기기 결과 파일 저장」으로 받은 파일을 골라 주세요."); }
+      };
+      rd.readAsText(f);
+    });
+    on(root, "#x-reset", function () {
+      confirmBox("결과를 인쇄하거나 저장하셨나요? 지우면 되돌릴 수 없어요.", "네, 지울게요", function () {
+        needAdmin(function () { try { localStorage.removeItem(CFG_KEY); localStorage.removeItem(ST_KEY); } catch (e) { /* ignore */ } cfg = null; st = null; sessionKey = null; viewSetup(); });
+      });
+    });
+  }
+
+  /* ---------- boot ---------- */
+  window.addEventListener("beforeunload", function (e) { if (st && st.phase === "open") { e.preventDefault(); e.returnValue = ""; } });
+  document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  if (!cfg || !st) viewSetup(); else viewResume();
+})();
+</script>
+</body>
+</html>
