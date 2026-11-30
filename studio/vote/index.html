@@ -14,6 +14,7 @@
   · 누가 누구를 찍었는지 기록하지 않습니다. 후보별 합계와 투표자 수만 이 기기에 저장합니다.
   · 한 명이 투표하면 화면이 잠기고, 진행 요원이 번호를 눌러야 다음 사람이 투표할 수 있습니다.
   · 합계는 관리자 번호로 봉인합니다. 번호 없이 기록을 고치면 개표 때 경고가 뜹니다.
+  · 선거마다 이 기기 안에 칸을 따로 둡니다(선거 목록). 서버로 보내는 것은 없습니다.
 -->
 <style>
 :root{--ink:#14213d;--sub:#5a6478;--line:#d9d4c7;--paper:#fffdf7;--bg:#f2efe6;--navy:#14213d;--navy-2:#1f3564;--gold:#a8853f;--red:#c8102e;--ok:#12715a;--bad:#b3261e}
@@ -91,6 +92,40 @@ input:focus,select:focus{outline:3px solid rgba(31,53,100,.25);border-color:var(
 .warn{background:#fff6dc;border:1px solid #e6cf8a;border-radius:10px;padding:12px 14px;font-size:16px;line-height:1.6;margin-top:14px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .backlink{display:inline-block;margin-bottom:14px;font-size:16px;font-weight:700;color:var(--navy-2);text-decoration:none}
+#top em{font-style:normal;font-size:13px;font-weight:800;background:var(--gold);color:#fff;border-radius:999px;padding:2px 10px;margin-left:10px;vertical-align:middle}
+.btn[disabled]{opacity:.38;cursor:default}
+.practice{background:#fff6dc;border:1px solid #e6cf8a;border-radius:10px;padding:10px 14px;font-size:16px;font-weight:700;text-align:center;margin-bottom:16px;line-height:1.5}
+.zero{display:inline-block;margin-top:12px;font-size:17px;font-weight:800;color:var(--ok);background:#e4f3ec;border-radius:999px;padding:6px 16px}
+/* election list */
+.el-list{display:grid;gap:12px;margin-top:22px}
+.el-item{display:grid;grid-template-columns:1fr auto;background:var(--paper);border:2px solid var(--line);border-radius:14px;overflow:hidden;animation:rise .3s ease both}
+.el-open{font:inherit;color:inherit;text-align:left;background:none;border:0;padding:18px 20px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-height:84px;min-width:0}
+.el-open:active{background:#f3ecd8}
+.el-t{font-size:24px;font-weight:900;line-height:1.35}
+.el-m{font-size:16px;color:var(--sub)}
+.bdg{font-style:normal;display:inline-block;font-size:13px;font-weight:800;padding:2px 10px;border-radius:999px;background:#e9e4d6;color:var(--sub);margin-left:8px;vertical-align:middle}
+.bdg.ok{background:var(--ok);color:#fff}.bdg.gold{background:var(--gold);color:#fff}
+.el-del{font:inherit;font-size:15px;font-weight:700;color:var(--bad);background:none;border:0;border-left:2px solid var(--line);padding:0 18px;cursor:pointer;min-width:76px}
+.el-empty{text-align:center;font-size:20px;line-height:1.7;color:var(--sub)}
+/* step-by-step setup */
+.wz-steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:22px}
+.wz-steps li{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800;color:#a39c8a;border-top:5px solid #e0dacb;padding-top:10px}
+.wz-steps li b{flex:none;width:28px;height:28px;border-radius:50%;background:#cfc8b6;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px}
+.wz-steps li.cur{color:var(--ink);border-color:var(--navy)}.wz-steps li.cur b{background:var(--navy)}
+.wz-steps li.done{color:var(--ok);border-color:var(--ok)}.wz-steps li.done b{background:var(--ok)}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 4px}
+.who div{background:#fff;border:2px solid var(--line);border-radius:12px;padding:14px;font-size:16px;line-height:1.55;color:var(--sub)}
+.who b{display:block;font-size:19px;color:var(--ink);margin-bottom:4px}
+.sum{margin-top:6px;border:2px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.sum div{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:18px}
+.sum div:last-child{border-bottom:0}.sum dt{font-weight:800;color:var(--sub)}.sum dd{font-weight:700;line-height:1.5}
+.chk label{display:flex;align-items:flex-start;gap:12px;font-size:19px;font-weight:700;line-height:1.45;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;margin:10px 0 0;cursor:pointer}
+.chk input{flex:none;width:26px;height:26px;margin-top:1px}
+/* how it works */
+.scene{text-align:center;animation:rise .35s ease both}
+.art{width:min(340px,78%);margin:0 auto 20px}.art svg{width:100%;height:auto;display:block}
+.dots4{list-style:none;display:flex;justify-content:center;gap:10px;margin-top:22px}
+.dots4 li{width:12px;height:12px;border-radius:999px;background:#d9d4c7}.dots4 li.on{background:var(--navy);width:32px}
 /* results */
 .res{margin-top:16px}
 .bar{display:grid;grid-template-columns:230px 1fr 140px;gap:12px;align-items:center;margin:12px 0;font-size:20px}
@@ -107,9 +142,9 @@ input:focus,select:focus{outline:3px solid rgba(31,53,100,.25);border-color:var(
 .gear,.fsb{position:fixed;bottom:14px;width:50px;height:50px;border-radius:50%;border:0;background:rgba(20,33,61,.1);font-size:22px;cursor:pointer;z-index:5;color:var(--ink)}
 .gear{right:14px}.fsb{left:14px}
 .sign{display:none}
-@media (max-width:640px){h1{font-size:29px}#top{padding:10px 14px;font-size:15px}.bar{grid-template-columns:1fr;gap:4px}.bar .n{text-align:left}.two{grid-template-columns:1fr}.crow{grid-template-columns:60px 1fr 44px}.crow .nt{grid-column:1/-1}
+@media (max-width:640px){h1{font-size:29px}#top{padding:10px 14px;font-size:15px}.bar{grid-template-columns:1fr;gap:4px}.bar .n{text-align:left}.two,.who{grid-template-columns:1fr}.sum div{grid-template-columns:1fr;gap:2px}.wz-steps li span{display:none}.wz-steps li{justify-content:center}.el-t{font-size:20px}.el-del{min-width:64px;padding:0 12px}.crow{grid-template-columns:60px 1fr 44px}.crow .nt{grid-column:1/-1}
   .rowb{grid-template-columns:64px 1fr 92px;min-height:92px}.rowb .no{font-size:32px}.rowb .nm{font-size:25px;padding:8px 12px}.rowb .box svg{width:50px;height:50px}.rowb.yn{grid-template-columns:1fr 92px}.p-head b{font-size:20px}.p-head span{letter-spacing:5px;font-size:14px}}
-@media (prefers-reduced-motion:reduce){.wrap,.pad,.after,.bar .g i{animation:none}.slip{animation-duration:.01s}.pulse:before{display:none}.rowb .box svg{transition:none}}
+@media (prefers-reduced-motion:reduce){.wrap,.pad,.after,.bar .g i,.el-item,.scene{animation:none}.slip{animation-duration:.01s}.pulse:before{display:none}.rowb .box svg{transition:none}}
 @media print{body{background:#fff}.noprint,.gear,.fsb,#top{display:none!important}#app{padding:0;justify-content:flex-start}.card{border:0;padding:0;box-shadow:none;background:#fff}.bar .g i{animation:none}
   .sign{display:block;margin-top:40px;font-size:16px;line-height:2.6}}
 </style>
@@ -121,11 +156,11 @@ input:focus,select:focus{outline:3px solid rgba(31,53,100,.25);border-color:var(
 <script>
 (function () {
   "use strict";
-  var CFG_KEY = "schoolvote.config.v1", ST_KEY = "schoolvote.state.v1", IDLE_MS = 90000;
+  var OLD_CFG = "schoolvote.config.v1", OLD_ST = "schoolvote.state.v1", IDX_KEY = "schoolvote.index.v2", ACTIVE_KEY = "schoolvote.active.v2", INTRO_KEY = "schoolvote.intro.v2", IDLE_MS = 90000;
   var app = document.getElementById("app"), ov = document.getElementById("ov"), topEl = document.getElementById("top"), status = "";
   var STAMP = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#c8102e" stroke-width="4"/><path d="M21 12v24M21 21l12 7" fill="none" stroke="#c8102e" stroke-width="4.5" stroke-linecap="round"/></svg>';
   var URN = '<svg viewBox="0 0 220 220" aria-hidden="true"><rect x="38" y="84" width="144" height="112" rx="8" fill="#14213d"/><rect x="28" y="66" width="164" height="26" rx="6" fill="#1f3564"/><rect x="74" y="74" width="72" height="9" rx="4.5" fill="#0b1220"/><rect x="38" y="92" width="144" height="5" fill="#a8853f"/><circle cx="110" cy="146" r="26" fill="none" stroke="#a8853f" stroke-width="5"/><path d="M106 133v26M106 143l13 8" fill="none" stroke="#a8853f" stroke-width="5.5" stroke-linecap="round"/></svg>';
-  var cfg = load(CFG_KEY), st = load(ST_KEY), sessionKey = null, idleTimer = null;
+  var cfg = null, st = null, slot = null, index = [], sessionKey = null, idleTimer = null;
 
   /* ---------- small helpers ---------- */
   function load(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
@@ -134,8 +169,8 @@ input:focus,select:focus{outline:3px solid rgba(31,53,100,.25);border-color:var(
   function el(html) { var d = document.createElement("div"); d.innerHTML = html; return d.firstElementChild; }
   function show(html) {
     clearTimeout(idleTimer);
-    topEl.innerHTML = "<b>" + esc(cfg && cfg.title ? cfg.title : "학생 선거 투표") + "</b><span>" + esc(status) + "</span>";
-    app.innerHTML = '<div class="wrap">' + html + "</div>"; window.scrollTo(0, 0); return app.firstElementChild;
+    topEl.innerHTML = "<b>" + esc(cfg && cfg.title ? cfg.title : "학생 선거 투표") + (cfg && cfg.practice ? "<em>연습</em>" : "") + "</b><span>" + esc(status) + "</span>";
+    app.innerHTML = '<div class="wrap">' + (cfg && cfg.practice && slot ? '<div class="practice">연습 선거입니다 · 진행 요원 번호 00 · 관리자 번호 0000</div>' : "") + html + "</div>"; window.scrollTo(0, 0); return app.firstElementChild;
   }
   function fullscreen() { var d = document.documentElement; try { if (!document.fullscreenElement) (d.requestFullscreen || d.webkitRequestFullscreen).call(d); else (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { /* not supported */ } }
   function on(root, sel, fn) { var n = root.querySelector(sel); if (n) n.addEventListener("click", fn); return n; }
@@ -147,6 +182,33 @@ input:focus,select:focus{outline:3px solid rgba(31,53,100,.25);border-color:var(
       o.frequency.value = freq; o.type = "sine"; g.gain.value = 0.15; o.connect(g); g.connect(ctx.destination);
       o.start(); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + ms / 1000); o.stop(ctx.currentTime + ms / 1000);
     } catch (e) { /* sound is optional */ }
+  }
+
+  /* ---------- elections on this device: one slot each, nothing leaves the device ---------- */
+  function cfgKey(id) { return "schoolvote.e." + id + ".config"; }
+  function stKey(id) { return "schoolvote.e." + id + ".state"; }
+  function drop(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+  function saveState() { return save(stKey(slot), st); }
+  function newState() { st = { phase: "open", ballots: 0, tallies: emptyTallies(), merged: [] }; st.seal = sealOf(sessionKey, st); }
+  /* Store the election in memory (cfg, st) as a new slot. On failure nothing is kept. */
+  function commitNew() {
+    slot = rand().slice(0, 10); index.push({ id: slot, at: Date.now() });
+    if (save(cfgKey(slot), cfg) && save(stKey(slot), st) && save(IDX_KEY, index)) return true;
+    drop(cfgKey(slot)); drop(stKey(slot)); index = index.filter(function (e) { return e.id !== slot; });
+    slot = null; cfg = null; st = null; sessionKey = null; return false;
+  }
+  function openSlot(id) { var c = load(cfgKey(id)), s = load(stKey(id)); if (!c || !s) return false; slot = id; cfg = c; st = s; sessionKey = null; return true; }
+  function leaveSlot() { slot = null; cfg = null; st = null; sessionKey = null; drop(ACTIVE_KEY); }
+  function removeSlot(id) { drop(cfgKey(id)); drop(stKey(id)); index = index.filter(function (e) { return e.id !== id; }); save(IDX_KEY, index); if (load(ACTIVE_KEY) === id) drop(ACTIVE_KEY); }
+  /* Read the list, drop entries whose data is gone, and move a v1 single election into the list. */
+  function migrate() {
+    index = (load(IDX_KEY) || []).filter(function (e) { return e && e.id && load(cfgKey(e.id)) && load(stKey(e.id)); });
+    var oc = load(OLD_CFG), os = load(OLD_ST);
+    if (!oc || !os) return;
+    cfg = oc; st = os;
+    var wasOpen = st.phase === "open";
+    if (commitNew()) { if (wasOpen) save(ACTIVE_KEY, slot); drop(OLD_CFG); drop(OLD_ST); }
+    slot = null; cfg = null; st = null;
   }
 
   /* ---------- SHA-256 (sync, no dependencies) ---------- */
@@ -233,17 +295,108 @@ input:focus,select:focus{outline:3px solid rgba(31,53,100,.25);border-color:var(
     box.querySelector("[data-y]").addEventListener("click", function () { close(); yes(); });
     ov.appendChild(box); ov.classList.add("on");
   }
-  function needAdmin(then) {
-    askCode("관리자 번호", "선거 담당 선생님만 눌러 주세요", function (pin) {
+  function needAdmin(then, onCancel) {
+    askCode("관리자 번호", cfg.practice ? "연습 선거의 관리자 번호는 0000" : "선거 담당 선생님만 눌러 주세요", function (pin) {
       var key = deriveKey(pin);
       if (sha256("check|" + key) !== cfg.pinCheck) return false;
       sessionKey = key; then();
+    }, { onCancel: onCancel });
+  }
+
+  /* ---------- election list (home) ---------- */
+  function viewHome() {
+    leaveSlot(); status = "선거 목록";
+    var items = index.map(function (e) {
+      var c = load(cfgKey(e.id)), s = load(stKey(e.id)); if (!c || !s) return "";
+      var open = s.phase === "open";
+      return '<div class="el-item"><button type="button" class="el-open" data-open="' + e.id + '"><span class="el-t">' + esc(c.title) + (c.practice ? '<i class="bdg gold">연습</i>' : "") + '<i class="bdg' + (open ? " ok" : "") + '">' + (open ? "투표 중" : "마감") + "</i></span>" +
+        '<span class="el-m">' + esc(c.device) + " · 투표한 사람 " + s.ballots + "명" + (c.voters ? " / " + c.voters + "명" : "") + "</span></button>" +
+        '<button type="button" class="el-del" data-del="' + e.id + '" aria-label="' + esc(c.title) + ' 지우기">지우기</button></div>';
+    }).join("");
+    var root = show((location.protocol.indexOf("http") === 0 ? '<a class="backlink" href="../index.html">← 수업 도구로</a>' : "") +
+      '<div class="emblem">' + URN + '</div><div class="kicker">학 생 선 거</div><h1>선거 목록</h1>' +
+      '<p class="lead">선거마다 따로 진행됩니다. 하나가 진행 중이어도 다른 선거를 만들 수 있어요.</p>' +
+      (items ? '<div class="el-list">' + items + "</div>" : '<div class="card el-empty">아직 만든 선거가 없어요.<br>처음이면 <b>연습 선거</b>로 먼저 한 번 해 보세요.</div>') +
+      '<div class="row"><button type="button" class="btn big" id="h-new">새 선거 만들기</button></div>' +
+      '<div class="row"><button type="button" class="btn ghost" id="h-practice">연습 선거 해 보기</button><button type="button" class="btn ghost" id="s-import">설정 파일 불러오기</button><button type="button" class="btn ghost" id="h-help">사용법 보기</button></div>' +
+      '<p class="note" style="text-align:center">선거 목록은 이 기기에만 저장됩니다. 누가 누구를 찍었는지는 기록하지 않습니다.</p>' +
+      '<input type="file" id="s-file" accept=".json,application/json" style="display:none">');
+    Array.prototype.forEach.call(root.querySelectorAll("[data-open]"), function (b) {
+      b.addEventListener("click", function () {
+        if (!openSlot(b.getAttribute("data-open"))) { migrate(); return viewHome(); }
+        topEl.querySelector("b").textContent = cfg.title;
+        needAdmin(function () { if (st.phase === "closed") viewResults(); else viewWaiting(); }, viewHome);
+      });
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-del]"), function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-del"), c = load(cfgKey(id)) || {};
+        confirmBox("「" + (c.title || "") + "」 선거를 지울까요? 투표 기록도 함께 지워지고 되돌릴 수 없어요.", "지우기", function () {
+          if (!openSlot(id)) return viewHome();
+          needAdmin(function () { removeSlot(id); viewHome(); }, viewHome);
+        });
+      });
+    });
+    on(root, "#h-new", function () { if (load(INTRO_KEY)) viewSetup(); else viewIntro(function () { viewSetup(); }); });
+    on(root, "#h-help", function () { viewIntro(viewHome); });
+    on(root, "#h-practice", startPractice);
+    on(root, "#s-import", function () { root.querySelector("#s-file").click(); });
+    root.querySelector("#s-file").addEventListener("change", function () {
+      var f = this.files[0]; if (!f) return; var rd = new FileReader();
+      rd.onload = function () {
+        try {
+          var data = JSON.parse(rd.result); if (data.kind !== "schoolvote-config" || !data.config || !data.config.races) throw new Error("kind");
+          askCode("관리자 번호", "이 설정을 만들 때 정한 번호", function (pin) {
+            cfg = data.config; var key = deriveKey(pin);
+            if (sha256("check|" + key) !== cfg.pinCheck) { cfg = null; return false; }
+            cfg.device = "기표소 " + rand().slice(0, 3); sessionKey = key; newState();
+            if (commitNew()) alertBox("설정을 불러왔어요. 이 기기 이름: " + cfg.device, viewWaiting);
+          }, { onCancel: function () { cfg = null; } });
+        } catch (e) { alertBox("설정 파일이 아니에요. 다른 기기에서 「설정 파일 저장」으로 받은 파일을 골라 주세요."); }
+      };
+      rd.readAsText(f);
     });
   }
 
-  /* ---------- setup ---------- */
+  /* ---------- how it works (shown once before the first setup, and from 「사용법 보기」) ---------- */
+  var SCENES = [
+    ["선거 만들기", "선생님이 선거 이름과 후보, 번호 두 개를 정합니다. 3분이면 됩니다.", '<rect x="60" y="14" width="120" height="136" rx="10" fill="#fffdf7" stroke="#14213d" stroke-width="4"/><rect x="92" y="6" width="56" height="20" rx="6" fill="#14213d"/><path d="M80 52h80M80 76h80M80 100h50" stroke="#d9d4c7" stroke-width="8" stroke-linecap="round"/><circle cx="160" cy="118" r="20" fill="#a8853f"/><path d="M151 118l6 7 12-14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'],
+    ["기표소에 놓기", "가림막 안에 태블릿이나 노트북을 둡니다. 종이 선거인 명부는 따로 준비해 주세요.", '<path d="M40 150V30h160v120" fill="none" stroke="#14213d" stroke-width="4"/><path d="M36 30h168" stroke="#14213d" stroke-width="8" stroke-linecap="round"/><path d="M48 34c0 46 6 80 22 112M192 34c0 46-6 80-22 112" fill="none" stroke="#a8853f" stroke-width="4"/><rect x="92" y="58" width="56" height="42" rx="5" fill="#fffdf7" stroke="#14213d" stroke-width="4"/><path d="M102 74h36M102 86h22" stroke="#d9d4c7" stroke-width="5" stroke-linecap="round"/><rect x="82" y="104" width="76" height="8" rx="2" fill="#14213d"/><path d="M120 112v38M100 150h40" stroke="#14213d" stroke-width="4" stroke-linecap="round"/>'],
+    ["학생이 투표", "진행 요원이 번호를 눌러 주면 한 명만 투표할 수 있습니다. 누가 누구를 찍었는지는 남지 않습니다.", '<rect x="30" y="34" width="180" height="92" rx="5" fill="#fffdf7" stroke="#14213d" stroke-width="4"/><path d="M30 80h180M84 34v92M156 34v92" stroke="#14213d" stroke-width="3"/><text x="57" y="67" text-anchor="middle" font-size="26" font-weight="900" fill="#14213d" font-family="sans-serif">1</text><text x="57" y="113" text-anchor="middle" font-size="26" font-weight="900" fill="#14213d" font-family="sans-serif">2</text><path d="M98 57h44M98 103h44" stroke="#d9d4c7" stroke-width="8" stroke-linecap="round"/><circle cx="183" cy="57" r="16" fill="none" stroke="#c8102e" stroke-width="4"/><path d="M180 47v20M180 55l10 6" fill="none" stroke="#c8102e" stroke-width="4.5" stroke-linecap="round"/>'],
+    ["마감하고 개표", "관리자 번호로 투표를 끝내면 결과가 나옵니다. 참관인과 함께 확인하고, 인쇄해서 서명합니다.", '<path d="M36 140h168" stroke="#14213d" stroke-width="4" stroke-linecap="round"/><rect x="56" y="52" width="34" height="84" rx="4" fill="#12715a"/><rect x="104" y="84" width="34" height="52" rx="4" fill="#1f3564"/><rect x="152" y="112" width="34" height="24" rx="4" fill="#d9d4c7"/><circle cx="182" cy="44" r="22" fill="#fffdf7" stroke="#a8853f" stroke-width="4"/><path d="M172 44l7 8 14-16" fill="none" stroke="#a8853f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>']
+  ];
+  function viewIntro(done) {
+    var i = 0; status = "사용법";
+    function finish() { save(INTRO_KEY, 1); done(); }
+    function draw() {
+      var s = SCENES[i];
+      var root = show('<div class="kicker">사 용 법 ' + (i + 1) + " / " + SCENES.length + '</div><div class="scene"><div class="art"><svg viewBox="0 0 240 160" aria-hidden="true">' + s[2] + "</svg></div><h1>" + (i + 1) + ". " + s[0] + '</h1><p class="lead">' + s[1] + "</p></div>" +
+        '<ol class="dots4" aria-hidden="true">' + SCENES.map(function (_, k) { return "<li" + (k === i ? ' class="on"' : "") + "></li>"; }).join("") + "</ol>" +
+        '<div class="row"><button type="button" class="btn ghost" id="i-skip">건너뛰기</button>' + (i > 0 ? '<button type="button" class="btn ghost" id="i-prev">← 이전</button>' : "") +
+        '<button type="button" class="btn big" id="i-next">' + (i === SCENES.length - 1 ? "알겠어요" : "다음") + "</button></div>");
+      on(root, "#i-skip", finish);
+      on(root, "#i-prev", function () { i--; draw(); });
+      on(root, "#i-next", function () { if (i === SCENES.length - 1) finish(); else { i++; draw(); } });
+    }
+    draw();
+  }
+
+  /* ---------- practice election: made-up candidates, fixed numbers, clearly marked ---------- */
+  function startPractice() {
+    index.slice().forEach(function (e) { var c = load(cfgKey(e.id)); if (c && c.practice) removeSlot(e.id); });
+    var salt = rand();
+    cfg = { v: 1, id: rand().slice(0, 12), salt: salt, practice: true, title: "연습 선거", voters: 5, device: "연습 기표소", staffOn: true,
+      races: [{ id: "r1", title: "학생회장", type: "pick", allowAbstain: true, candidates: [{ no: 1, name: "한빛 팀", note: "연습용 후보" }, { no: 2, name: "새봄 팀", note: "연습용 후보" }] },
+        { id: "r2", title: "학생회 회칙 개정", type: "yesno", allowAbstain: true, candidates: [{ no: 1, name: "회칙 개정안", note: "" }] }] };
+    sessionKey = deriveKey("0000"); cfg.pinCheck = sha256("check|" + sessionKey); cfg.staffCheck = sha256(salt + "|staff|00"); newState();
+    if (commitNew()) alertBox("연습 선거를 만들었어요. 진행 요원 번호는 00, 관리자 번호는 0000입니다. 투표해 보고 ⚙ 버튼으로 마감까지 해 보세요.", viewWaiting);
+  }
+
+  /* ---------- setup: one step at a time ---------- */
+  var STEPS = ["선거 정보", "투표 내용", "번호 정하기", "확인하고 시작"];
+  var CHECKS = ["학교 선거 규정에서 이 투표 방식을 써도 되는지 확인했어요", "종이 선거인 명부와 가림막을 준비했어요", "연습 선거로 끝까지 한 번 해 봤어요", "관리자 번호를 종이에 적어 두었어요"];
   function defaultDraft() {
-    return { title: "", voters: "", device: "1번 기표소", staffOn: true, races: [{ title: "학생회장", type: "pick", allowAbstain: true, candidates: [{ no: 1, name: "", note: "" }, { no: 2, name: "", note: "" }] }] };
+    return { step: 0, title: "", voters: "", device: "1번 기표소", staffOn: true, pin: "", pin2: "", staff: "", checks: [], races: [{ title: "학생회장", type: "pick", allowAbstain: true, candidates: [{ no: 1, name: "", note: "" }, { no: 2, name: "", note: "" }] }] };
   }
   function viewSetup(draft) {
     status = "선거 준비";
@@ -263,23 +416,31 @@ input:focus,select:focus{outline:3px solid rgba(31,53,100,.25);border-color:var(
         '<label style="margin:0;display:flex;align-items:center;gap:8px;font-weight:700"><input type="checkbox" data-f="allowAbstain" data-r="' + ri + '"' + (r.allowAbstain ? " checked" : "") + ' style="width:22px;height:22px"> 기권 버튼 넣기</label>' +
         (draft.races.length > 1 ? '<button type="button" class="mini" data-delr="' + ri + '">이 투표 지우기</button>' : "") + "</div></div>";
     }).join("");
-    var root = show((location.protocol.indexOf("http") === 0 ? '<a class="backlink" href="../index.html">← 수업 도구로</a>' : "") + '<div class="kicker">선 거 준 비</div><h1>학생 선거 투표 만들기</h1><p class="lead">담당 선생님이 한 번만 설정하면 됩니다.</p>' +
-      '<div class="card"><h2>1. 선거 정보</h2><label>선거 이름</label><input type="text" id="s-title" value="' + esc(draft.title) + '" placeholder="예) 2027학년도 학생회 임원 선거">' +
+    var root = show('<div class="kicker">선 거 준 비</div><h1>새 선거 만들기</h1>' +
+      '<ol class="wz-steps">' + STEPS.map(function (s, i) { return '<li data-i="' + i + '"><b>' + (i + 1) + "</b><span>" + s + "</span></li>"; }).join("") + "</ol>" +
+      '<section class="card wz" data-step="0"><h2>1. 선거 정보</h2><div class="note">선거 이름은 투표 화면 맨 위와 결과 인쇄에 나옵니다.</div><label>선거 이름</label><input type="text" id="s-title" value="' + esc(draft.title) + '" placeholder="예) 2027학년도 학생회 임원 선거">' +
       '<div class="two"><div><label>투표할 학생 수 (선택, 투표율 계산용)</label><input type="number" id="s-voters" min="0" value="' + esc(draft.voters) + '" placeholder="예) 58"></div>' +
-      '<div><label>이 기기 이름</label><input type="text" id="s-device" value="' + esc(draft.device) + '" placeholder="예) 1번 기표소"></div></div></div>' +
-      '<div class="card"><h2>2. 투표 내용</h2><div class="note">회장·부회장을 따로 뽑으면 「투표 추가」로 두 개를 만드세요. 한 팀으로 나오면 후보 이름에 두 사람을 같이 적으세요.</div>' + racesHtml +
-      '<div class="row" style="justify-content:flex-start"><button type="button" class="mini" id="s-addr">＋ 투표 추가</button></div></div>' +
-      '<div class="card"><h2>3. 번호 정하기</h2><div class="two"><div><label>관리자 번호 (숫자 4~8자리)</label><input type="password" inputmode="numeric" id="s-pin" autocomplete="off"></div>' +
-      '<div><label>관리자 번호 한 번 더</label><input type="password" inputmode="numeric" id="s-pin2" autocomplete="off"></div></div>' +
+      '<div><label>이 기기 이름</label><input type="text" id="s-device" value="' + esc(draft.device) + '" placeholder="예) 1번 기표소"></div></div></section>' +
+      '<section class="card wz" data-step="1"><h2>2. 투표 내용</h2><div class="note">회장·부회장을 따로 뽑으면 「투표 추가」로 두 개를 만드세요. 한 팀으로 나오면 후보 이름에 두 사람을 같이 적으세요. 후보가 한 명이면 투표 방식을 「찬성·반대」로 바꾸세요.</div>' + racesHtml +
+      '<div class="row" style="justify-content:flex-start"><button type="button" class="mini" id="s-addr">＋ 투표 추가</button></div></section>' +
+      '<section class="card wz" data-step="2"><h2>3. 번호 정하기</h2><div class="who"><div><b>관리자 번호</b>선생님만 압니다. 투표를 끝내고 개표할 때 씁니다.</div><div><b>진행 요원 번호</b>학생이 올 때마다 투표 화면을 열어 줄 때 씁니다.</div></div>' +
+      '<div class="two"><div><label>관리자 번호 (숫자 4~8자리)</label><input type="password" inputmode="numeric" id="s-pin" autocomplete="off" value="' + esc(draft.pin) + '"></div>' +
+      '<div><label>관리자 번호 한 번 더</label><input type="password" inputmode="numeric" id="s-pin2" autocomplete="off" value="' + esc(draft.pin2) + '"></div></div>' +
       '<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="s-staffon"' + (draft.staffOn ? " checked" : "") + ' style="width:22px;height:22px"> 한 명 투표할 때마다 진행 요원 번호로 잠금 풀기 (권장)</label>' +
-      '<div id="s-staffbox"><label>진행 요원 번호 (숫자 2~4자리, 관리자 번호와 다르게)</label><input type="password" inputmode="numeric" id="s-staff" autocomplete="off"></div>' +
-      '<div class="warn">⚠️ 관리자 번호를 잊으면 개표할 수 없어요. 종이에 적어 봉투에 넣어 두세요.<br>이 프로그램은 <b>누가 누구를 찍었는지 기록하지 않고</b>, 후보별 합계만 이 기기에 저장합니다.</div></div>' +
-      '<div class="row"><button type="button" class="btn ghost" id="s-import">설정 파일 불러오기</button><button type="button" class="btn ghost" id="s-preview">투표 화면 미리 보기</button><button type="button" class="btn big" id="s-start">투표 시작</button></div>' +
-      '<input type="file" id="s-file" accept=".json,application/json" style="display:none">');
+      '<div id="s-staffbox"><label>진행 요원 번호 (숫자 2~4자리, 관리자 번호와 다르게)</label><input type="password" inputmode="numeric" id="s-staff" autocomplete="off" value="' + esc(draft.staff) + '"></div>' +
+      '<div class="warn">⚠️ 관리자 번호를 잊으면 개표할 수 없어요. 종이에 적어 봉투에 넣어 두세요.<br>이 프로그램은 <b>누가 누구를 찍었는지 기록하지 않고</b>, 후보별 합계만 이 기기에 저장합니다.</div></section>' +
+      '<section class="card wz" data-step="3"><h2>4. 확인하고 시작</h2><dl class="sum" id="s-sum"></dl><h2 style="margin-top:24px">시작 전 확인</h2><div class="chk">' +
+      CHECKS.map(function (c, i) { return '<label><input type="checkbox" data-chk="' + i + '"' + (draft.checks[i] ? " checked" : "") + "> " + c + "</label>"; }).join("") +
+      '</div><div class="note">네 가지를 모두 확인하면 「투표 시작」을 누를 수 있어요. 시작하면 후보와 번호를 바꿀 수 없습니다.</div></section>' +
+      '<div class="row"><button type="button" class="btn ghost" id="wz-exit">목록으로</button><button type="button" class="btn ghost" id="wz-prev">← 이전</button><button type="button" class="btn ghost" id="s-preview">투표 화면 미리 보기</button>' +
+      '<button type="button" class="btn big" id="wz-next">다음</button><button type="button" class="btn big" id="s-start">투표 시작</button></div>');
+    var prevBtn = root.querySelector("#wz-prev"), nextBtn = root.querySelector("#wz-next"), startBtn = root.querySelector("#s-start"), previewBtn = root.querySelector("#s-preview");
 
     function read() {
       draft.title = root.querySelector("#s-title").value.trim(); draft.voters = root.querySelector("#s-voters").value; draft.device = root.querySelector("#s-device").value.trim() || "기표소";
       draft.staffOn = root.querySelector("#s-staffon").checked;
+      draft.pin = root.querySelector("#s-pin").value; draft.pin2 = root.querySelector("#s-pin2").value; draft.staff = root.querySelector("#s-staff").value;
+      draft.checks = Array.prototype.map.call(root.querySelectorAll("[data-chk]"), function (c) { return c.checked; });
       Array.prototype.forEach.call(root.querySelectorAll("[data-f]"), function (inp) {
         var r = draft.races[+inp.getAttribute("data-r")], f = inp.getAttribute("data-f"), c = inp.getAttribute("data-c");
         var v = inp.type === "checkbox" ? inp.checked : inp.value;
@@ -288,9 +449,7 @@ input:focus,select:focus{outline:3px solid rgba(31,53,100,.25);border-color:var(
       draft.races.forEach(function (r) { if (r.type === "yesno") r.candidates = r.candidates.slice(0, 1); if (!r.candidates.length) r.candidates = [{ no: 1, name: "", note: "" }]; });
       return draft;
     }
-    function validate() {
-      read();
-      if (!draft.title) return "선거 이름을 적어 주세요.";
+    function checkRaces() {
       for (var i = 0; i < draft.races.length; i++) {
         var r = draft.races[i], seen = {};
         if (!r.title) return "「무엇을 뽑나요」를 적어 주세요.";
@@ -302,6 +461,34 @@ input:focus,select:focus{outline:3px solid rgba(31,53,100,.25);border-color:var(
         }
       }
       return "";
+    }
+    function checkPins() {
+      if (!/^\d{4,8}$/.test(draft.pin)) return "관리자 번호는 숫자 4~8자리로 정해 주세요.";
+      if (draft.pin !== draft.pin2) return "관리자 번호 두 칸이 서로 달라요.";
+      if (draft.staffOn && !/^\d{2,4}$/.test(draft.staff)) return "진행 요원 번호는 숫자 2~4자리로 정해 주세요.";
+      if (draft.staffOn && draft.staff === draft.pin) return "진행 요원 번호는 관리자 번호와 다르게 정해 주세요.";
+      return "";
+    }
+    function check(i) { read(); return i === 0 ? (draft.title ? "" : "선거 이름을 적어 주세요.") : i === 1 ? checkRaces() : i === 2 ? checkPins() : ""; }
+    /* Returns the first problem in steps 1-3 and jumps to that step, or "" when all is fine. */
+    function firstProblem() { for (var i = 0; i < 3; i++) { var m = check(i); if (m) { draft.step = i; paint(); return m; } } return ""; }
+    function summary() {
+      var n = parseInt(draft.voters, 10) || 0, rows = [["선거 이름", draft.title], ["투표할 학생", n ? n + "명" : "정하지 않음 (투표율은 나오지 않아요)"], ["이 기기 이름", draft.device]];
+      draft.races.forEach(function (r) {
+        var v = r.type === "yesno" ? r.candidates[0].name + " 찬성·반대" : r.candidates.slice().sort(function (a, b) { return a.no - b.no; }).map(function (c) { return "기호 " + c.no + "번 " + c.name; }).join(" · ");
+        rows.push([r.title, v + (r.allowAbstain ? " · 기권 칸 있음" : "")]);
+      });
+      rows.push(["진행 요원 번호", draft.staffOn ? "한 명 투표할 때마다 누름" : "쓰지 않음"]);
+      root.querySelector("#s-sum").innerHTML = rows.map(function (r) { return "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("");
+    }
+    function armStart() { startBtn.disabled = !Array.prototype.every.call(root.querySelectorAll("[data-chk]"), function (c) { return c.checked; }); }
+    function paint() {
+      Array.prototype.forEach.call(root.querySelectorAll(".wz"), function (s) { s.style.display = +s.getAttribute("data-step") === draft.step ? "" : "none"; });
+      Array.prototype.forEach.call(root.querySelectorAll(".wz-steps li"), function (li) { var i = +li.getAttribute("data-i"); li.className = i === draft.step ? "cur" : i < draft.step ? "done" : ""; });
+      prevBtn.style.display = draft.step === 0 ? "none" : ""; nextBtn.style.display = draft.step === 3 ? "none" : "";
+      startBtn.style.display = previewBtn.style.display = draft.step === 3 ? "" : "none";
+      if (draft.step === 3) { summary(); armStart(); }
+      window.scrollTo(0, 0);
     }
     function build(pin, staff) {
       var salt = rand(), id = rand().slice(0, 12);
@@ -317,54 +504,38 @@ input:focus,select:focus{outline:3px solid rgba(31,53,100,.25);border-color:var(
     Array.prototype.forEach.call(root.querySelectorAll("[data-delc]"), function (b) { b.addEventListener("click", function () { read(); var p = b.getAttribute("data-delc").split(","); draft.races[+p[0]].candidates.splice(+p[1], 1); viewSetup(draft); }); });
     Array.prototype.forEach.call(root.querySelectorAll("[data-delr]"), function (b) { b.addEventListener("click", function () { read(); draft.races.splice(+b.getAttribute("data-delr"), 1); viewSetup(draft); }); });
     Array.prototype.forEach.call(root.querySelectorAll('select[data-f="type"]'), function (s) { s.addEventListener("change", function () { read(); viewSetup(draft); }); });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-chk]"), function (c) { c.addEventListener("change", armStart); });
+    on(root, "#wz-next", function () { var m = check(draft.step); if (m) return alertBox(m); draft.step++; paint(); });
+    on(root, "#wz-prev", function () { read(); draft.step--; paint(); });
+    on(root, "#wz-exit", function () { confirmBox("만들던 내용이 사라져요. 선거 목록으로 갈까요?", "목록으로", viewHome); });
     on(root, "#s-preview", function () {
-      var msg = validate(); if (msg) return alertBox(msg);
-      var keep = cfg; build("0000", "00"); var preview = cfg; cfg = keep;
+      var msg = firstProblem(); if (msg) return alertBox(msg);
+      build("0000", "00"); var preview = cfg; cfg = null;
       viewBallot(preview, true, function () { viewSetup(draft); });
     });
     on(root, "#s-start", function () {
-      var msg = validate(); if (msg) return alertBox(msg);
-      var pin = root.querySelector("#s-pin").value, pin2 = root.querySelector("#s-pin2").value, staff = root.querySelector("#s-staff").value;
-      if (!/^\d{4,8}$/.test(pin)) return alertBox("관리자 번호는 숫자 4~8자리로 정해 주세요.");
-      if (pin !== pin2) return alertBox("관리자 번호 두 칸이 서로 달라요.");
-      if (draft.staffOn && !/^\d{2,4}$/.test(staff)) return alertBox("진행 요원 번호는 숫자 2~4자리로 정해 주세요.");
-      if (draft.staffOn && staff === pin) return alertBox("진행 요원 번호는 관리자 번호와 다르게 정해 주세요.");
+      var msg = firstProblem(); if (msg) return alertBox(msg);
       confirmBox("이 내용으로 투표를 시작할까요? 시작하면 후보와 번호를 바꿀 수 없어요.", "시작", function () {
-        sessionKey = build(pin, staff);
-        st = { phase: "open", ballots: 0, tallies: emptyTallies(), merged: [] }; st.seal = sealOf(sessionKey, st);
-        if (save(CFG_KEY, cfg) && save(ST_KEY, st)) viewWaiting();
+        sessionKey = build(draft.pin, draft.staff); newState();
+        if (commitNew()) viewWaiting();
       });
     });
-    on(root, "#s-import", function () { root.querySelector("#s-file").click(); });
-    root.querySelector("#s-file").addEventListener("change", function () {
-      var f = this.files[0]; if (!f) return; var rd = new FileReader();
-      rd.onload = function () {
-        try {
-          var data = JSON.parse(rd.result); if (data.kind !== "schoolvote-config" || !data.config || !data.config.races) throw new Error("kind");
-          askCode("관리자 번호", "이 설정을 만들 때 정한 번호", function (pin) {
-            var keep = cfg; cfg = data.config; var key = deriveKey(pin);
-            if (sha256("check|" + key) !== cfg.pinCheck) { cfg = keep; return false; }
-            cfg.device = "기표소 " + rand().slice(0, 3); sessionKey = key;
-            st = { phase: "open", ballots: 0, tallies: emptyTallies(), merged: [] }; st.seal = sealOf(sessionKey, st);
-            if (save(CFG_KEY, cfg) && save(ST_KEY, st)) alertBox("설정을 불러왔어요. 이 기기 이름: " + cfg.device, viewWaiting);
-          });
-        } catch (e) { alertBox("설정 파일이 아니에요. 다른 기기에서 「설정 파일 저장」으로 받은 파일을 골라 주세요."); }
-      };
-      rd.readAsText(f);
-    });
+    paint();
   }
 
   /* ---------- waiting (locked) ---------- */
   function viewWaiting(note) {
+    save(ACTIVE_KEY, slot); /* this device is now a booth for this election: a reload comes back here, locked */
     status = "🔒 대기 중 · " + cfg.device;
     var root = show('<div class="emblem">' + URN + '</div><div class="kicker">학 생 선 거</div><h1>다음 분, 잠시만 기다려 주세요</h1>' +
-      '<p class="lead">' + (note ? esc(note) + "<br>" : "") + (cfg.staffOn ? "진행 요원이 번호를 누르면 투표가 시작됩니다." : "진행 요원이 아래 버튼을 누르면 투표가 시작됩니다.") + "</p>" +
+      '<p class="lead">' + (note ? esc(note) + "<br>" : "") + (cfg.staffOn ? "진행 요원이 번호를 누르면 투표가 시작됩니다." : "진행 요원이 아래 버튼을 누르면 투표가 시작됩니다.") +
+      (st.ballots === 0 ? '<br><span class="zero">투표함이 비어 있습니다 · 0표에서 시작</span>' : "") + "</p>" +
       '<div class="row"><button type="button" class="btn big pulse" id="w-go">투표 시작</button></div>' +
       '<button type="button" class="fsb" id="w-fs" aria-label="전체 화면">⛶</button><button type="button" class="gear" id="w-admin" aria-label="관리자">⚙</button>');
     on(root, "#w-fs", fullscreen);
     on(root, "#w-go", function () {
       if (!cfg.staffOn) return viewBallot(cfg, false);
-      askCode("진행 요원 번호", "진행 요원만 눌러 주세요", function (code) { if (sha256(cfg.salt + "|staff|" + code) !== cfg.staffCheck) return false; viewBallot(cfg, false); });
+      askCode("진행 요원 번호", cfg.practice ? "연습 선거의 진행 요원 번호는 00" : "진행 요원만 눌러 주세요", function (code) { if (sha256(cfg.salt + "|staff|" + code) !== cfg.staffCheck) return false; viewBallot(cfg, false); });
     });
     on(root, "#w-admin", function () { needAdmin(viewAdmin); });
   }
@@ -417,7 +588,7 @@ input:focus,select:focus{outline:3px solid rgba(31,53,100,.25);border-color:var(
         if (st.seal !== sealOf(sessionKey, st)) st.sealBroken = true;
         c.races.forEach(function (r) { st.tallies[r.id][picks[r.id]] = (st.tallies[r.id][picks[r.id]] || 0) + 1; });
         st.ballots += 1; st.seal = sealOf(sessionKey, st);
-        if (save(ST_KEY, st)) done();
+        if (saveState()) done();
       });
       arm();
     }
@@ -435,8 +606,10 @@ input:focus,select:focus{outline:3px solid rgba(31,53,100,.25);border-color:var(
     status = "🔒 잠김";
     var root = show('<div class="emblem">' + URN + '</div><div class="kicker">학 생 선 거</div><h1>' + (st.phase === "closed" ? "투표가 끝난 선거입니다" : "투표가 진행 중입니다") + "</h1>" +
       '<p class="lead">화면이 새로 열렸어요. 계속하려면 담당 선생님이 관리자 번호를 눌러 주세요.<br>지금까지의 투표는 그대로 남아 있습니다.</p>' +
-      '<div class="row"><button type="button" class="btn big" id="r-go">관리자 번호 누르기</button></div>');
+      '<div class="row"><button type="button" class="btn big" id="r-go">관리자 번호 누르기</button></div>' +
+      '<div class="row"><button type="button" class="mini" id="r-list">선거 목록으로</button></div>');
     on(root, "#r-go", function () { needAdmin(function () { if (st.phase === "closed") viewResults(); else viewWaiting(); }); });
+    on(root, "#r-list", function () { confirmBox("이 기기에서 투표를 멈추고 선거 목록으로 갈까요? 지금까지의 투표는 그대로 남고, 다시 열려면 관리자 번호가 필요해요.", "목록으로", viewHome); });
   }
 
   /* ---------- admin ---------- */
@@ -449,11 +622,13 @@ input:focus,select:focus{outline:3px solid rgba(31,53,100,.25);border-color:var(
       '<div class="note">종이 명부에 표시한 사람 수와 같은지 확인하세요. 득표 수는 투표를 끝내야 볼 수 있어요.</div>' +
       '<div class="seal ' + (sealOk() ? "ok" : "bad") + '">' + (sealOk() ? "🔒 기록 봉인 이상 없음" : "⚠️ 기록이 관리자 번호 없이 바뀐 흔적이 있어요") + "</div></div>" +
       '<div class="row"><button type="button" class="btn big" id="a-back">투표 계속하기</button></div>' +
-      '<div class="row"><button type="button" class="btn ghost" id="a-cfg">설정 파일 저장 (다른 기표소용)</button><button type="button" class="btn bad" id="a-close">투표 끝내고 개표하기</button></div>');
+      '<div class="row"><button type="button" class="btn ghost" id="a-cfg">설정 파일 저장 (다른 기표소용)</button><button type="button" class="btn bad" id="a-close">투표 끝내고 개표하기</button></div>' +
+      '<div class="row"><button type="button" class="mini" id="a-list">선거 목록으로 나가기</button></div>');
+    on(root, "#a-list", function () { confirmBox("이 기기에서 투표를 잠시 멈추고 선거 목록으로 갈까요? 지금까지의 투표는 그대로 남아요.", "목록으로", viewHome); });
     on(root, "#a-back", function () { viewWaiting(); });
     on(root, "#a-cfg", function () { download("선거설정-" + cfg.title + ".json", { kind: "schoolvote-config", config: cfg }); });
     on(root, "#a-close", function () {
-      confirmBox("투표를 끝낼까요? 끝내면 이 기기에서는 더 투표할 수 없어요.", "끝내고 개표", function () { st.phase = "closed"; if (save(ST_KEY, st)) viewResults(); });
+      confirmBox("투표를 끝낼까요? 끝내면 이 기기에서는 더 투표할 수 없어요.", "끝내고 개표", function () { st.phase = "closed"; if (saveState()) { drop(ACTIVE_KEY); viewResults(); } });
     });
   }
   function download(name, obj) {
@@ -493,7 +668,7 @@ input:focus,select:focus{outline:3px solid rgba(31,53,100,.25);border-color:var(
       '<div class="seal ' + (allOk ? "ok" : "bad") + '" style="text-align:center">' + (allOk ? "🔒 모든 기록의 봉인이 이상 없습니다" : "⚠️ 봉인이 맞지 않는 기록이 있어요. 종이 명부와 다시 확인해 주세요") + "</div>" + racesHtml +
       '<div class="sign">개표 일시: ' + esc(new Date().toLocaleString("ko-KR")) + "<br>선거관리위원장: ______________ (서명) &nbsp;&nbsp; 담당 교사: ______________ (서명)</div>" +
       '<div class="row noprint"><button type="button" class="btn" id="x-print">결과 인쇄</button><button type="button" class="btn ghost" id="x-save">이 기기 결과 파일 저장</button><button type="button" class="btn ghost" id="x-merge">다른 기표소 결과 합치기</button></div>' +
-      '<div class="row noprint"><button type="button" class="btn ghost" id="x-reset" style="color:var(--bad)">선거 기록 지우고 새로 만들기</button></div>' +
+      '<div class="row noprint"><button type="button" class="btn ghost" id="x-list">선거 목록으로</button><button type="button" class="btn ghost" id="x-reset" style="color:var(--bad)">이 선거 지우기</button></div>' +
       '<input type="file" id="x-file" accept=".json,application/json" style="display:none">');
     on(root, "#x-print", function () { window.print(); });
     on(root, "#x-save", function () { download("선거결과-" + cfg.device + ".json", { kind: "schoolvote-result", electionId: cfg.id, device: cfg.device, ballots: st.ballots, tallies: st.tallies, seal: st.seal, sealBroken: !!st.sealBroken }); });
@@ -507,14 +682,15 @@ input:focus,select:focus{outline:3px solid rgba(31,53,100,.25);border-color:var(
           if (d.device === cfg.device || (st.merged || []).some(function (m) { return m.device === d.device; })) return alertBox("「" + d.device + "」 결과는 이미 들어 있어요.");
           var ok = !d.sealBroken && d.seal === sealOf(sessionKey, { ballots: d.ballots, tallies: d.tallies });
           st.merged = (st.merged || []).concat([{ device: d.device, ballots: d.ballots, tallies: d.tallies, ok: ok }]);
-          if (save(ST_KEY, st)) viewResults();
+          if (saveState()) viewResults();
         } catch (e) { alertBox("결과 파일이 아니에요. 다른 기표소에서 「이 기기 결과 파일 저장」으로 받은 파일을 골라 주세요."); }
       };
       rd.readAsText(f);
     });
+    on(root, "#x-list", viewHome);
     on(root, "#x-reset", function () {
       confirmBox("결과를 인쇄하거나 저장하셨나요? 지우면 되돌릴 수 없어요.", "네, 지울게요", function () {
-        needAdmin(function () { try { localStorage.removeItem(CFG_KEY); localStorage.removeItem(ST_KEY); } catch (e) { /* ignore */ } cfg = null; st = null; sessionKey = null; viewSetup(); });
+        needAdmin(function () { removeSlot(slot); viewHome(); });
       });
     });
   }
@@ -522,7 +698,9 @@ input:focus,select:focus{outline:3px solid rgba(31,53,100,.25);border-color:var(
   /* ---------- boot ---------- */
   window.addEventListener("beforeunload", function (e) { if (st && st.phase === "open") { e.preventDefault(); e.returnValue = ""; } });
   document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-  if (!cfg || !st) viewSetup(); else viewResume();
+  migrate();
+  var active = load(ACTIVE_KEY);
+  if (active && openSlot(active) && st.phase === "open") viewResume(); else viewHome();
 })();
 </script>
 </body>
