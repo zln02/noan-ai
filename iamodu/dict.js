@@ -8,7 +8,11 @@
   var qBox = document.getElementById('dc-q');
   var fBox = document.getElementById('dc-filters');
   var countBox = document.getElementById('dc-count');
-  var DATA = null, purpose = '', query = '';
+  var moreBtn = document.getElementById('dc-more');
+  var DATA = null, purpose = '', query = '', showAll = false;
+  /* 처음에는 이 6개만 보여 준다(직접 써 본 5개 + 안내서 카드가 있는 퀴즈앤). 숫자는 data/iamodu-tools.json 의 no.
+     찾기·목적 고르기·「모두 보기」를 쓰면 46개 전체에서 고른다. 버튼(#dc-more)이 없는 옛 화면에서는 전처럼 전부 보인다. */
+  var FIRST = [1, 2, 3, 5, 4, 11];
   var TONE = { '수업 만들기': '', '평가': 'is-lilac', '자료 찾기': 'is-peach', '소통': 'is-mint', '업무': 'is-butter' };
 
   function esc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -62,7 +66,23 @@
     }).join('');
   }
 
+  function firstTools() {
+    return FIRST.map(function (no) { return DATA.tools.filter(function (t) { return t.no === no; })[0]; }).filter(Boolean);
+  }
+
   function draw() {
+    var filtering = !!purpose || !!query, total = DATA.tools.length;
+    var first = !filtering && !showAll && moreBtn ? firstTools() : [];
+    if (moreBtn) {
+      moreBtn.hidden = filtering || (!showAll && !first.length);
+      moreBtn.textContent = showAll ? '먼저 써 볼 ' + firstTools().length + '개만 보기' : '나머지 ' + (total - first.length) + '개 모두 보기';
+      moreBtn.setAttribute('aria-expanded', showAll ? 'true' : 'false');
+    }
+    if (first.length) {
+      list.innerHTML = first.map(card).join('');
+      countBox.textContent = '먼저 써 볼 ' + first.length + '개 · 전체 ' + total + '개';
+      return;
+    }
     var hits = DATA.tools.filter(match);
     list.innerHTML = hits.length ? grouped(hits)
       : '<li class="pm-empty dc-none"><b>맞는 도구가 없어요</b><span>다른 낱말로 찾거나 목적을 「전체」로 바꿔 보세요.</span></li>';
@@ -84,6 +104,7 @@
       var b = e.target.closest ? e.target.closest('.dc-f') : null;
       if (!b) return;
       purpose = b.getAttribute('data-p');
+      if (!purpose) showAll = true; /* 「전체」를 직접 누르면 46개를 다 보여 준다 */
       Array.prototype.forEach.call(fBox.querySelectorAll('.dc-f'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
       draw();
     });
@@ -91,6 +112,11 @@
     qBox.addEventListener('input', function () {
       clearTimeout(timer);
       timer = setTimeout(function () { query = qBox.value.trim(); draw(); }, 120);
+    });
+    if (moreBtn) moreBtn.addEventListener('click', function () {
+      showAll = !showAll;
+      draw();
+      if (!showAll) { var sec = document.getElementById('sec-dict'); if (sec) sec.scrollIntoView({ block: 'start' }); }
     });
     var common = document.getElementById('dc-common');
     if (common) common.innerHTML = lis(data.meta.common);

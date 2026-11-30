@@ -159,3 +159,55 @@
   .dc-body { padding: 0 12px 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .dc-card, .dc-caret, .dc-f { transition: none; } }
+
+/* ---- 2. 도구 카드 칸 넓히기 ----
+   readability.css 의 「항목당 280px」 자동 칸은 이 카드에 좁다: 1280px 화면에서 4칸이 되어 글 칸이 100px 로 줄고 한두 낱말씩 끊겼다.
+   칸 최소 폭을 340px 로 올려 3칸까지만 나오게 하고, 이름표(어디서·무엇을)는 글 위에 얹어 글 칸을 카드 폭만큼 쓴다. */
+/* readability.css 의 :is(…) 묶음은 가장 센 인자(.grid.cols-2) 만큼 세고 더 뒤에 불러오므로, 여기서는 구역 id 로 이긴다. */
+body main #sec-inside .im-tools { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)) !important; }
+body main .im-tool .kw-rows > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+
+/* ---- 1. 로그인 순서: 한 번에 한 단계 (iamodu.js 가 .gs 로 감싼다) ---- */
+.gs { scroll-margin-top: 84px; max-width: 46em; margin: var(--pm-s4) 0; }
+.gs-head { display: grid; gap: 8px; margin-bottom: 12px; }
+.gs-head[hidden], .gs-nav[hidden] { display: none; }
+.gs-progress { height: 8px; background: var(--pm-sunken); border: 1px solid var(--pm-border); overflow: hidden; }
+.gs-progress i { display: block; height: 100%; width: 0; background: var(--pm-sky-ink); transition: width var(--pm-mid) var(--pm-ease); }
+.gs-status { margin: 0; font-size: var(--pm-fs-sm); font-weight: 800; color: var(--pm-ink-2); }
+body main .gs .guide-actions { margin-top: 0; margin-bottom: 0; }
+body main .gs .guide-actions.is-one { list-style: none; padding: 0; }
+body main .gs .guide-actions.is-one > li {
+  position: relative; margin: 0; min-height: 190px; padding: 20px 20px 20px 76px;
+  background: var(--pm-surface); border: 1px solid var(--pm-sky-line); box-shadow: var(--pm-sh-2);
+  animation: gs-in var(--pm-mid) var(--pm-ease) both;
+}
+body main .gs .guide-actions.is-one > li::before {
+  content: attr(data-n); position: absolute; left: 20px; top: 18px; width: 40px; height: 40px;
+  display: grid; place-items: center; border-radius: 12px; background: var(--pm-sky-ink); color: #fff; font-weight: 900; font-size: 18px;
+}
+body main .gs .guide-actions.is-one > li > b { font-size: var(--pm-fs-lg); line-height: 1.45; font-weight: 800; color: var(--pm-ink); }
+body main .gs .guide-actions.is-one > li > .gs-ok { margin-top: 14px; padding: 10px 12px; background: var(--pm-mint); border: 1px solid var(--pm-mint-line); color: #134D2F; }
+body main .gs .guide-actions.is-one > li > .gs-fail { margin-top: 10px; color: var(--pm-ink-2); }
+@keyframes gs-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+.gs-foot { display: grid; gap: 8px; margin-top: 12px; justify-items: start; }
+.gs-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.gs-nav button { min-height: 48px; font: inherit; font-weight: 800; cursor: pointer; }
+.gs-nav button[disabled] { opacity: .45; cursor: default; box-shadow: none; }
+.gs-all { min-height: 44px; padding: 8px 4px; border: 0; background: none; font: inherit; font-size: var(--pm-fs-sm); font-weight: 800; color: var(--brand-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.gs-nav button:focus-visible, .gs-all:focus-visible, .dc-more:focus-visible { outline: 3px solid #F59E0B; outline-offset: 2px; }
+@media (max-width: 520px) {
+  body main .gs .guide-actions.is-one > li { padding: 68px 16px 16px; min-height: 0; }
+  body main .gs .guide-actions.is-one > li::before { left: 16px; top: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { body main .gs .guide-actions.is-one > li { animation: none; } .gs-progress i { transition: none; } }
+@media print {
+  .gs-head, .gs-foot { display: none; }
+  body main .gs .guide-actions > li[hidden] { display: block !important; }
+  body main .gs .guide-actions.is-one > li { box-shadow: none; animation: none; margin-bottom: 8px; break-inside: avoid; }
+}
+
+/* ---- 5. 도구 사전: 6개 먼저, 나머지는 버튼으로 (dict.js) ---- */
+.dc-more-wrap { margin: 0 0 var(--pm-s4); text-align: center; }
+.dc-more { min-height: 48px; padding: 10px 22px; border: 1px solid var(--pm-sky-line); background: var(--pm-sky); color: var(--pm-sky-ink); font: inherit; font-size: var(--pm-fs-sm); font-weight: 800; cursor: pointer; transition: background-color var(--pm-quick) ease, border-color var(--pm-quick) ease; }
+.dc-more:hover { border-color: var(--pm-sky-ink); }
+.dc-more[hidden] { display: none; }

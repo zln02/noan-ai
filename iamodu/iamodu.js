@@ -73,3 +73,74 @@
     try { fr.focus(); } catch (e) { }
   });
 })();
+
+/* 1. 로그인 순서 — 한 번에 한 단계씩. 글은 index.html 의 <ol data-stepper> 그대로 두고 화면에서만 한 장씩 넘긴다.
+   JS 가 꺼져 있거나 인쇄할 때는 예전처럼 모든 단계가 보인다. 「전체 보기」를 누르면 한꺼번에 펼친다. ES2017. */
+(function () {
+  'use strict';
+  var ol = document.querySelector('ol[data-stepper]');
+  if (!ol) return;
+  var items = Array.prototype.filter.call(ol.children, function (el) { return el.tagName === 'LI'; });
+  var n = items.length;
+  if (n < 2) return;
+  var cur = 0, all = false;
+
+  items.forEach(function (li, i) {
+    li.setAttribute('data-n', i + 1);
+    Array.prototype.forEach.call(li.children, function (el) {
+      if (el.tagName !== 'P') return;
+      var t = el.textContent || '';
+      if (t.indexOf('이렇게 되면 성공') === 0) el.classList.add('gs-ok');
+      else if (t.indexOf('안 되면') === 0) el.classList.add('gs-fail');
+    });
+  });
+
+  var wrap = document.createElement('div');
+  wrap.className = 'gs';
+  var head = document.createElement('div');
+  head.className = 'gs-head';
+  head.innerHTML = '<div class="gs-progress" aria-hidden="true"><i></i></div><p class="gs-status" aria-live="polite"></p>';
+  var foot = document.createElement('div');
+  foot.className = 'gs-foot';
+  foot.innerHTML =
+    '<div class="gs-nav"><button type="button" class="pm-btn-ghost gs-prev">이전</button>' +
+    '<button type="button" class="btn btn-primary gs-next">다음</button></div>' +
+    '<button type="button" class="gs-all" aria-pressed="false"></button>';
+  ol.parentNode.insertBefore(wrap, ol);
+  wrap.appendChild(head);
+  wrap.appendChild(ol);
+  wrap.appendChild(foot);
+
+  var bar = head.querySelector('i'), status = head.querySelector('.gs-status');
+  var prev = foot.querySelector('.gs-prev'), next = foot.querySelector('.gs-next');
+  var nav = foot.querySelector('.gs-nav'), allBtn = foot.querySelector('.gs-all');
+
+  function render() {
+    ol.classList.toggle('is-one', !all);
+    items.forEach(function (li, i) { li.hidden = !all && i !== cur; });
+    head.hidden = all;
+    nav.hidden = all;
+    allBtn.textContent = all ? '한 단계씩 보기' : n + '단계 한꺼번에 보기';
+    allBtn.setAttribute('aria-pressed', all ? 'true' : 'false');
+    if (all) return;
+    bar.style.width = Math.round((cur + 1) / n * 100) + '%';
+    status.textContent = n + '단계 중 ' + (cur + 1) + '번째' + (cur === n - 1 ? ' · 마지막이에요' : '');
+    prev.disabled = cur === 0;
+    next.disabled = cur === n - 1;
+  }
+  function go(i) {
+    cur = Math.max(0, Math.min(n - 1, i));
+    render();
+    /* 넘긴 뒤 단계 머리가 화면 위로 밀려나 있으면 다시 보이게 한다. */
+    if (wrap.getBoundingClientRect().top < 0) wrap.scrollIntoView({ block: 'start' });
+  }
+  prev.addEventListener('click', function () { go(cur - 1); });
+  next.addEventListener('click', function () { go(cur + 1); });
+  allBtn.addEventListener('click', function () { all = !all; render(); if (!all) wrap.scrollIntoView({ block: 'start' }); });
+  wrap.addEventListener('keydown', function (e) {
+    if (all || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowRight' && cur < n - 1) { go(cur + 1); next.disabled ? prev.focus() : next.focus(); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' && cur > 0) { go(cur - 1); prev.disabled ? next.focus() : prev.focus(); e.preventDefault(); }
+  });
+  render();
+})();
