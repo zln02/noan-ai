@@ -16,6 +16,22 @@ const sha256 = async (value: string) => {
   return Array.from(new Uint8Array(digest)).map((n) => n.toString(16).padStart(2, '0')).join('');
 };
 
+// Readable text of an error value from another service. Luma (and FastAPI-style APIs) may send `detail` as an object or a list of
+// { loc, msg } objects; String() of those is "[object Object]", which is what students saw.
+const errText = (v: unknown, depth = 0): string => {
+  if (v == null || depth > 3) return '';
+  if (typeof v === 'string') return v.trim();
+  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+  if (Array.isArray(v)) return v.map((x) => errText(x, depth + 1)).filter(Boolean).join(' / ');
+  if (typeof v === 'object') {
+    const o = v as Record<string, unknown>;
+    const own = errText(o.message ?? o.msg ?? o.detail ?? o.error ?? o.reason ?? o.failure_reason, depth + 1);
+    if (own) return own;
+    try { return JSON.stringify(v).slice(0, 300); } catch { return ''; }
+  }
+  return '';
+};
+
 const luma = async (path: string, init?: RequestInit) => {
   const key = Deno.env.get('LUMA_AGENTS_API_KEY');
   if (!key) throw new Error('LUMA_AGENTS_API_KEY가 설정되지 않았습니다.');
@@ -24,10 +40,14 @@ const luma = async (path: string, init?: RequestInit) => {
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(init?.headers || {}) },
   });
   const data = await res.json().catch(() => ({}));
-  if (res.status === 402 || /billing|credit|balance/i.test(String(data.detail || data.message || ''))) {
+  const reason = errText(data.detail ?? data.message ?? data.error);
+  if (res.status === 402 || /billing|credit|balance/i.test(reason)) {
     throw new Error('영상 생성 결제가 아직 연결되지 않았습니다. 선생님께 알려 주세요.');
   }
-  if (!res.ok) throw new Error(data.detail || data.message || `Luma API 오류 ${res.status}`);
+  if (!res.ok) {
+    console.error('Luma error', res.status, JSON.stringify(data).slice(0, 800));
+    throw new Error(`AI 서버가 요청을 받지 않았습니다 (${res.status}${reason ? `: ${reason.slice(0, 200)}` : ''})`);
+  }
   return data;
 };
 
@@ -84,7 +104,7 @@ const db = async (path: string, init?: RequestInit) => {
     headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(init?.headers || {}) },
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || `DB 오류 ${res.status}`);
+  if (!res.ok) throw new Error(errText(data.message ?? data) || `DB 오류 ${res.status}`);
   return data;
 };
 
@@ -270,7 +290,7 @@ Deno.serve(async (req) => {
         await db(`/art_jobs?id=eq.${jobs[0].id}`, { method: 'PATCH', body: JSON.stringify({ state, result_url: url || null }) });
       }
       const usage = await db(`/art_usage?session_id=eq.${session.id}&client_id=eq.${encodeURIComponent(quotaClientId)}&select=images_used,videos_used&limit=1`);
-      return json({ state, url, message: raw.failure_reason || raw.error || '', unlimited: !!access.unlimited, remainingImages: access.unlimited ? null : Math.max(0, session.max_images - (usage[0]?.images_used || 0)), remainingVideos: access.unlimited ? null : Math.max(0, session.max_videos - (usage[0]?.videos_used || 0)) });
+      return json({ state, url, message: errText(raw.failure_reason ?? raw.error), unlimited: !!access.unlimited, remainingImages: access.unlimited ? null : Math.max(0, session.max_images - (usage[0]?.images_used || 0)), remainingVideos: access.unlimited ? null : Math.max(0, session.max_videos - (usage[0]?.videos_used || 0)) });
     }
 
     const kind = action === 'edit' ? 'image' : action === 'video' ? 'video' : '';
