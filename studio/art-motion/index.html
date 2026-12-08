@@ -32,7 +32,13 @@ footer{text-align:center;font-size:11px;color:var(--math-muted);padding:0 20px 2
 .status.float{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;width:min(560px,calc(100% - 32px));margin:0;padding:12px 16px;border-radius:12px;background:#fff;border:1px solid var(--math-line);box-shadow:0 8px 24px rgba(16,24,40,.16);font-size:14px}
 .status.float.err{border-color:#f3b8b0;background:#fff6f5}.status.float.ok{border-color:#a6e3bf;background:#f3fbf6}
 .run[aria-busy="true"]{cursor:progress}
-.controls h2 span.done{color:transparent;position:relative}.controls h2 span.done::after{content:"✓";position:absolute;left:0;top:-4px;font-size:15px;color:var(--ok);font-weight:800}
+.empty .ico{display:block;width:34px;height:34px;margin:0 auto 6px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+h1,h2,h3{text-wrap:balance}.field small,.source-hint,.notice li,.intro p{text-wrap:pretty}
+.status{font-variant-numeric:tabular-nums}
+.stage img,.stage video,.drop .preview{outline:1px solid rgba(0,0,0,.08);outline-offset:-1px}
+.run{transition-property:transform,background-color,filter;transition-duration:150ms;transition-timing-function:ease-out}
+.run:not(:disabled):active{transform:scale(.97)}
+.controls h2 span.done{color:transparent;position:relative}.controls h2 span.done::after{content:"";position:absolute;left:3px;top:-1px;width:6px;height:11px;border:solid var(--ok);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 @media(max-width:700px){.stage:has(.empty){aspect-ratio:auto;min-height:150px}}.source-hint{margin:8px 0 0;font-size:13px;color:#667085}
 </style>
 </head>
@@ -69,8 +75,8 @@ footer{text-align:center;font-size:11px;color:var(--math-muted);padding:0 20px 2
       <section class="preview-panel" aria-labelledby="preview-heading">
         <div class="preview-bar"><h2 id="preview-heading">결과 미리보기</h2><div class="quota"><span id="imageQuota">참가 코드당 그림 최대 5회</span><span id="videoQuota">영상 최대 2회 · 540p</span></div></div>
         <div class="result">
-          <div><h3>바뀐 그림</h3><div class="stage" id="imageStage"><div class="empty"><b>🖼</b>바뀐 그림이 여기에 나와요</div></div></div>
-          <div><h3>5초 영상</h3><div class="stage" id="videoStage"><div class="empty"><b>🎬</b>움직이는 영상이 여기에 나와요</div></div></div>
+          <div><h3>바뀐 그림</h3><div class="stage" id="imageStage"><div class="empty"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg>바뀐 그림이 여기에 나와요</div></div></div>
+          <div><h3>5초 영상</h3><div class="stage" id="videoStage"><div class="empty"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10 9 5 3-5 3z"/></svg>움직이는 영상이 여기에 나와요</div></div></div>
         </div>
         <div class="actions"><a id="imageDownload" hidden target="_blank" rel="noopener">바뀐 그림 내려받기</a><a class="primary" id="videoDownload" hidden target="_blank" rel="noopener">영상 내려받기 · MP4</a><p class="export-hint">결과는 선생님 작품 모아보기에도 자동으로 저장됩니다.</p></div>
       </section>
