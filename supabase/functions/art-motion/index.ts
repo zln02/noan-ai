@@ -125,9 +125,15 @@ const chatOnce = async (baseUrl: string, key: string, model: string, instruction
   }
 };
 
+// Used when no language model is reachable: wraps the student's own words in a
+// fixed English frame the image/video models follow more reliably than bare Korean.
+const framePrompt = (prompt: string, kind: 'image' | 'video') => kind === 'image'
+  ? `Edit this student artwork. Change only what the request asks; keep the original drawing style, brush strokes, colors, background and composition. Do not add people, text or objects that were not asked for. Request (Korean): ${prompt}`
+  : `Animate this drawing into a gentle 5-second clip. Keep the original art style, brush strokes, colors and composition; the camera stays mostly still. Do not add people, text or new objects. Motion (Korean): ${prompt}`;
+
 const polishPrompt = async (prompt: string, kind: 'image' | 'video') => {
   const key = Deno.env.get('MODU_API_KEY');
-  if (!key || !(await moduReachable())) return prompt;
+  if (!key || !(await moduReachable())) return framePrompt(prompt, kind);
   const baseUrl = Deno.env.get('MODU_BASE_URL') || MODU_DEFAULT_BASE_URL;
   const models = [
     Deno.env.get('MODU_MODEL') || 'claude-haiku',
@@ -157,7 +163,7 @@ const polishPrompt = async (prompt: string, kind: 'image' | 'video') => {
       }
     }
   }
-  return prompt;
+  return framePrompt(prompt, kind);
 };
 
 const serverKey = () => {
