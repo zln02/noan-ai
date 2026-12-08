@@ -68,7 +68,34 @@ const luma = async (path: string, init?: RequestInit) => {
 // MODU_MODEL / MODU_FALLBACK_MODEL as function secrets. If every attempt
 // fails, the student's own words are used so generation never stops here.
 const MODU_DEFAULT_BASE_URL = 'https://gateway.aitestbed.kr/v1';
-const MODU_TIMEOUT_MS = 12000;
+const MODU_TIMEOUT_MS = 10000;
+const MODU_PROBE_MS = 4000;
+const MODU_PROBE_TTL_MS = 10 * 60_000;
+let moduProbe: { ok: boolean; at: number } | null = null;
+
+// Quick check that this server can reach the gateway at all, remembered for a
+// few minutes, so a blocked or down gateway costs students seconds, not minutes.
+const moduReachable = async (): Promise<boolean> => {
+  const key = Deno.env.get('MODU_API_KEY');
+  if (!key) return false;
+  if (moduProbe && Date.now() - moduProbe.at < MODU_PROBE_TTL_MS) return moduProbe.ok;
+  const baseUrl = (Deno.env.get('MODU_BASE_URL') || MODU_DEFAULT_BASE_URL).replace(/\/+$/, '');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), MODU_PROBE_MS);
+  let ok = false;
+  try {
+    const res = await fetch(`${baseUrl}/models`, { headers: { Authorization: `Bearer ${key}` }, signal: controller.signal });
+    await res.body?.cancel();
+    ok = res.status < 500;
+    if (!ok) console.error('Modu gateway probe', res.status);
+  } catch (error) {
+    console.error('Modu gateway unreachable', Deno.env.get('SB_REGION') || '?', error instanceof Error ? error.message : error);
+  } finally {
+    clearTimeout(timer);
+  }
+  moduProbe = { ok, at: Date.now() };
+  return ok;
+};
 
 const chatOnce = async (baseUrl: string, key: string, model: string, instruction: string): Promise<string> => {
   const controller = new AbortController();
@@ -100,7 +127,7 @@ const chatOnce = async (baseUrl: string, key: string, model: string, instruction
 
 const polishPrompt = async (prompt: string, kind: 'image' | 'video') => {
   const key = Deno.env.get('MODU_API_KEY');
-  if (!key) return prompt;
+  if (!key || !(await moduReachable())) return prompt;
   const baseUrl = Deno.env.get('MODU_BASE_URL') || MODU_DEFAULT_BASE_URL;
   const models = [
     Deno.env.get('MODU_MODEL') || 'claude-haiku',
@@ -123,6 +150,11 @@ const polishPrompt = async (prompt: string, kind: 'image' | 'video') => {
       return text.slice(0, 600);
     } catch (error) {
       console.error('Prompt polish fallback', error instanceof Error ? error.message : error);
+      // A timeout means the gateway itself is slow or unreachable; another model will not help.
+      if (error instanceof Error && error.name === 'AbortError') {
+        moduProbe = { ok: false, at: Date.now() };
+        break;
+      }
     }
   }
   return prompt;
@@ -206,7 +238,7 @@ const putObject = async (path: string, bytes: Uint8Array<ArrayBuffer>, type: str
 // so the caller can fall back to Luma.
 const moduImageEdit = async (b64: string, mediaType: string, prompt: string): Promise<{ bytes: Uint8Array<ArrayBuffer>; type: string } | null> => {
   const key = Deno.env.get('MODU_API_KEY');
-  if (!key) return null;
+  if (!key || !(await moduReachable())) return null;
   const baseUrl = (Deno.env.get('MODU_BASE_URL') || MODU_DEFAULT_BASE_URL).replace(/\/+$/, '');
   const model = Deno.env.get('MODU_IMAGE_MODEL') || 'gpt-image-2';
   const form = new FormData();
