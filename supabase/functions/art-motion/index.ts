@@ -32,6 +32,14 @@ const errText = (v: unknown, depth = 0): string => {
   return '';
 };
 
+// An error that carries the HTTP status the student's page should receive.
+// `retry` tells the page it may try again on its own after a short wait.
+class HttpError extends Error {
+  constructor(message: string, public status = 500, public retry = false) {
+    super(message);
+  }
+}
+
 const luma = async (path: string, init?: RequestInit) => {
   const key = Deno.env.get('LUMA_AGENTS_API_KEY');
   if (!key) throw new Error('LUMA_AGENTS_API_KEY가 설정되지 않았습니다.');
@@ -42,7 +50,11 @@ const luma = async (path: string, init?: RequestInit) => {
   const data = await res.json().catch(() => ({}));
   const reason = errText(data.detail ?? data.message ?? data.error);
   if (res.status === 402 || /billing|credit|balance/i.test(reason)) {
-    throw new Error('영상 생성 결제가 아직 연결되지 않았습니다. 선생님께 알려 주세요.');
+    console.error('Luma billing', res.status, reason.slice(0, 200));
+    throw new HttpError('오늘은 AI 만들기를 잠깐 쉬어요. 선생님께 알려 주세요.', 503);
+  }
+  if (res.status === 429) {
+    throw new HttpError('지금 만드는 사람이 많아요. 잠시 뒤 자동으로 다시 할게요.', 429, true);
   }
   if (!res.ok) {
     console.error('Luma error', res.status, JSON.stringify(data).slice(0, 800));
@@ -51,10 +63,49 @@ const luma = async (path: string, init?: RequestInit) => {
   return data;
 };
 
+// Prompt polishing goes through the 모두의 실험실 gateway (OpenAI-compatible
+// chat completions). Configure MODU_API_KEY (required), MODU_BASE_URL and
+// MODU_MODEL / MODU_FALLBACK_MODEL as function secrets. If every attempt
+// fails, the student's own words are used so generation never stops here.
+const MODU_DEFAULT_BASE_URL = 'https://gateway.aitestbed.kr/v1';
+const MODU_TIMEOUT_MS = 12000;
+
+const chatOnce = async (baseUrl: string, key: string, model: string, instruction: string): Promise<string> => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), MODU_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${baseUrl.replace(/\/+$/, '')}/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        model,
+        max_tokens: 300,
+        temperature: 0.4,
+        messages: [{ role: 'user', content: instruction }],
+      }),
+      signal: controller.signal,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(`모두의 실험실 ${model} ${res.status}: ${errText(data.error ?? data.message ?? data.detail)}`);
+    const content = data.choices?.[0]?.message?.content;
+    const text = (Array.isArray(content)
+      ? content.map((part: { text?: string }) => part?.text || '').join('')
+      : String(content || '')).trim();
+    if (!text) throw new Error(`모두의 실험실 ${model}: 빈 응답`);
+    return text;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
 const polishPrompt = async (prompt: string, kind: 'image' | 'video') => {
-  const key = Deno.env.get('ANTHROPIC_API_KEY');
+  const key = Deno.env.get('MODU_API_KEY');
   if (!key) return prompt;
-  const model = Deno.env.get('ANTHROPIC_MODEL') || 'claude-haiku-4-5-20251001';
+  const baseUrl = Deno.env.get('MODU_BASE_URL') || MODU_DEFAULT_BASE_URL;
+  const models = [
+    Deno.env.get('MODU_MODEL') || 'claude-haiku',
+    Deno.env.get('MODU_FALLBACK_MODEL') || 'gemini-3.5-flash',
+  ].filter((m, i, all) => m && all.indexOf(m) === i);
   const purpose = kind === 'image'
     ? '학생 작품의 화풍과 배경을 보존하면서 요청한 대상만 정확히 바꾸는 이미지 편집'
     : '완성된 그림의 화풍과 구도를 보존하면서 대상이 자연스럽게 살아 움직이는 5초 영상';
@@ -66,28 +117,15 @@ const polishPrompt = async (prompt: string, kind: 'image' | 'video') => {
     '설명이나 제목 없이 다듬은 한국어 프롬프트만 300자 이내로 출력하라.',
     `학생 요청: ${prompt}`,
   ].join('\n');
-  try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': key,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model,
-        max_tokens: 220,
-        messages: [{ role: 'user', content: instruction }],
-      }),
-    });
-    if (!res.ok) throw new Error(`Anthropic API 오류 ${res.status}`);
-    const data = await res.json();
-    const text = String(data.content?.find((block: { type?: string }) => block.type === 'text')?.text || '').trim();
-    return text ? text.slice(0, 600) : prompt;
-  } catch (error) {
-    console.error('Anthropic prompt fallback', error);
-    return prompt;
+  for (const model of models) {
+    try {
+      const text = await chatOnce(baseUrl, key, model, instruction);
+      return text.slice(0, 600);
+    } catch (error) {
+      console.error('Prompt polish fallback', error instanceof Error ? error.message : error);
+    }
   }
+  return prompt;
 };
 
 const serverKey = () => {
@@ -148,6 +186,63 @@ const archive = async (job: Job, label: string, sourceUrl: string) => {
   if (!up.ok) throw new Error(`저장소 업로드 실패 ${up.status} ${await up.text()}`);
   await db(`/art_jobs?id=eq.${job.id}`, { method: 'PATCH', body: JSON.stringify({ storage_path: path }) });
   return path;
+};
+
+const MEDIA_EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+
+const b64ToBytes = (b64: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+
+const putObject = async (path: string, bytes: Uint8Array<ArrayBuffer>, type: string) => {
+  const up = await storage(`/object/${BUCKET}/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': type, 'x-upsert': 'true' },
+    body: bytes,
+  });
+  if (!up.ok) throw new Error(`저장소 업로드 실패 ${up.status} ${await up.text()}`);
+};
+
+// Edits the student's picture through the 모두의 실험실 gateway (OpenAI-compatible
+// /images/edits). Returns null when the gateway is not configured or refuses,
+// so the caller can fall back to Luma.
+const moduImageEdit = async (b64: string, mediaType: string, prompt: string): Promise<{ bytes: Uint8Array<ArrayBuffer>; type: string } | null> => {
+  const key = Deno.env.get('MODU_API_KEY');
+  if (!key) return null;
+  const baseUrl = (Deno.env.get('MODU_BASE_URL') || MODU_DEFAULT_BASE_URL).replace(/\/+$/, '');
+  const model = Deno.env.get('MODU_IMAGE_MODEL') || 'gpt-image-2';
+  const form = new FormData();
+  form.append('model', model);
+  form.append('prompt', prompt);
+  form.append('n', '1');
+  form.append('image', new Blob([b64ToBytes(b64)], { type: mediaType }), `drawing.${MEDIA_EXT[mediaType] || 'png'}`);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 100_000);
+  try {
+    const res = await fetch(`${baseUrl}/images/edits`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}` },
+      body: form,
+      signal: controller.signal,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      console.error('Modu image edit', model, res.status, errText(data.error ?? data.message ?? data.detail).slice(0, 300));
+      return null;
+    }
+    const item = data.data?.[0] || {};
+    if (item.b64_json) return { bytes: b64ToBytes(item.b64_json), type: 'image/png' };
+    if (typeof item.url === 'string' && item.url.startsWith('https://')) {
+      const img = await fetch(item.url);
+      if (!img.ok) throw new Error(`이미지 다운로드 실패 ${img.status}`);
+      return { bytes: new Uint8Array(await img.arrayBuffer()), type: img.headers.get('content-type') || 'image/png' };
+    }
+    console.error('Modu image edit: no image in response', Object.keys(data));
+    return null;
+  } catch (error) {
+    console.error('Modu image edit failed', error instanceof Error ? error.message : error);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 };
 
 const signPaths = async (paths: string[], expiresIn = 3600) => {
@@ -278,8 +373,19 @@ Deno.serve(async (req) => {
 
     if (action === 'status') {
       const generationId = String(body.generationId || '');
-      const jobs = await db(`/art_jobs?provider_id=eq.${encodeURIComponent(generationId)}&session_id=eq.${session.id}&client_id=eq.${encodeURIComponent(quotaClientId)}&select=id,kind,provider_id,created_at,storage_path&limit=1`);
+      const jobs = await db(`/art_jobs?provider_id=eq.${encodeURIComponent(generationId)}&session_id=eq.${session.id}&client_id=eq.${encodeURIComponent(quotaClientId)}&select=id,kind,provider_id,created_at,storage_path,state&limit=1`);
       if (!jobs[0]) return json({ message: '이 기기에서 만든 작업이 아닙니다.' }, 403);
+      const usage = await db(`/art_usage?session_id=eq.${session.id}&client_id=eq.${encodeURIComponent(quotaClientId)}&select=images_used,videos_used&limit=1`);
+      const remaining = {
+        unlimited: !!access.unlimited,
+        remainingImages: access.unlimited ? null : Math.max(0, session.max_images - (usage[0]?.images_used || 0)),
+        remainingVideos: access.unlimited ? null : Math.max(0, session.max_videos - (usage[0]?.videos_used || 0)),
+      };
+      const stored = jobs[0].storage_path && !String(jobs[0].storage_path).startsWith('unavailable');
+      if (stored && jobs[0].state === 'completed') {
+        const signed = await signPaths([jobs[0].storage_path]);
+        return json({ state: 'completed', url: signed.get(jobs[0].storage_path) || '', message: '', ...remaining });
+      }
       const raw = await luma(`/generations/${generationId}`);
       const result = lumaResult(raw);
       const { state, url } = result;
@@ -289,46 +395,86 @@ Deno.serve(async (req) => {
         }
         await db(`/art_jobs?id=eq.${jobs[0].id}`, { method: 'PATCH', body: JSON.stringify({ state, result_url: url || null }) });
       }
-      const usage = await db(`/art_usage?session_id=eq.${session.id}&client_id=eq.${encodeURIComponent(quotaClientId)}&select=images_used,videos_used&limit=1`);
-      return json({ state, url, message: errText(raw.failure_reason ?? raw.error), unlimited: !!access.unlimited, remainingImages: access.unlimited ? null : Math.max(0, session.max_images - (usage[0]?.images_used || 0)), remainingVideos: access.unlimited ? null : Math.max(0, session.max_videos - (usage[0]?.videos_used || 0)) });
+      return json({ state, url, message: errText(raw.failure_reason ?? raw.error), ...remaining });
     }
 
     const kind = action === 'edit' ? 'image' : action === 'video' ? 'video' : '';
     if (!kind) return json({ message: '알 수 없는 요청입니다.' }, 400);
     const prompt = String(body.prompt || '').trim().slice(0, 600);
     if (prompt.length < 4) return json({ message: '바꾸고 싶은 내용을 문장으로 써 주세요.' }, 400);
+    const reserve = async () => {
+      if (access.unlimited) return false;
+      const reserved = await db('/rpc/reserve_art_quota', { method: 'POST', body: JSON.stringify({ p_session_id: session.id, p_client_id: quotaClientId, p_kind: kind }) });
+      if (!reserved?.allowed) throw new HttpError(access.shared ? '오늘 이 기기에서 쓸 수 있는 횟수를 모두 썼습니다.' : kind === 'image' ? '이 참가 코드의 그림 변환 횟수를 모두 썼습니다.' : '이 참가 코드의 영상 생성 횟수를 모두 썼습니다.', 429);
+      return true;
+    };
+    const release = () => db('/rpc/release_art_quota', { method: 'POST', body: JSON.stringify({ p_session_id: session.id, p_client_id: quotaClientId, p_kind: kind }) }).catch(console.error);
+    const readImage = () => {
+      const image = body.image || {};
+      if (!MEDIA_EXT[image.mediaType] || !image.data || image.data.length > 5_600_000) throw new HttpError('4MB 이하 JPG·PNG·WEBP만 사용할 수 있습니다.', 400);
+      return image as { data: string; mediaType: string };
+    };
     let requestBody: Record<string, unknown>;
     let polished: string;
     if (kind === 'image') {
-      const image = body.image || {};
-      if (!['image/jpeg', 'image/png', 'image/webp'].includes(image.mediaType) || !image.data || image.data.length > 5_600_000) return json({ message: '4MB 이하 JPG·PNG·WEBP만 사용할 수 있습니다.' }, 400);
+      const image = readImage();
       polished = await polishPrompt(prompt, 'image');
+      const reservedForModu = await reserve();
+      const edited = await moduImageEdit(image.data, image.mediaType, polished);
+      if (edited) {
+        try {
+          const id = crypto.randomUUID();
+          const createdAt = new Date().toISOString();
+          const { day, time } = kstStamp(createdAt);
+          const path = `${day}/${labelSlug(workLabel)}_image_${time}_${id.slice(0, 8)}.${MEDIA_EXT[edited.type] || 'png'}`;
+          await putObject(path, edited.bytes, edited.type);
+          await db('/art_jobs', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ session_id: session.id, client_id: quotaClientId, kind, provider_id: id, state: 'completed', prompt, polished_prompt: polished, student_no: studentNo, storage_path: path }) });
+          const signed = await signPaths([path]);
+          return json({ generationId: id, state: 'completed', url: signed.get(path) || '' }, 201);
+        } catch (error) {
+          if (reservedForModu) await release();
+          throw error;
+        }
+      }
+      if (reservedForModu) await release();
       requestBody = { model: 'uni-1', type: 'image_edit', prompt: polished, source: { data: image.data, media_type: image.mediaType }, output_format: 'jpeg', user_id: quotaClientId };
     } else {
       const imageGenerationId = String(body.imageGenerationId || '');
-      if (!/^[0-9a-f-]{36}$/i.test(imageGenerationId)) return json({ message: '먼저 바뀐 그림을 만들어 주세요.' }, 400);
-      const imageJobs = await db(`/art_jobs?provider_id=eq.${encodeURIComponent(imageGenerationId)}&session_id=eq.${session.id}&client_id=eq.${encodeURIComponent(quotaClientId)}&kind=eq.image&state=eq.completed&select=result_url&limit=1`);
-      const startUrl = String(imageJobs[0]?.result_url || '');
-      if (!startUrl.startsWith('https://')) return json({ message: '바뀐 그림이 아직 준비되지 않았습니다. 잠시 뒤 다시 해 주세요.' }, 409);
+      let startUrl = '';
+      if (imageGenerationId) {
+        if (!/^[0-9a-f-]{36}$/i.test(imageGenerationId)) return json({ message: '바뀐 그림을 다시 만들어 주세요.' }, 400);
+        const imageJobs = await db(`/art_jobs?provider_id=eq.${encodeURIComponent(imageGenerationId)}&session_id=eq.${session.id}&client_id=eq.${encodeURIComponent(quotaClientId)}&kind=eq.image&state=eq.completed&select=result_url,storage_path&limit=1`);
+        const path = String(imageJobs[0]?.storage_path || '');
+        if (path && !path.startsWith('unavailable')) startUrl = (await signPaths([path])).get(path) || '';
+        if (!startUrl) startUrl = String(imageJobs[0]?.result_url || '');
+        if (!startUrl.startsWith('https://')) return json({ message: '바뀐 그림이 아직 준비되지 않았습니다. 잠시 뒤 다시 해 주세요.' }, 409);
+      } else {
+        // No edited picture: animate the student's original drawing.
+        const image = readImage();
+        const createdAt = new Date().toISOString();
+        const path = `sources/${kstStamp(createdAt).day}/${crypto.randomUUID()}.${MEDIA_EXT[image.mediaType]}`;
+        await putObject(path, b64ToBytes(image.data), image.mediaType);
+        startUrl = (await signPaths([path])).get(path) || '';
+        if (!startUrl) throw new Error('원본 그림을 준비하지 못했습니다.');
+      }
       polished = await polishPrompt(prompt, 'video');
       requestBody = { model: 'ray-3.2', type: 'video', prompt: polished, video: { resolution: '540p', duration: '5s', start_frame: { url: startUrl } }, user_id: quotaClientId };
     }
-    let quotaReserved = false;
-    if (!access.unlimited) {
-      const reserved = await db('/rpc/reserve_art_quota', { method: 'POST', body: JSON.stringify({ p_session_id: session.id, p_client_id: quotaClientId, p_kind: kind }) });
-      if (!reserved?.allowed) return json({ message: access.shared ? '오늘 이 기기에서 쓸 수 있는 횟수를 모두 썼습니다.' : kind === 'image' ? '이 참가 코드의 그림 변환 횟수를 모두 썼습니다.' : '이 참가 코드의 영상 생성 횟수를 모두 썼습니다.' }, 429);
-      quotaReserved = true;
-    }
+    const quotaReserved = await reserve();
     let generation;
     try {
       generation = await luma('/generations', { method: 'POST', body: JSON.stringify(requestBody) });
     } catch (error) {
-      if (quotaReserved) await db('/rpc/release_art_quota', { method: 'POST', body: JSON.stringify({ p_session_id: session.id, p_client_id: quotaClientId, p_kind: kind }) }).catch(console.error);
+      if (quotaReserved) await release();
       throw error;
     }
     await db('/art_jobs', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ session_id: session.id, client_id: quotaClientId, kind, provider_id: generation.id, state: generation.state || 'queued', prompt, polished_prompt: polished, student_no: studentNo }) });
     return json({ generationId: generation.id, state: generation.state || 'queued' }, 201);
   } catch (error) {
+    if (error instanceof HttpError) {
+      if (error.status >= 500) console.error(error.message);
+      return json({ message: error.message, retry: error.retry }, error.status);
+    }
     console.error(error);
     return json({ message: error instanceof Error ? error.message : '서버 오류가 발생했습니다.' }, 500);
   }
