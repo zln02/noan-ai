@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>수업서가 · 교사를 위한 AI 업무 도우미</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script defer src="motion.js"></script>
+<script defer src="work-kits.js"></script>
+<script defer src="shelf.js"></script>
+<script defer src="training.js"></script>
+<script defer src="work-demo.js"></script>
+<script defer src="dorms-data.js"></script>
+<script defer src="work-tools.js"></script>
+<script defer src="guide-directory.js"></script>
+<script defer src="work-paths.js"></script>
+<script defer src="glossary-data.js"></script>
+<script defer src="notice-guide.js"></script>
+<script defer src="result-showcase.js"></script>
+<script defer src="assets/practice/downloads.js"></script>
+<script defer src="teacher-guides.js"></script>
+<script defer src="workspace.js"></script>
+<script defer src="home-search.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">본문으로</a>
+<header class="mast">
+  <div class="wrap mast-inner">
+    <a class="brand" href="#home"><span class="book-mark" aria-hidden="true"></span>수업서가</a>
+    <nav class="category-nav" aria-label="큰 카테고리">
+      <a href="#work" data-nav="work">업무 안내서</a>
+      <a href="#library" data-nav="library">앱·자료실</a>
+      <a href="#learn" data-nav="learn">AI 배우기</a>
+      <a href="#training" data-nav="training">연수 자료</a>
+    </nav>
+    <div class="mast-actions">
+      <button type="button" id="quick-search" aria-label="검색" aria-keyshortcuts="/" title="자료 검색으로 이동"><span class="search-icon" aria-hidden="true"></span><span>검색</span><kbd aria-hidden="true">/</kbd></button>
+      <button type="button" id="motion-toggle" aria-pressed="false" aria-label="움직임 줄이기" title="움직임 줄이기"><span aria-hidden="true">◉</span></button>
+    </div>
+  </div>
+</header>
+<div class="workspace">
+<aside class="rail" aria-label="카테고리 목차" hidden>
+  <details id="rail-details" open>
+    <summary><span id="rail-label">목차</span><span id="rail-location"></span></summary>
+    <nav aria-labelledby="rail-label">
+        <ul class="rail-links" data-section="work" hidden>
+          <li><a href="#work" data-rail="work">업무 전체 찾기</a></li>
+          <li><a href="#task/notice" data-rail="task/notice">공문 읽기</a></li>
+          <li><a href="#task/letter" data-rail="task/letter">가정통신문</a></li>
+          <li><a href="#task/meeting" data-rail="task/meeting">회의록 정리</a></li>
+          <li><a href="#task/review" data-rail="task/review">문서 검토</a></li>
+        </ul>
+        <ul class="rail-links" data-section="library" hidden>
+          <li><a href="#library/work-app" data-rail="library/work-app" data-filter="work-app">학교 운영 앱</a></li>
+          <li><a href="#library" data-rail="library" data-filter="all">수업 앱·게임</a></li>
+          <li><a href="#library/maker" data-rail="library/maker" data-filter="maker">만드는 도구</a></li>
+          <li><a href="#library/handout" data-rail="library/handout" data-filter="handout">양식·파일</a></li>
+          <li><a href="#library/site" data-rail="library/site" data-filter="site">추천 사이트</a></li>
+          <li><a href="#dorms" data-rail="dorms">도름스 링크 색인</a></li>
+        </ul>
+        <ul class="rail-links" data-section="learn" hidden>
+          <li><a href="#learn" data-rail="learn">실습 고르기</a></li>
+          <li><a href="#practice/document" data-rail="practice/document">문서 · 가정통신문</a></li>
+          <li><a href="#practice/coding" data-rail="practice/coding">코딩 · 과학 퀴즈</a></li>
+          <li><a href="#practice/video" data-rail="practice/video">영상 · 행사 안내</a></li>
+          <li><a href="#learn/repeat" data-rail="learn/repeat">반복 업무 맡기기</a></li>
+          <li><a href="#learn/make" data-rail="learn/make">앱·자동화 만들기</a></li>
+          <li><a href="#terms" data-rail="terms">AI 용어 사전</a></li>
+        </ul>
+        <ul class="rail-links" data-section="training" hidden>
+          <li><a href="#training" data-rail="training">공개 강좌 찾기</a></li>
+          <li><a href="#training-archive" data-rail="training-archive">노안중 연수 기록</a></li>
+        </ul>
+    </nav>
+  </details>
+</aside>
+<main id="content" tabindex="-1">
+  <section class="view" id="home">
+    <header class="home-intro">
+      <div class="home-search-block">
+        <h1>학교 일, 무엇을 찾으세요?</h1>
+        <p>공문 읽기부터 수업 도구와 AI 연수까지.</p>
+        <form id="search" action="#assistant" role="search" aria-label="업무·자료·연수 검색">
+          <span class="search-icon" aria-hidden="true"></span>
+          <label class="sr-only" for="query">업무·앱·연수 검색</label>
+          <div class="home-query-field">
+            <input type="search" id="query" name="q" placeholder="업무나 자료 이름" enterkeyhint="search" maxlength="160">
+            <span id="home-search-ghost" aria-hidden="true" hidden></span>
+          </div>
+          <button class="action primary" type="submit">검색</button>
+        </form>
+        <div class="home-search-examples" aria-label="검색 예시">
+          <span>바로 찾아보기</span>
+          <a href="#assistant?q=공문%20읽기">공문 읽기</a>
+          <a href="#assistant?q=과학%20퀴즈">과학 퀴즈</a>
+          <a href="#assistant?q=AI%20연수">AI 연수</a>
+        </div>
+      </div>
+      <div class="home-guide">
+        <p class="home-guide-note">업무나 과목 이름만<br> 써도 돼요.</p>
+        <svg class="home-guide-line" viewBox="0 0 104 40" aria-hidden="true" focusable="false">
+          <path d="M101 5C66 29 39 32 5 24m9-7L5 24l10 8"/>
+        </svg>
+        <svg class="home-cat" viewBox="0 0 240 142" width="240" height="142" fill="none" aria-hidden="true" focusable="false">
+          <g stroke="#252421" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M28 119c30 1 53 0 78 0m41 0h66" />
+            <path class="home-cat-tail" d="M181 82q25-19 25 1c0 9-10 14-18 17" />
+            <path d="M76 64 72 38q1-6 6-3l23 17q16-4 31-2l20-18q5-4 7 2l-2 28c7 8 5 23-4 29-11 9-46 9-62 0-10-6-16-15-15-27Z" fill="#fff"/>
+            <path class="home-cat-eyes" d="M98 69h.1m32 0h.1" stroke-width="4.2"/>
+            <path class="home-cat-blink" d="m95 69 6 1m26 0 6-1"/>
+            <path d="m100 80-8 1m38-2 8 2m-26-4 2 2 3-2m-3 2c-1 6-6 6-8 2m8-2c1 5 5 6 8 2"/>
+            <path d="M62 88q26-9 56 13 29-17 58-14l-4 28q-32-3-53 13-22-15-53-11Z" fill="#f4e7df"/>
+            <path d="m118 101 1 26M74 98q17 0 31 9m-29-1q15 0 28 8m25-7q16-8 35-9m-33 17q14-8 31-9"/>
+            <path class="home-cat-marks" d="m31 67 7-3m-1-15 6 5m11-14 3 8m126-8 5 6m6-14 1 7" stroke="#863e2e" />
+          </g>
+        </svg>
+        <button type="button" class="home-guide-replay" id="home-search-playback" hidden>
+          <span aria-hidden="true">Ⅱ</span> <span id="home-search-playback-label">검색 시연 멈추기</span>
+        </button>
+      </div>
+    </header>
+      <section class="workflow-feature" aria-labelledby="workflow-feature-title">
+        <div class="section-head"><h2 id="workflow-feature-title">자주 하는 학교 업무</h2><a class="path-text-link" href="#work">전체 보기 <span aria-hidden="true">›</span></a></div>
+        <div class="workflow-grid" id="workflow-cards"></div>
+      </section>
+      <section class="demo-shell task-demo" hidden aria-label="업무 예시" id="task-demo">
+        <div class="demo-bar"><strong>학교 업무 미리보기</strong><span>가상 예시</span></div>
+        <div class="demo-tabs work-tabs" role="tablist" aria-label="업무 고르기">
+          <button type="button" role="tab" id="work-tab-notice" aria-selected="true" aria-controls="work-example" data-work-demo="notice">공문 읽기</button>
+          <button type="button" role="tab" id="work-tab-review" aria-selected="false" aria-controls="work-example" tabindex="-1" data-work-demo="review">문서 검토</button>
+          <button type="button" role="tab" id="work-tab-meeting" aria-selected="false" aria-controls="work-example" tabindex="-1" data-work-demo="meeting">회의록 정리</button>
+        </div>
+        <div class="demo-stage work-stage" id="work-example" role="tabpanel" aria-labelledby="work-tab-notice">
+          <div id="work-demo-content"></div>
+        </div>
+      </section>
+    <section class="featured-apps" aria-labelledby="featured-title">
+      <div class="home-row"><h2 id="featured-title">학교에서 쓰는 업무 도구</h2><a class="anchor" href="#library/work-app">업무 도구 더 보기 <span aria-hidden="true">›</span></a></div>
+      <div id="featured-apps"></div>
+    </section>
+
+  </section>
+  <section class="view" id="library" hidden>
+    <header class="pagehead"><h1>앱·자료실</h1><p>수업이나 학교 업무에 쓸 도구를 찾아보세요.</p></header>
+    <div class="library-toolbar">
+      <p id="shelf-status" role="status"></p>
+      <details id="app-filters" class="library-filters">
+        <summary>필터</summary>
+        <div class="filter-panel">
+          <label>용도
+            <select id="app-purpose"><option value="all">전체 용도</option><option value="tool">수업 자료 만들기</option><option value="activity">학생과 활동하기</option><option value="school">학교 행사에 쓰기</option></select>
+          </label>
+          <label>학교급
+            <select id="app-grade"><option value="">전체 학교급</option><option value="elementary">초등학교</option><option value="middle">중학교</option><option value="high">고등학교</option></select>
+          </label>
+          <a id="reset-filters" href="#library" hidden>필터 초기화</a>
+        </div>
+      </details>
+    </div>
+    <div class="library-guide" id="maker-guide" hidden><div><strong>AI로 도구를 직접 만들고 싶으세요?</strong><p>Codex 앱, Claude Code, Codex CLI의 설치와 첫 작업을 확인하세요.</p></div><a class="action" href="#learn/make">앱·자동화 가이드 →</a></div>
+    <ul id="shelf-row" class="shelf-row" aria-label="앱·자료 검색 결과"></ul>
+    <a id="app-demo-link" class="action" href="#app-demo">도형·퀴즈·실험 체험하기 ↗</a>
+    <p class="note directory-note" id="directory-entry" hidden><a href="#dorms">도름스 공개 앱·게임 링크 전체 색인 <span aria-hidden="true">›</span></a></p>
+    <div id="no-books" class="library-empty" hidden>
+      <img src="assets/library-cat.svg" width="240" height="142" loading="lazy" alt="">
+      <p>조건에 맞는 자료가 없어요.</p>
+      <a class="path-text-link" href="#library">필터 초기화</a>
+    </div>
+  </section>
+  <section class="view" id="app-demo" hidden>
+    <a class="back" href="#library">‹ 앱·자료실</a>
+    <header class="pagehead"><p class="kicker">앱·자료실</p><h1>수업 앱 미리 체험</h1></header>
+      <div class="demo-shell">
+        <div class="demo-bar"><strong>수업 전에 미리 체험</strong><span id="demo-count" aria-hidden="true">01 / 03</span></div>
+        <div class="demo-tabs" role="tablist" aria-label="체험 바꾸기">
+          <button id="tab-shape" type="button" role="tab" aria-selected="true" aria-controls="demo-stage" data-demo="shape">도형 그리기</button>
+          <button id="tab-quiz" type="button" role="tab" aria-selected="false" aria-controls="demo-stage" data-demo="quiz" tabindex="-1">퀴즈 풀기</button>
+          <button id="tab-skate" type="button" role="tab" aria-selected="false" aria-controls="demo-stage" data-demo="skate" tabindex="-1">실험 비교</button>
+        </div>
+        <div class="demo-stage" id="demo-stage" role="tabpanel" aria-labelledby="tab-shape">
+          <div id="demo-content"></div>
+        </div>
+      </div>
+  </section>
+  <section class="view" id="resource" hidden></section>
+  <section class="view" id="work" hidden>
+    <header class="pagehead work-pagehead"><h1>학교 업무 안내서</h1><p>할 일을 고르면 완성 예시와 따라 하는 방법이 나와요.</p></header>
+    <div class="work-search" role="search" aria-label="학교 업무 찾기">
+      <label class="sr-only" for="work-task-query">학교 업무 검색</label>
+      <span class="search-icon" aria-hidden="true"></span>
+      <input type="search" id="work-task-query" placeholder="업무 검색 · 공문, 설문, 결재" autocomplete="off">
+      <button type="button" id="work-task-clear" hidden>지우기</button>
+    </div>
+    <div id="work-group-filter" class="result-tabs" role="group" aria-label="업무 분류"></div>
+    <p id="work-task-status" role="status"></p>
+    <nav class="work-index" id="work-index" aria-label="업무 고르기"></nav>
+  </section>
+  <section class="view" id="learn" hidden>
+    <header class="pagehead work-pagehead"><h1>AI 사용 가이드</h1><p>완성 예시를 보고, 요청문을 복사해 직접 만들어 보세요.</p></header>
+    <ul id="practice-cards" role="list" aria-label="문서·코딩·영상 실습"></ul>
+    <h2 class="section-title practice-tool-heading">도구 사용법</h2>
+    <div id="learn-tracks"></div>
+    <div class="work-destinations">
+      <a href="https://zln02.github.io/noan-ai/iamodu/" target="_blank" rel="noopener"><strong>아이모두 첫 사용법</strong><span>전남 교원용 · 로그인과 도구 찾기 ↗</span></a>
+      <a href="#library/maker"><strong>만드는 도구</strong><span>바로 쓰거나 직접 만들 도구 찾기 →</span></a>
+      <a href="#terms"><strong>AI 용어 사전</strong><span>에이전트·프로젝트·터미널 뜻 보기 →</span></a>
+    </div>
+    <h2 class="section-title">다른 선생님의 설명</h2>
+    <div class="line-list">
+      <a href="https://dandi.pen.go.kr/courses/course-v1:DANDI%2BDANDI30030x%2B2025_Y1/about" target="_blank" rel="noopener"><div><strong>정보 교사가 알려주는 인공지능 실전 가이드</strong><span>부산광역시교육청 DANDI · ChatGPT 원리와 첫 질문 연습</span></div><span class="anchor">원본 보기 ↗</span></a>
+      <a href="https://jyj-ai-lab.vercel.app/lectures/interactive-materials" target="_blank" rel="noopener"><div><strong>AI로 인터랙티브 수업 자료 만들기</strong><span>JYJ AI Lab · Claude·ChatGPT로 시뮬레이션 만들고 링크로 공유</span></div><span class="anchor">제작자 자료 ↗</span></a>
+    </div>
+  </section>
+  <section class="view" id="training" hidden>
+    <header class="pagehead work-pagehead"><h1>교사 연수 찾기</h1><p>신청할 수 있는 공개 강좌를 고르고 운영 기관에서 접수하세요.</p></header>
+    <section class="training-catalog" aria-labelledby="training-catalog-title">
+      <div class="training-label"><div><h2 id="training-catalog-title">AI 활용 공개 강좌</h2><p id="training-count" role="status"></p></div>
+        <div class="filters" id="training-filters" role="group" aria-label="강좌 접수 기간">
+          <button type="button" data-course-filter="all" aria-pressed="true">전체</button>
+          <button type="button" data-course-filter="open" aria-pressed="false">접수 기간 중</button>
+        </div>
+      </div>
+      <div id="courses" class="course-list"></div>
+      <p class="note"><time datetime="2026-12-10">2026.12.10</time> 원문 확인 · 신청 가능 여부와 교원 직무연수 인정은 운영 기관에서 확인하세요.</p>
+    </section>
+    <div class="training-opening">
+      <a class="archive-entry training-archive-cover" href="#training-archive">
+        <img src="assets/pen/catalog/training.svg" width="139" height="96" alt="" loading="lazy">
+        <span><strong>노안중 연수 기록</strong><small>실제 발표자료와 실습 2회차</small></span><span aria-hidden="true">→</span>
+      </a>
+    </div>
+    <section class="training-institutions" aria-labelledby="training-institutions-title">
+      <h2 id="training-institutions-title">연수 기관에서 더 찾기</h2>
+      <div class="training-sources">
+        <a href="https://learning.neti.go.kr/" target="_blank" rel="noopener"><strong>배움누리터</strong><span>국가교육연수원 교원 연수 ↗</span></a>
+        <a href="https://cet.keris.or.kr/" target="_blank" rel="noopener"><strong>KERIS 종합교육연수원</strong><span>AI·디지털 전문연수와 지식샘터 ↗</span></a>
+        <a href="https://www.kmooc.kr/" target="_blank" rel="noopener"><strong>K-MOOC</strong><span>대학 공개 온라인 강좌 ↗</span></a>
+      </div>
+    </section>
+  </section>
+  <section class="view" id="training-archive" hidden>
+    <a class="back" href="#training">‹ 공개 강좌 찾기</a>
+    <header class="pagehead work-pagehead"><h1>노안중 연수 기록</h1><p>진행했던 연수의 실제 화면을 보고 원본 발표자료와 실습을 다시 열 수 있습니다.</p></header>
+    <section aria-labelledby="training-archive-title">
+      <h2 class="sr-only" id="training-archive-title">회차별 발표자료</h2>
+      <div id="training-archive-cards" class="training-archive-grid"></div>
+      <p class="note"><a class="path-text-link" href="https://zln02.github.io/noan-ai/training/" target="_blank" rel="noopener">노안중 원본 연수 페이지 ↗</a></p>
+    </section>
+      <section class="result-showcase" data-result-showcase="slides" aria-labelledby="training-result-title">
+        <div class="result-showcase-head"><h2 id="training-result-title">발표자료 만드는 과정</h2></div>
+        <div class="result-preview-content"></div>
+      </section>
+
+  </section>
+  <section class="view" id="practice" hidden></section>
+  <section class="view" id="task" hidden></section>
+  <section class="view" id="work-tool" hidden></section>
+  <section class="view" id="terms" hidden>
+    <header class="pagehead work-pagehead"><h1>AI 용어 사전</h1><p>뜻을 보고 학교에서 어떻게 쓰는지 확인하세요.</p></header>
+    <div class="glossary-controls">
+      <label for="terms-query">용어 검색</label><input type="search" id="terms-query" placeholder="예: 스킬, 하네스, 모델" maxlength="100">
+      <div id="terms-filter" class="result-tabs" role="group" aria-label="용어 분류">
+        <button type="button" data-topic="all" aria-pressed="true">전체</button><button type="button" data-topic="basics" aria-pressed="false">AI 기본</button><button type="button" data-topic="repeat" aria-pressed="false">반복 업무</button><button type="button" data-topic="make" aria-pressed="false">앱 만들기</button>
+      </div>
+    </div>
+    <p id="terms-count" role="status"></p>
+    <div id="terms-list" class="glossary-grid"></div>
+  </section>
+  <section class="view" id="term" hidden></section>
+  <section class="view" id="dorms" hidden>
+    <header class="pagehead"><p class="kicker">앱·자료실</p><h1>도름스 공개 링크 색인</h1><p>공개 사이트맵과 분류 페이지에서 확인한 원본 링크입니다.</p></header>
+    <p id="dorms-scope" class="note"></p>
+    <div class="filter-panel">
+      <label>앱·게임 검색<input type="search" id="dorms-query" placeholder="제목, 제작자, 분류" maxlength="100"></label>
+      <label>분류<select id="dorms-category"><option value="">전체 분류</option></select></label>
+      <label>정보 범위<select id="dorms-mode"><option value="named">제목 있는 항목</option><option value="all">확인한 주소 전체</option><option value="arcade">오락실 주소</option></select></label>
+    </div>
+    <p class="note" id="dorms-status" role="status"></p>
+    <div id="dorms-results" class="line-list"></div>
+    <div class="index-pager">
+      <button class="action" id="dorms-prev" type="button">이전</button>
+      <span id="dorms-pages"></span>
+      <button class="action" id="dorms-next" type="button">다음</button>
+    </div>
+    <p class="note"><a href="https://dorms.school/apps" target="_blank" rel="noopener">도름스 원본 목록 ↗</a> · <a href="https://dorms.school/notice/creator-protection-guide" target="_blank" rel="noopener">도름스 이용·보호 안내 ↗</a></p>
+  </section>
+  <section class="view" id="assistant" hidden>
+    <header class="pagehead"><h1>자료 검색</h1></header>
+    <form class="assistant-form" id="assistant-form">
+      <label for="assistant-query">찾고 싶은 수업이나 업무
+        <input required maxlength="160" id="assistant-query" type="search" placeholder="예: 중학교 과학 퀴즈" enterkeyhint="search">
+      </label>
+      <button type="submit" class="action primary">검색</button>
+    </form>
+    <div class="assistant-examples" aria-label="예시 질문">
+      <button type="button" data-example="중학교 과학 퀴즈">중학교 과학 퀴즈</button>
+      <button type="button" data-example="가정통신문 쓰는 법">가정통신문 쓰는 법</button>
+      <button type="button" data-example="신청할 수 있는 AI 연수">신청할 수 있는 AI 연수</button>
+    </div>
+    <div class="assistant-result">
+      <p id="assistant-status" role="status">위 예시를 눌러 찾아보세요.</p>
+      <div class="line-list" id="assistant-sources" hidden></div>
+    </div>
+  </section>
+  <section class="view" id="lab" hidden>
+    <a class="back" href="#home">‹ 홈으로</a>
+    <header class="pagehead"><p class="kicker">과학 수업 · 실험 예고</p><h1>에너지 스케이트 공원</h1></header>
+    <div class="lab">
+      <img id="lab-image" src="assets/skate.jpg" width="960" height="728" alt="스케이터와 운동·위치에너지 그래프">
+      <div><div class="filters" aria-label="실험 장면"><button type="button" data-scene="graph" aria-pressed="true">에너지 그래프</button><button type="button" data-scene="friction" aria-pressed="false">마찰 비교</button></div>
+      <p id="lab-note" role="status">스케이터의 위치에 따라 운동·위치에너지가 바뀝니다.</p>
+      <a class="action primary" href="https://phet.colorado.edu/ko/simulations/energy-skate-park" target="_blank" rel="noopener">PhET에서 직접 실험하기 ↗</a>
+      <p class="note">PhET · University of Colorado Boulder · <a href="https://phet.colorado.edu/en/licensing/" target="_blank" rel="noopener">CC BY-NC 4.0</a></p></div>
+    </div>
+  </section>
+</main>
+</div>
+<footer class="wrap footer"><a href="#home">수업서가</a><span>교사를 위한 AI 업무 도우미</span></footer>
+<noscript><p class="wrap">자료 미리보기와 책장 넘기기는 자바스크립트가 필요합니다. <a href="https://zln02.github.io/noan-ai/">기존 노안중 업무별 안내서</a></p></noscript>
+</body>
+</html>

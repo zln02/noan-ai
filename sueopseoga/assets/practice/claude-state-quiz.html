@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>물의 상태 변화 복습 퀴즈</title>
+<meta name="claude:search" content="중학교 과학의 물의 상태 변화(융해, 액화, 기화, 응고)를 복습하는 객관식 5문항 퀴즈입니다. 학생은 각 문항의 보기 3개 중 하나를 고르고 채점 버튼을 눌러 점수와 문항별 정답, 한 줄 해설을 확인한 뒤 다시 풀 수 있습니다. 흰 카드에 파란 강조색을 쓴 모바일 친화적인 화면입니다. 과학 형성평가, 복습 문제지와 비슷합니다.">
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --text: #1f2933;
+    --muted: #52606d;
+    --accent: #1e6fd9;
+    --accent-soft: #e6f0fd;
+    --ok: #1a7f4b;
+    --ok-soft: #e3f5eb;
+    --bad: #c0392b;
+    --bad-soft: #fdecea;
+    --line: #d9e2ec;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    font-size: 18px;
+    line-height: 1.6;
+    word-break: keep-all;
+  }
+  main { max-width: 680px; margin: 0 auto; padding: 20px 16px 48px; }
+  header h1 { font-size: 1.5rem; margin: 8px 0 4px; }
+  header p { margin: 0 0 20px; color: var(--muted); font-size: 1rem; }
+  .question {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px 16px;
+    margin-bottom: 16px;
+  }
+  .question legend {
+    font-weight: 700;
+    padding: 0;
+    margin-bottom: 12px;
+    font-size: 1.05rem;
+  }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .num { color: var(--accent); margin-right: 4px; }
+  label.option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    cursor: pointer;
+    background: #fff;
+    transition: border-color .15s, background .15s;
+  }
+  label.option:last-of-type { margin-bottom: 0; }
+  label.option input { width: 22px; height: 22px; margin: 0; flex-shrink: 0; accent-color: var(--accent); }
+  label.option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  label.option:focus-within { outline: 3px solid #9cc3f5; outline-offset: 2px; }
+  label.option.correct { border-color: var(--ok); background: var(--ok-soft); }
+  label.option.wrong { border-color: var(--bad); background: var(--bad-soft); }
+  .graded label.option { cursor: default; }
+  .feedback {
+    display: none;
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 1rem;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok { background: var(--ok-soft); color: #145c37; }
+  .feedback.bad { background: var(--bad-soft); color: #8e2a20; }
+  .feedback strong { display: block; margin-bottom: 2px; }
+  .actions { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+  button {
+    font: inherit;
+    font-weight: 700;
+    min-height: 54px;
+    border-radius: 12px;
+    border: 0;
+    cursor: pointer;
+    padding: 12px 16px;
+  }
+  #gradeBtn { background: var(--accent); color: #fff; }
+  #gradeBtn:disabled { background: #a9bcd3; cursor: not-allowed; }
+  #retryBtn { background: #fff; color: var(--accent); border: 2px solid var(--accent); display: none; }
+  #notice { color: var(--muted); font-size: .95rem; text-align: center; margin: 0; }
+  #result {
+    display: none;
+    background: var(--card);
+    border: 2px solid var(--accent);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  #result.show { display: block; }
+  #result .score { font-size: 1.8rem; font-weight: 800; color: var(--accent); }
+  #result p { margin: 4px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>💧 물의 상태 변화 복습 퀴즈</h1>
+    <p>5문항을 모두 고른 뒤 <b>채점하기</b>를 눌러 보세요.</p>
+  </header>
+
+  <div id="result" role="status" aria-live="polite"></div>
+
+  <form id="quiz" novalidate></form>
+
+  <div class="actions">
+    <button type="button" id="gradeBtn" disabled>채점하기</button>
+    <p id="notice">아직 고르지 않은 문항: 5개</p>
+    <button type="button" id="retryBtn">다시 풀기</button>
+  </div>
+</main>
+
+<script>
+  var QUESTIONS = [
+    {
+      q: "얼음을 실온에 두었더니 녹아서 물이 되었다. 이 상태 변화의 이름은?",
+      options: ["융해", "응고", "액화"],
+      answer: 0,
+      explain: "고체가 액체로 변하는 것을 융해라고 해요."
+    },
+    {
+      q: "차가운 음료가 든 컵 바깥쪽에 물방울이 맺혔다. 이 물방울은 어떤 변화로 생긴 것일까?",
+      options: ["기화", "액화", "융해"],
+      answer: 1,
+      explain: "공기 중의 수증기(기체)가 차가운 컵에 닿아 물(액체)로 변한 액화예요."
+    },
+    {
+      q: "젖은 빨래를 널어 두었더니 시간이 지나 말랐다. 이때 물에 일어난 상태 변화는?",
+      options: ["응고", "액화", "기화"],
+      answer: 2,
+      explain: "빨래 속 물(액체)이 수증기(기체)로 변해 날아간 기화예요."
+    },
+    {
+      q: "물이 얼어 얼음이 될 때 변하지 않는 것은?",
+      options: ["부피", "질량", "분자 배열"],
+      answer: 1,
+      explain: "상태가 변해도 분자의 수가 그대로라서 질량은 변하지 않아요(부피는 늘어나요)."
+    },
+    {
+      q: "다음 중 주변에서 열에너지를 흡수하는 상태 변화는?",
+      options: ["기화", "액화", "응고"],
+      answer: 0,
+      explain: "기화는 열을 흡수하고, 액화와 응고는 열을 방출해요."
+    }
+  ];
+
+  var form = document.getElementById("quiz");
+  var gradeBtn = document.getElementById("gradeBtn");
+  var retryBtn = document.getElementById("retryBtn");
+  var notice = document.getElementById("notice");
+  var result = document.getElementById("result");
+  var graded = false;
+
+  function build() {
+    var html = "";
+    QUESTIONS.forEach(function (item, i) {
+      html += '<fieldset class="question" id="q' + i + '">';
+      html += '<legend><span class="num">' + (i + 1) + '.</span>' + item.q + '</legend>';
+      item.options.forEach(function (opt, j) {
+        html += '<label class="option"><input type="radio" name="q' + i + '" value="' + j + '">' +
+                '<span>' + opt + '</span></label>';
+      });
+      html += '<div class="feedback" id="fb' + i + '"></div>';
+      html += '</fieldset>';
+    });
+    form.innerHTML = html;
+  }
+
+  function answered() {
+    var n = 0;
+    QUESTIONS.forEach(function (_, i) {
+      if (form.querySelector('input[name="q' + i + '"]:checked')) n++;
+    });
+    return n;
+  }
+
+  function updateState() {
+    if (graded) return;
+    var left = QUESTIONS.length - answered();
+    gradeBtn.disabled = left > 0;
+    notice.textContent = left > 0 ? "아직 고르지 않은 문항: " + left + "개" : "모두 골랐어요. 채점해 보세요!";
+  }
+
+  function grade() {
+    if (answered() < QUESTIONS.length) return;
+    graded = true;
+    var score = 0;
+    QUESTIONS.forEach(function (item, i) {
+      var box = document.getElementById("q" + i);
+      var chosen = Number(form.querySelector('input[name="q' + i + '"]:checked').value);
+      var labels = box.querySelectorAll("label.option");
+      var ok = chosen === item.answer;
+      if (ok) score++;
+      labels[item.answer].classList.add("correct");
+      if (!ok) labels[chosen].classList.add("wrong");
+      box.querySelectorAll("input").forEach(function (inp) { inp.disabled = true; });
+      box.classList.add("graded");
+      var fb = document.getElementById("fb" + i);
+      fb.className = "feedback show " + (ok ? "ok" : "bad");
+      fb.innerHTML = "<strong>" + (ok ? "⭕ 정답!" : "❌ 오답 — 정답: " + item.options[item.answer]) + "</strong>" + item.explain;
+    });
+    var msg = score === 5 ? "완벽해요! 상태 변화를 확실히 알고 있네요." :
+              score >= 3 ? "잘했어요! 틀린 문항의 해설을 다시 읽어 보세요." :
+                           "해설을 읽고 한 번 더 풀어 봐요.";
+    result.innerHTML = '<div class="score">' + score + " / " + QUESTIONS.length + "</div><p>" + msg + "</p>";
+    result.classList.add("show");
+    gradeBtn.style.display = "none";
+    notice.style.display = "none";
+    retryBtn.style.display = "block";
+    result.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function reset() {
+    graded = false;
+    build();
+    result.classList.remove("show");
+    result.innerHTML = "";
+    gradeBtn.style.display = "block";
+    notice.style.display = "block";
+    retryBtn.style.display = "none";
+    updateState();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  form.addEventListener("change", updateState);
+  form.addEventListener("submit", function (e) { e.preventDefault(); });
+  gradeBtn.addEventListener("click", grade);
+  retryBtn.addEventListener("click", reset);
+
+  build();
+  updateState();
+</script>
+</body>
+</html>
