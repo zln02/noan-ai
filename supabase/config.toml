@@ -2,3 +2,6 @@ project_id = "dovpodhwmredayldjrvb"
 
 [functions.art-motion]
 verify_jwt = false
+
+[functions.training-sync]
+verify_jwt = false

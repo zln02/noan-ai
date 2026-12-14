@@ -6,12 +6,13 @@
 <meta name="robots" content="noindex">
 <title>수업서가 · 교사를 위한 AI 업무 도우미</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=799c413">
+<link rel="stylesheet" href="style.css?v=areas-20261214">
 <script defer src="motion.js"></script>
 <script defer src="work-kits.js"></script>
-<script defer src="shelf.js?v=799c413"></script>
+<script defer src="shelf.js?v=areas-20261214"></script>
 <script defer src="../data/kmooc-courses.js"></script>
-<script defer src="training.js?v=799c413"></script>
+<script defer src="../data/teacher-training.js"></script>
+<script defer src="training.js?v=training-20261214"></script>
 <script defer src="work-demo.js"></script>
 <script defer src="dorms-data.js"></script>
 <script defer src="work-tools.js"></script>
@@ -22,19 +23,19 @@
 <script defer src="result-showcase.js"></script>
 <script defer src="assets/practice/downloads.js"></script>
 <script defer src="teacher-guides.js"></script>
-<script defer src="workspace.js?v=799c413"></script>
+<script defer src="workspace.js?v=areas-20261214"></script>
 <script defer src="home-search.js"></script>
 </head>
 <body>
 <a class="skip" href="#content">본문으로</a>
 <header class="mast">
   <div class="wrap mast-inner">
-    <a class="brand" href="#home"><span class="book-mark" aria-hidden="true"></span>수업서가</a>
-    <nav class="category-nav" aria-label="큰 카테고리">
+    <a class="brand" data-nav="home" href="#home"><span class="book-mark" aria-hidden="true"></span>수업서가</a>
+    <nav class="category-nav" aria-label="주요 메뉴">
       <a href="#work" data-nav="work">업무 안내서</a>
       <a href="#library" data-nav="library">앱·자료실</a>
       <a href="#learn" data-nav="learn">AI 배우기</a>
-      <a href="#training" data-nav="training">연수 자료</a>
+      <a href="#training" data-nav="training">연수 찾기</a>
     </nav>
     <div class="mast-actions">
       <button type="button" id="quick-search" aria-label="검색" aria-keyshortcuts="/" title="자료 검색으로 이동"><span class="search-icon" aria-hidden="true"></span><span>검색</span><kbd aria-hidden="true">/</kbd></button>
@@ -84,7 +85,7 @@
     <header class="home-intro">
       <div class="home-search-block">
         <h1>학교 업무·수업 자료 찾기</h1>
-        <p>공문 읽기, 수업 앱, AI 연수까지 한 번에 검색하세요.</p>
+        <p>교사를 위한 AI 업무 도우미. 학교에서 필요한 도구와 사용법을 찾으세요.</p>
         <form id="search" action="#assistant" role="search" aria-label="업무·자료·연수 검색">
           <span class="search-icon" aria-hidden="true"></span>
           <label class="sr-only" for="query">업무·앱·연수 검색</label>
@@ -124,6 +125,12 @@
         </button>
       </div>
     </header>
+    <nav class="home-entry-grid" aria-label="할 일 고르기">
+      <a href="#work"><img src="assets/pen/catalog/school-ai-guide.svg" width="56" height="48" alt=""><span><strong>업무 따라 하기</strong><small>공문·통신문·회의록</small></span><span aria-hidden="true">›</span></a>
+      <a href="#library/catalog"><img src="assets/pen/catalog/forms.svg" width="56" height="48" alt=""><span><strong>도구 바로 쓰기</strong><small>수업 앱·게임·양식</small></span><span aria-hidden="true">›</span></a>
+      <a href="#learn"><img src="assets/pen/catalog/linear-worksheet.svg" width="56" height="48" alt=""><span><strong>AI 실습하기</strong><small>문서·코딩·영상</small></span><span aria-hidden="true">›</span></a>
+      <a href="#training"><img src="assets/pen/catalog/calendar.svg" width="56" height="48" alt=""><span><strong>연수 신청하기</strong><small>모집 중인 과정</small></span><span aria-hidden="true">›</span></a>
+    </nav>
       <section class="workflow-feature" aria-labelledby="workflow-feature-title">
         <div class="section-head"><h2 id="workflow-feature-title">자주 하는 학교 업무</h2><a class="path-text-link" href="#work">업무 목록 <span aria-hidden="true">›</span></a></div>
         <div class="workflow-grid" id="workflow-cards"></div>
@@ -140,13 +147,13 @@
         </div>
       </section>
     <section class="featured-apps" aria-labelledby="featured-title">
-      <div class="home-row"><h2 id="featured-title">학교에서 쓰는 업무 도구</h2><a class="anchor" href="#library/work-app">업무 도구 더 보기 <span aria-hidden="true">›</span></a></div>
+      <div class="home-row"><h2 id="featured-title">바로 쓸 수 있는 도구</h2><a class="anchor" href="#library/work-app">업무 도구 더 보기 <span aria-hidden="true">›</span></a></div>
       <div id="featured-apps"></div>
     </section>
 
   </section>
   <section class="view" id="library" hidden>
-    <header class="pagehead"><h1>앱·자료실</h1><p>수업 앱, 학교 업무 도구와 내려받을 양식을 찾으세요.</p></header>
+    <header class="pagehead area-head"><div><h1>앱·자료실</h1><p>이미 만들어진 앱과 양식을 골라 바로 쓰세요.</p></div><img src="assets/pen/catalog/forms.svg" width="96" height="80" alt=""></header>
     <nav id="library-categories" aria-label="자료 분류"></nav>
     <div class="library-toolbar">
       <div id="app-filters" class="filter-panel" role="group" aria-label="수업 앱 필터">
@@ -188,7 +195,7 @@
   </section>
   <section class="view" id="resource" hidden></section>
   <section class="view" id="work" hidden>
-    <header class="pagehead work-pagehead"><h1>학교 업무 안내서</h1><p>할 일을 고르면 완성 예시와 따라 하는 방법이 나와요.</p></header>
+    <header class="pagehead work-pagehead area-head"><div><h1>업무 안내서</h1><p>공문 읽기, 가정통신문, 회의록처럼 지금 처리할 일을 고르세요.</p></div><img src="assets/pen/catalog/school-ai-guide.svg" width="96" height="80" alt=""></header>
     <div class="work-search" role="search" aria-label="학교 업무 찾기">
       <label class="sr-only" for="work-task-query">학교 업무 검색</label>
       <span class="search-icon" aria-hidden="true"></span>
@@ -201,7 +208,8 @@
     <nav class="work-index" id="work-index" aria-label="업무 고르기"></nav>
   </section>
   <section class="view" id="learn" hidden>
-    <header class="pagehead work-pagehead"><h1>AI 사용 가이드</h1><p>완성 예시를 보고, 요청문을 복사해 직접 만들어 보세요.</p></header>
+    <header class="pagehead work-pagehead area-head"><div><h1>AI 배우기</h1><p>문서·코딩·영상 예시를 보고 AI로 직접 만들어 보세요.</p></div><img src="assets/pen/catalog/linear-worksheet.svg" width="96" height="80" alt=""></header>
+    <h2 class="section-title">결과 보고 실습하기</h2>
     <ul id="practice-cards" role="list" aria-label="문서·코딩·영상 실습"></ul>
     <h2 class="section-title practice-tool-heading">도구 사용법</h2>
     <div id="learn-tracks"></div>
@@ -217,18 +225,34 @@
     </div>
   </section>
   <section class="view" id="training" hidden>
-    <header class="pagehead work-pagehead"><h1>교사 연수 찾기</h1><p>신청할 수 있는 AI 공개 강좌와 교원 직무연수 신청처를 찾으세요.</p></header>
+    <header class="pagehead work-pagehead area-head"><div><h1>연수 찾기</h1><p>신청 기간과 대상, 비용을 보고 기관에서 신청하세요.</p></div><img src="assets/pen/catalog/calendar.svg" width="96" height="80" alt=""></header>
     <section class="training-catalog" aria-labelledby="training-catalog-title">
-      <div class="training-label"><h2 id="training-catalog-title">지금 신청할 수 있는 AI 강좌</h2><p id="training-count" role="status"></p></div>
+      <div class="training-label"><h2 id="training-catalog-title">지금 신청할 수 있는 과정</h2><p id="training-count" role="status"></p></div>
+      <div class="training-controls">
+        <label for="training-provider">기관·출처</label>
+        <select id="training-provider">
+          <option value="all">전체</option>
+          <option value="neti">배움누리터</option>
+          <option value="keris">KERIS 종합교육연수원</option>
+          <option value="kmooc">K-MOOC</option>
+          <option value="lifelong">전국평생학습강좌</option>
+        </select>
+      </div>
+      <p id="training-checked" class="note"></p>
       <div id="courses" class="course-list"></div>
-      <p id="kmooc-checked" class="note"></p>
-      <template id="kmooc-card">
+      <template id="training-card">
         <article class="course-card">
           <div class="course-date" aria-hidden="true"><span class="course-month"></span><strong class="course-day"></strong><span>마감</span></div>
           <div class="course-content">
             <p class="course-label"></p>
-            <h3></h3>
-            <p class="course-meta">수강신청 마감 <time></time></p>
+            <h4></h4>
+            <p class="course-meta"><strong>신청 마감</strong> <time></time><span class="course-ending" hidden></span></p>
+            <dl class="course-facts">
+              <div><dt>대상</dt><dd data-fact="audience"></dd></div>
+              <div><dt>비용</dt><dd data-fact="cost"></dd></div>
+              <div><dt>직무연수 인정</dt><dd data-fact="credit"></dd></div>
+              <div data-format hidden><dt>방식</dt><dd data-fact="format"></dd></div>
+            </dl>
             <a class="path-text-link" target="_blank" rel="noopener">강좌 원문·수강신청 ↗<span class="sr-only"></span></a>
           </div>
         </article>

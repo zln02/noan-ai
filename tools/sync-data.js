@@ -28,6 +28,7 @@ const PAIRS = [
   { json: 'data/ai-models.json', js: 'data/ai-models.js', global: 'AI_MODELS_DATA' },
   { json: 'data/terms.json', js: 'data/terms.js', global: 'TERMS_DATA' },
   { json: 'data/iamodu-tools.json', js: 'data/iamodu-tools.js', global: 'IAMODU_TOOLS' },
+  { json: 'data/teacher-training.json', js: 'data/teacher-training.js', global: 'TEACHER_TRAINING' },
   { json: 'data/kmooc-courses.json', js: 'data/kmooc-courses.js', global: 'KMOOC_COURSES' }
 ];
 

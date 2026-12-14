@@ -390,7 +390,7 @@ function route(event) {
   sections.forEach((section) => { section.hidden = section.id !== view; });
   const menu = ['resource', 'lab', 'app-demo', 'dorms'].includes(view) ? 'library' : ['terms', 'term', 'practice'].includes(view) ? 'learn' : ['task', 'work-tool'].includes(view) ? 'work' : view === 'training-archive' ? 'training' : view;
   find('#rail-details').dataset.currentSection = menu;
-  for (const link of document.querySelectorAll('.category-nav a')) {
+  for (const link of document.querySelectorAll('.mast [data-nav]')) {
     if (link.dataset.nav === menu) link.setAttribute('aria-current', menu === view && !id ? 'page' : 'location');
     else link.removeAttribute('aria-current');
   }

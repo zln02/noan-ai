@@ -307,8 +307,7 @@ rail.addEventListener('keydown', (event) => {
 function updateRail(route, view, key) {
   const activeSection = rail.dataset.currentSection;
   let current = route;
-  if (view === 'work' || (view === 'task' && Object.hasOwn(workKits, key))) current = 'work';
-  else if (view === 'task') current = 'task/' + key;
+  if (view === 'task') current = rail.querySelector('[data-rail="task/' + CSS.escape(key || '') + '"]') ? 'task/' + key : 'work';
   if (view === 'work-tool') current = 'task/' + (teacherWorkTools.find((item) => item.id === key)?.group || '');
   if (view === 'term') current = 'terms';
   if (view === 'lab' || view === 'app-demo' || (view === 'library' && ['tool', 'activity', 'school'].includes(key))) current = 'library';
@@ -317,7 +316,6 @@ function updateRail(route, view, key) {
     current = category ? 'library/' + category : 'library';
   }
   const group = railGroups.find((item) => item.dataset.section === activeSection);
-  const topLink = document.querySelector('.category-nav [aria-current]');
   railPanel.hidden = !group;
   let currentLabel = '';
   for (const item of railGroups) item.hidden = item !== group;
@@ -331,7 +329,7 @@ function updateRail(route, view, key) {
   }
   if (activeRailSection !== activeSection && smallRail.matches) rail.open = false;
   activeRailSection = activeSection;
-  railLabel.textContent = topLink ? topLink.textContent + ' 목차' : '목차';
+  railLabel.textContent = '이 메뉴의 목차';
   railLocation.textContent = currentLabel;
 }
 
