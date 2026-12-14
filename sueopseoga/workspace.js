@@ -376,6 +376,8 @@ function focusWorkspace(selector) {
 }
 
 const dormsIndex = window.DORMS_INDEX;
+const indexSearch = document.querySelector('#dorms-search');
+const indexReset = document.querySelector('#dorms-reset');
 const indexQuery = document.querySelector('#dorms-query');
 const indexCategory = document.querySelector('#dorms-category');
 const indexMode = document.querySelector('#dorms-mode');
@@ -384,18 +386,24 @@ const nextIndex = document.querySelector('#dorms-next');
 const pageSize = 24;
 let indexPage = 0;
 
-for (const category of new Set(dormsIndex.items.map((item) => item.category).filter(Boolean))) {
+for (const category of new Set((dormsIndex?.items || []).map((item) => item.category).filter(Boolean))) {
   indexCategory.add(new Option(category, category));
 }
-const { named, unique, originalAppPaths, originalArcadePaths, overlap } = dormsIndex.counts;
-document.querySelector('#dorms-scope').textContent =
-  '2026.12.10 확인 · 앱 주소 ' + originalAppPaths.toLocaleString('ko-KR') +
-  '개 · 오락실 주소 ' + originalArcadePaths.toLocaleString('ko-KR') + '개 · 중복 ' + overlap +
-  '개 제외 후 ' + unique.toLocaleString('ko-KR') + '건. 제목을 확인한 ' + named +
-  '건을 기본 표시합니다. 원본 앱 목록에 표시된 ' + dormsIndex.displayedAppCount.toLocaleString('ko-KR') +
-  '개와 비교해 미수록 주소가 있습니다.';
-
+if (dormsIndex) {
+  const { named, unique, originalAppPaths, originalArcadePaths, overlap } = dormsIndex.counts;
+  document.querySelector('#dorms-scope').textContent =
+    dormsIndex.checked.replaceAll('-', '.') + ' 확인 · 앱 주소 ' + originalAppPaths.toLocaleString('ko-KR') +
+    '개 · 오락실 주소 ' + originalArcadePaths.toLocaleString('ko-KR') + '개 · 중복 ' + overlap +
+    '개 제외 후 ' + unique.toLocaleString('ko-KR') + '건. 제목을 확인한 ' + named +
+    '건을 기본 표시합니다. 도름스 원본에는 이후 추가된 자료가 있을 수 있습니다.';
+}
 function renderDorms() {
+  if (!dormsIndex) {
+    document.querySelector('#dorms-status').textContent = '목록을 불러오지 못했어요. 위에서 도름스 앱·자료나 오락실을 열 수 있어요.';
+    previousIndex.disabled = true;
+    nextIndex.disabled = true;
+    return;
+  }
   const categoryArt = {
     '콘텐츠 제작': 'piskel', '행정·생활기록부': 'hwp', '학급경영': 'calendar',
     '진로·입시': 'linear-plan', '교육과정': 'linear-worksheet', '평가': 'quiz'
@@ -435,20 +443,86 @@ function renderDorms() {
     return anchor;
   });
   document.querySelector('#dorms-results').replaceChildren(...dom);
+  const scope = indexMode.selectedOptions[0].textContent;
+  const category = indexCategory.selectedOptions[0].textContent;
+  document.querySelector('#dorms-selection').textContent = ['보는 자료 ' + scope, category].join(' · ');
+  const query = indexQuery.value.trim();
+  const resultLabel = query ? '“' + query + '” 검색 결과 ' : '자료 ';
   document.querySelector('#dorms-status').textContent = items.length ?
-    '검색 결과 ' + items.length.toLocaleString('ko-KR') + '건' : '맞는 항목이 없습니다. 검색어나 분류를 바꿔보세요.';
+    resultLabel + items.length.toLocaleString('ko-KR') + '건' : '맞는 항목이 없어요. 검색어나 분류를 바꿔보세요.';
+  indexReset.hidden = !query && !indexCategory.value && indexMode.value === 'named';
   document.querySelector('#dorms-pages').textContent = (indexPage + 1) + ' / ' + pages;
   previousIndex.disabled = indexPage === 0;
   nextIndex.disabled = indexPage >= pages - 1;
 }
 
-[indexQuery,indexCategory,indexMode].forEach((control) => control.addEventListener('input', () => {
+function searchDorms() {
   indexPage = 0;
   renderDorms();
-}));
+}
+[indexQuery, indexCategory, indexMode].forEach((control) => control.addEventListener('input', searchDorms));
+indexSearch.addEventListener('submit', (event) => {
+  event.preventDefault();
+  searchDorms();
+});
+indexQuery.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || event.isComposing) return;
+  event.preventDefault();
+  indexQuery.value = '';
+  searchDorms();
+});
+indexReset.addEventListener('click', () => {
+  indexQuery.value = '';
+  indexCategory.value = '';
+  indexMode.value = 'named';
+  searchDorms();
+  indexQuery.focus();
+});
 previousIndex.addEventListener('click', () => { indexPage -= 1; renderDorms(); });
 nextIndex.addEventListener('click', () => { indexPage += 1; renderDorms(); });
 
 window.addEventListener('hashchange', workspaceRoute);
 route();
 workspaceRoute();
+
+let guidePlaybackTimer;
+let activeGuidePlayback;
+
+function selectGuideScene(demo, index) {
+  const scenes = [...demo.querySelectorAll('[data-demo-scenes] > figure')];
+  for (const [i, scene] of scenes.entries()) scene.hidden = i !== index;
+  for (const control of demo.querySelectorAll('[data-guide-scene]')) {
+    control.setAttribute('aria-pressed', String(Number(control.dataset.guideScene) === index));
+  }
+  motion(scenes[index], [{ opacity: .35, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], 180);
+}
+
+function stopGuidePlayback() {
+  if (!activeGuidePlayback) return;
+  clearInterval(guidePlaybackTimer);
+  activeGuidePlayback.textContent = '12초 시연 재생';
+  activeGuidePlayback = null;
+}
+
+document.querySelector('#content').addEventListener('click', (event) => {
+  const control = event.target.closest('[data-guide-scene], [data-guide-play]');
+  if (!control) return;
+  const demo = control.closest('[data-guide-demo]');
+  const wasPlaying = control === activeGuidePlayback;
+  stopGuidePlayback();
+  if (control.hasAttribute('data-guide-scene')) {
+    selectGuideScene(demo, Number(control.dataset.guideScene));
+    return;
+  }
+  if (wasPlaying) return;
+  let index = 0;
+  activeGuidePlayback = control;
+  control.textContent = '시연 멈추기';
+  selectGuideScene(demo, index);
+  guidePlaybackTimer = setInterval(() => {
+    index += 1;
+    if (index === demo.querySelectorAll('[data-guide-scene]').length) stopGuidePlayback();
+    else selectGuideScene(demo, index);
+  }, 4000);
+});
+window.addEventListener('hashchange', stopGuidePlayback);

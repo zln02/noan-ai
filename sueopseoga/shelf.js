@@ -124,12 +124,23 @@ const workApps = [
 const directory = [
   {
     id: 'forms', kind: 'maker', tone: 'sage', area: '학교 업무 · 신청·설문',
-    title: 'Google Forms', format: '만드는 도구', by: 'Google 공식',
+    title: '구글 설문지(구글폼)', format: '만드는 도구', by: 'Google 공식',
     text: '신청서와 설문을 만들고 응답을 표로 모읍니다.',
     access: '만들려면 Google 계정 필요 · 응답자의 로그인 조건은 공유 설정에 따름',
-    url: 'https://support.google.com/docs/answer/6281888?hl=ko', button: 'Google 공식 사용법 열기',
-    steps: ['AI에 가상 행사 정보를 주고 꼭 필요한 질문만 제안해 달라고 요청합니다.', 'Google Forms에서 질문을 옮기고 응답자 공개 범위를 확인합니다.', '테스트 응답 한 건을 제출해 응답 표가 채워지는지 확인한 뒤 안내 링크를 보냅니다.'],
-    aiTools: ['chatgpt','prompt']
+    url: 'https://forms.google.com/', button: 'Google 설문지 열기',
+    related: '#practice/google-forms', relatedLabel: '만들기부터 응답 확인까지',
+    source: 'https://support.google.com/docs/answer/2839588?hl=ko', sourceLabel: 'Google 공식 · 응답자 링크 공유'
+  },
+  {
+    id: 'microsoft-forms', art: 'forms', kind: 'maker', tone: 'gray', area: '학교 업무 · 신청·설문',
+    title: 'Microsoft Forms', format: '만드는 도구', by: 'Microsoft 공식',
+    text: 'Microsoft 계정으로 설문이나 퀴즈를 만들고 응답 링크를 보냅니다.',
+    access: '작성자는 Microsoft 계정 필요 · 학생 응답 권한은 조직과 양식 설정에 따름',
+    url: 'https://forms.office.com/', button: 'Microsoft Forms 열기',
+    related: '#practice/google-forms', relatedLabel: '구글 설문지 사용법',
+    steps: ['새 양식을 열고 제목과 질문을 넣습니다.', '응답 수집에서 응답할 수 있는 사람을 확인하고 링크를 복사합니다.', '학생이 사용할 계정으로 시험 응답을 한 뒤 응답 탭에서 들어왔는지 확인합니다.'],
+    use: '응답할 수 있는 사람을 고르는 방법은 Microsoft 공식 도움말을 참고하세요.',
+    source: 'https://support.microsoft.com/ko-kr/forms/send-a-form-and-collect-responses', sourceLabel: 'Microsoft 공식 · 응답 링크 받기'
   },
   {
     id: 'twine', kind: 'maker', tone: 'gray', area: '국어·사회 · 이야기 만들기',
@@ -148,13 +159,52 @@ const directory = [
     id: 'dorms', kind: 'site', tone: 'sage', area: '교사가 만든 앱과 활용 사례',
     title: '도름스', format: '추천 사이트', by: '도름스',
     text: '교사가 공개한 앱과 교실 활용 사례를 찾을 수 있습니다.',
-    access: '로그인과 재사용 조건은 게시물별로 확인', url: 'https://dorms.school/', button: '도름스 열기'
+    access: '로그인·교사 인증·이용 범위는 게시물마다 다름', url: 'https://dorms.school/apps', button: '도름스 앱·자료 열기',
+    related: '#dorms', relatedLabel: '수업서가에서 검색하고 따라 하기',
+    source: 'https://dorms.school/notice/creator-protection-guide', sourceLabel: '도름스 이용·보호 안내'
   },
   {
     id: 'picl', kind: 'site', tone: 'clay', area: '학교급·과목별 수업 사례',
     title: '피클 PICL', format: '추천 사이트', by: 'PICL',
     text: '다른 선생님이 구성한 수업을 교과와 학년으로 찾아봅니다.',
-    access: '제작·이용 조건은 원본에서 확인', url: 'https://www.picl.fun/search', button: '피클에서 수업 찾기'
+    access: '수업 사례 검색 화면 공개 · 저장·제작 조건은 원본 확인', url: 'https://www.picl.fun/search?defaultActiveItem=LESSON&orderType=UPDATE', button: '피클에서 수업 찾기',
+    use: '모두의 수업디자인에서 학교급·과목·성취기준을 고르고, 차시 순서와 사용한 도구를 살펴보세요.'
+  },
+  {
+    id: 'phet', art: 'skate', kind: 'site', tone: 'sage', area: '과학·수학 · 가상 실험',
+    title: 'PhET 시뮬레이션 모음', format: '추천 사이트', by: 'University of Colorado Boulder',
+    text: '빛, 힘, 전기 등 직접 관찰하기 어려운 현상을 화면에서 실험합니다.',
+    access: '시뮬레이션 무료 · 교사용 활동 자료는 로그인 요구 가능',
+    url: 'https://phet.colorado.edu/ko/simulations/filter', button: 'PhET 실험 찾기',
+    related: '#resource/skate', relatedLabel: '에너지 실험 예시 보기',
+    use: '필터에서 교과와 학교급을 고르고, 실험 하나에서 학생이 바꿀 조건 한 가지를 정해 보세요.'
+  },
+  {
+    id: 'ebsmath-site', art: 'ebsmath', kind: 'site', tone: 'clay', area: '수학 · 교과 단원',
+    title: 'EBSMath 수학 자료', format: '추천 사이트', by: '한국교육방송공사 EBS',
+    text: '수학 단원에 맞는 개념 영상과 게임, 교사용 자료를 찾습니다.',
+    access: '공식 서비스 무료 · 학습 기록 등 개별 기능은 원본 확인',
+    url: 'https://www.ebsmath.co.kr/', button: 'EBSMath 들어가기',
+    use: '학교급과 학년을 고른 뒤 단원 이름으로 검색하세요. 설명 영상이나 복습 활동을 하나 골라 학생용 기기에서 열어 보세요.',
+    source: 'https://www.ebsmath.co.kr/introduce/mathIntroduce', sourceLabel: 'EBSMath 공식 소개'
+  },
+  {
+    id: 'geogebra', art: 'geometry-studio', kind: 'site', tone: 'stone', area: '수학 · 함수·기하',
+    title: 'GeoGebra 수학 활동', format: '추천 사이트', by: 'GeoGebra 커뮤니티',
+    text: '점을 옮기거나 값을 바꾸면서 그래프와 도형의 변화를 볼 수 있는 활동을 찾습니다.',
+    access: '공개 활동 무료 열람 · 수업 만들기와 활동별 조건은 원본 확인',
+    url: 'https://www.geogebra.org/materials?lang=ko', button: 'GeoGebra 자료 찾기',
+    use: '자료에서 함수 또는 기하를 고르세요. 예를 들어 이차함수를 검색하고, 계수를 바꿀 때 그래프가 어떻게 달라지는지 살펴보세요.',
+    source: 'https://help.geogebra.org/hc/en-us/articles/8823429816221-Find-GeoGebra-Resources', sourceLabel: 'GeoGebra 공식 · 자료 찾기'
+  },
+  {
+    id: 'edunet', art: 'school-ai-guide', kind: 'site', tone: 'sand', area: '여러 교과 · 공공 수업 자료',
+    title: '에듀넷 교과 자료', format: '추천 사이트', by: '한국교육학술정보원 KERIS',
+    text: '학년과 교과에 맞는 수업 자료와 평가 자료를 찾습니다.',
+    access: '공개 자료와 로그인 필요한 서비스가 있음 · 자료별 이용 조건 확인',
+    url: 'https://www.edunet.net/', button: '에듀넷에서 자료 찾기',
+    use: '에듀넷에서 단원이나 성취기준으로 검색하고, 원자료의 학교급과 이용 범위를 확인하세요.',
+    source: 'https://info.edunet.net/', sourceLabel: '에듀넷 공식 소개'
   },
   {
     id: 'school-ai-guide', kind: 'site', tone: 'sage', area: '학교 행정 · AI 활용',
@@ -196,6 +246,8 @@ const find = (selector) => document.querySelector(selector);
 const sections = [...document.querySelectorAll('.view')];
 const track = find('#shelf-row');
 const libraryCategories = find('#library-categories');
+const librarySearch = find('#library-search');
+const libraryQuery = find('#library-query');
 libraryCategories.append(...[...document.querySelectorAll('.rail [data-section="library"] a')].map((link) => {
   const copy = link.cloneNode(true);
   copy.removeAttribute('data-rail');
@@ -209,7 +261,7 @@ function external(href, label, className = 'action') {
 }
 
 function catalogImage(book) {
-  return '<img src="assets/pen/catalog/' + book.id + '.svg" width="139" height="96" alt="" loading="lazy" decoding="async">';
+  return '<img src="assets/pen/catalog/' + (book.art || book.id) + '.svg" width="139" height="96" alt="" loading="lazy" decoding="async">';
 }
 
 function catalogCard(book, heading = 'h2') {
@@ -240,6 +292,7 @@ function libraryHash({ purpose = 'all', query = '', grade = '' } = {}) {
 
 function renderLibrary(purpose, query, grade) {
   const search = query.trim().toLocaleLowerCase();
+  const words = search.split(/\s+/).filter(Boolean);
   const type = ['catalog', 'handout', 'maker', 'site', 'work-app'].includes(purpose) ? purpose : 'all';
   const isApps = type === 'all';
   const apps = {
@@ -249,7 +302,7 @@ function renderLibrary(purpose, query, grade) {
   }[type];
   const list = apps.filter((book) => (!isApps || purpose === 'all' || book.kind === purpose) &&
     (!grade || book.grades?.includes(grade)) &&
-    (!search || [book.title, book.area, book.by, book.text, book.format].join(' ').toLocaleLowerCase().includes(search)));
+    words.every((word) => [book.title, book.area, book.by, book.text, book.format, book.keywords].join(' ').toLocaleLowerCase().includes(word)));
   filters.forEach((link) => {
     link.href = libraryHash({ purpose: link.dataset.filter, query });
   });
@@ -257,9 +310,10 @@ function renderLibrary(purpose, query, grade) {
     if (link.dataset.filter === type) link.setAttribute('aria-current', purpose === type ? 'page' : 'location');
     else link.removeAttribute('aria-current');
   }
+  if (libraryQuery.value !== query) libraryQuery.value = query;
   find('#maker-guide').hidden = type !== 'maker';
   find('#app-filters').hidden = !isApps;
-  find('#directory-entry').hidden = type !== 'site';
+  find('#library-sources').hidden = type !== 'all' && type !== 'catalog';
   find('#app-demo-link').hidden = !isApps;
   find('#app-purpose').value = isApps ? purpose : 'all';
   find('#app-grade').value = grade;
@@ -270,7 +324,9 @@ function renderLibrary(purpose, query, grade) {
   const count = (isApps ? '앱 ' : '자료 ') + list.length + '개';
   const focusLabels = [find('#app-purpose'), find('#app-grade')].filter((field) => field.selectedIndex > 0)
     .map((field) => field.selectedOptions[0].text);
-  find('#shelf-status').textContent = search ? '“' + query + '” 검색 결과 · ' + count : [count, ...focusLabels].join(' · ');
+  const category = libraryCategories.querySelector('[aria-current]')?.textContent || '수업 앱·게임';
+  find('#library-selection').textContent = ['보는 자료 ' + category, ...focusLabels].join(' · ');
+  find('#shelf-status').textContent = search ? '“' + query + '” 검색 결과 · ' + count : count;
   find('#no-books').hidden = list.length > 0;
   track.hidden = list.length === 0;
 }
@@ -289,7 +345,9 @@ function renderResource(book) {
     '<a class="wiki" href="#term/' + id + '">' + (glossary[id]?.title || id) + '</a>').join(' · ') + '</p>' : '';
   const making = book.steps
     ? '<details><summary>' + (book.aiTools ? 'AI로 비슷하게 만들기' : book.id === 'skate' ? '실험 순서' : '만드는 법') + '</summary>' + guides + '<ol><li>' + book.steps.join('</li><li>') + '</li></ol></details>'
-    : book.source ? '<p class="source-note">' + external(book.source, book.sourceLabel || '원본 코드와 설정 안내', 'path-text-link') + '</p>' : '';
+    : '';
+  const original = book.source
+    ? '<p class="source-note">' + external(book.source, book.sourceLabel || '원본 코드와 설정 안내', 'path-text-link') + '</p>' : '';
   const resourceView = find('#resource');
   resourceView.querySelector('video')?.pause();
   resourceView.innerHTML =
@@ -297,7 +355,7 @@ function renderResource(book) {
     '<div class="detail"><div class="detail-copy"><header class="pagehead"><p class="kicker">' + book.area +
     '</p><h1>' + book.title + '</h1><p>' + book.text + '</p></header><p class="resource-access"><strong>이용 조건</strong> ' + book.access +
     '</p><div class="resource-actions">' + primary + related + process + '</div><div class="resource-method">' +
-    making + (book.use ? '<p class="use-note">' + book.use + '</p>' : '') +
+    making + original + (book.use ? '<p class="use-note">' + book.use + '</p>' : '') +
     '</div><dl><dt>제작·출처</dt><dd>' + book.by + '</dd><dt>형식</dt><dd>' + book.format +
     '</dd></dl></div><figure class="detail-preview' + (book.image ? '' : ' detail-drawing tone-' + book.tone) + '">' +
     preview + '<figcaption>' + caption + '</figcaption></figure></div>' +
@@ -315,6 +373,7 @@ const assistantGuides = [
   { title: '아이모두 사용법', terms: '전남 아이모두 AI 접속 처음', subtitle: '노안중 · 교육청 플랫폼 접속과 도구 찾기', href: 'https://zln02.github.io/noan-ai/iamodu/' },
   { title: 'ChatGPT 첫 대화', terms: 'GPT ChatGPT AI 처음 챗지피티', subtitle: 'OpenAI · 접속과 첫 질문', href: 'https://help.openai.com/ko-kr/articles/12677804-what-is-chatgpt-faq' },
   { title: 'Claude 시작하기', terms: 'Claude AI 처음 클로드', subtitle: 'Anthropic · 첫 요청과 서비스 사용 안내', href: 'https://support.claude.com/ko/articles/8114491-claude-%EC%8B%9C%EC%9E%91%ED%95%98%EA%B8%B0' },
+  { title: '도름스 앱·게임 찾기', terms: '도름스 공유 학생 링크 오락실 게임 교사 앱 기준', subtitle: '앱·자료실 · 앱·게임을 고르고 실행하는 순서', href: '#dorms' },
   { title: '새 연수 찾기', terms: '연수 신청 모집 기간 강좌 교원 직무', subtitle: '수업서가 · 원문을 확인한 강좌와 기관 링크', href: '#training' }
 ];
 
@@ -382,7 +441,7 @@ function route(event) {
   if (path === 'content') return;
   const [page, id] = path.split('/');
   const active = document.activeElement;
-  const filterFocus = active?.matches('#app-purpose, #app-grade, #work-group-filter button, #assistant-form button, #assistant-query, [data-example]');
+  const filterFocus = active?.matches('#library-search input, #library-search button, #app-purpose, #app-grade, #work-group-filter button, #assistant-form button, #assistant-query, [data-example]');
   const book = id === office.id ? office : [...books, ...workApps, ...directory].find((item) => item.id === id);
   let view = sections.some((section) => section.id === page) ? page : 'home';
   if (view === 'resource' && !book) view = 'home';
@@ -397,7 +456,7 @@ function route(event) {
   if (view === 'library') {
     const purpose = ['catalog', 'tool', 'activity', 'school', 'maker', 'site', 'work-app', 'handout'].includes(id) ? id : 'all';
     const options = new URLSearchParams(params);
-    const query = options.get('q') || '';
+    const query = (options.get('q') || '').slice(0, 100);
     const school = options.get('grade');
     const grade = !['catalog', 'handout', 'maker', 'site', 'work-app'].includes(purpose) && ['elementary', 'middle', 'high'].includes(school) ? school : '';
     libraryReturn = libraryHash({ purpose, query, grade });
@@ -429,6 +488,24 @@ find('#search').addEventListener('submit', (event) => {
   if (!query) { find('#query').focus(); return; }
   openSearch(query);
 });
+function submitLibrarySearch(query) {
+  const [route, params] = location.hash.slice(1).split('?');
+  const options = new URLSearchParams(params);
+  const grade = options.get('grade') || '';
+  const purpose = route.split('/')[1] || (query && !grade ? 'catalog' : 'all');
+  location.hash = libraryHash({ purpose, grade, query });
+}
+librarySearch.addEventListener('submit', (event) => {
+  event.preventDefault();
+  submitLibrarySearch(libraryQuery.value.trim());
+});
+libraryQuery.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || event.isComposing) return;
+  event.preventDefault();
+  libraryQuery.value = '';
+  submitLibrarySearch('');
+});
+
 find('#app-filters').addEventListener('change', () => {
   const query = new URLSearchParams(location.hash.split('?')[1]).get('q') || '';
   location.hash = libraryHash({ purpose: find('#app-purpose').value, grade: find('#app-grade').value, query });

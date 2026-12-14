@@ -101,6 +101,74 @@ const teacherGuides = {
       ['K-MOOC AI 기반 학습 콘텐츠 개발', 'https://www.kmooc.kr/view/course/detail/19996', '5주차 · 텍스트 기반 영상 편집'],
       ['KERIS 종합교육연수원', 'https://cet.keris.or.kr/usr/training/selectTrainingIntroPageVw.do', 'AI·디지털 활용 연수 찾기']
     ]
+  },
+  'google-forms': {
+    label: '설문 · 응답 집계',
+    title: '구글 설문지(구글폼) 만들기',
+    summary: '수업 만족도 설문을 만들고, 응답자 링크를 보내고, 결과를 구글 시트로 모읍니다.',
+    keywords: '구글폼 구글 폼 구글 설문지 Google Forms 신청서 만족도 투표 응답 익명 학생 링크 스프레드시트',
+    art: 'assets/pen/catalog/forms.svg',
+    preview: `<div class="guide-demo" data-guide-demo>
+      <div class="guide-demo-scenes" data-demo-scenes>
+        <figure class="guide-demo-scene">
+          <div class="demo-window-bar"><span>설문 편집</span><strong>질문</strong><span class="demo-highlight">게시</span></div>
+          <div class="demo-window-body">
+            <strong>독서 체험 주간 만족도</strong>
+            <div class="demo-question"><b>오늘 활동은 어땠나요?</b><span>○ 매우 만족　○ 만족　○ 보통　○ 아쉬움</span></div>
+            <span class="demo-highlight">＋ 질문 추가</span>
+          </div>
+          <figcaption>질문을 넣고, 오른쪽 위에서 게시합니다.</figcaption>
+        </figure>
+        <figure class="guide-demo-scene" hidden>
+          <div class="demo-window-bar"><span>학생 화면</span><strong>독서 체험 주간 만족도</strong></div>
+          <div class="demo-window-body">
+            <div class="demo-question"><b>오늘 활동은 어땠나요?</b><span>● 만족</span></div>
+            <div class="demo-question"><b>다음에 바꾸면 좋을 점</b><span>책 고르는 시간이 더 있으면 좋겠어요.</span></div>
+            <span class="demo-highlight">제출</span>
+          </div>
+          <figcaption>게시한 응답자 링크를 학생 화면에서 열고 제출해 봅니다.</figcaption>
+        </figure>
+        <figure class="guide-demo-scene" hidden>
+          <div class="demo-window-bar"><span>설문 편집</span><strong>응답 1개</strong><span class="demo-highlight">Sheets에 연결</span></div>
+          <div class="demo-window-body">
+            <div class="demo-question"><b>만족도</b><span>만족 · 1건</span></div>
+            <div class="demo-question"><b>개선 의견</b><span>책 고르는 시간이 더 있으면 좋겠어요.</span></div>
+          </div>
+          <figcaption>응답을 확인하고 구글 시트에 연결합니다.</figcaption>
+        </figure>
+      </div>
+      <div class="guide-demo-controls" role="group" aria-label="구글폼 시연 장면 고르기">
+        <button type="button" data-guide-scene="0" aria-pressed="true">질문 만들기</button>
+        <button type="button" data-guide-scene="1" aria-pressed="false">학생 화면</button>
+        <button type="button" data-guide-scene="2" aria-pressed="false">응답 모으기</button>
+      </div>
+      <button type="button" class="path-text-link guide-demo-play" data-guide-play>12초 시연 재생</button>
+    </div>`,
+    result: '문항 2개 · 수업 만족도와 개선 의견',
+    evidence: '실습용 화면 재구성 · Google 공식 도움말 기준',
+    files: [],
+    setup: '만드는 선생님은 Google 계정으로 로그인하세요. 수업 만족도처럼 이름이 필요 없는 설문부터 연습합니다.',
+    steps: [
+      ['빈 양식 열고 질문 넣기', 'Google 설문지에서 빈 양식을 열고 제목을 적으세요. 오른쪽의 +로 질문을 추가합니다. 보기 중 하나를 고르면 객관식, 여러 개를 고르면 체크박스, 짧은 답을 받으면 단답형을 고르세요. 꼭 필요한 질문에만 필수를 켜세요.', [['Google 설문지 열기', 'https://forms.google.com/']]],
+      ['누가 응답할지 정하기', '설정 → 응답에서 이메일 수집과 응답 횟수 설정을 확인하세요. 로그인 없이 답을 받을 수 있는 가상 설문이라면 이메일을 수집하지 않고 응답 횟수 1회 제한을 끕니다. 파일 업로드 질문은 로그인 요구가 생기므로 이 실습에는 넣지 않아요. 설정 → 프레젠테이션에서 결과 요약 공유도 꺼 두세요. 학교 계정의 외부 공유는 관리자 설정에 따릅니다.'],
+      ['게시하고 응답자 링크 확인하기', '오른쪽 위 게시 → 관리에서 응답자를 고르고 게시하세요. 학교에서 공개 설문을 허용하는 경우에만 링크가 있는 모든 사용자를 선택합니다. 게시됨 → 응답자 링크 복사를 누르세요. 학생이 쓸 계정이나 로그인하지 않은 창에서 그 링크를 열고 가상 답안 한 건을 제출한 뒤 학교 채널로 공유하세요.'],
+      ['응답표 열고 접수 마감하기', '설문지의 응답 탭에서 요약을 봅니다. 표가 필요하면 응답 → 더보기 → 응답 저장 위치 선택에서 새 스프레드시트를 만드세요. 접수가 끝나면 게시됨에서 응답받기를 끄고 저장합니다.'],
+      ['퀴즈라면 정답과 점수 넣기', '설문 대신 자동 채점 퀴즈를 만들려면 설정 → 퀴즈로 만들기를 켜고 각 객관식에서 답안·정답·점수를 지정하세요. 점수 공개 시점을 확인하고 예시 답변으로 채점해 보세요.']
+    ],
+    prompt: '독서 체험 주간이 끝난 뒤 학생들에게 받을 익명 설문 문항 3개를 제안해 줘. 만족도 객관식 1개, 좋았던 활동 객관식 1개, 개선 의견 단답형 1개로 만들어 줘. 문항마다 보기와 필수 여부를 적고, 이름·학번·이메일은 묻지 마. 결과는 표로 보여 줘.',
+    promptStep: 0,
+    check: '응답 탭에 가상 답안이 들어왔는지 확인하세요. 교사가 보는 응답표의 공유 권한을 점검하고 학생에게는 응답자 링크만 보내세요.',
+    references: [
+      ['Google 공식 · 설문지 시작하기', 'https://support.google.com/docs/answer/6281888?hl=ko', '빈 양식 열기와 질문 넣기'],
+      ['Google 공식 · 게시와 응답자 링크', 'https://support.google.com/docs/answer/2839588?hl=ko', '공유 범위와 로그인 조건'],
+      ['Google 공식 · 응답표 연결', 'https://support.google.com/docs/answer/2917686?hl=ko', '응답을 Google Sheets에 저장'],
+      ['Google 공식 · 퀴즈 답안과 채점', 'https://support.google.com/docs/answer/7032287?hl=ko', '정답·점수와 공개 시점'],
+      ['설문 결과 요약하기', '#task/survey-summary', '응답 건수와 비율을 결과표로 정리'],
+      ['Microsoft Forms', '#resource/microsoft-forms', 'Microsoft 365에서 새 양식을 만들고 응답 링크 받기']
+    ],
+    training: [
+      ['배움누리터', 'https://learning.neti.go.kr/', '‘구글 설문’ 또는 ‘디지털 도구’로 검색']
+    ]
   }
 };
 
@@ -136,7 +204,7 @@ function renderTeacherGuide(id) {
     '<p class="kicker">' + guide.label + '</p><h1>' + guide.title + '</h1><p>' + guide.summary + '</p>' +
     '<button class="path-text-link practice-jump" type="button">따라 하기 시작 ↓</button></header>' +
     '<div class="practice-layout"><aside class="practice-result" aria-labelledby="practice-result-title">' +
-    '<h2 id="practice-result-title">완성 예시</h2>' + guide.preview + '<p>' + guide.result + '</p>' +
+    '<h2 id="practice-result-title">' + (guide.promptStep === 0 ? '화면 시연' : '완성 예시') + '</h2>' + guide.preview + '<p>' + guide.result + '</p>' +
     '<p class="practice-evidence">' + guide.evidence + '</p><div class="practice-actions">' +
     (guide.studentUrl ? practiceLink(guide.studentUrl, '학생용 링크 열기', 'action primary') : '') + guide.files.map(([label, file, download]) =>
       practiceLink('assets/practice/' + file, label, 'action', download)).join('') + '</div></aside>' +
@@ -144,7 +212,7 @@ function renderTeacherGuide(id) {
     '<p>' + guide.setup + '</p><ol class="practice-steps">' + guide.steps.map(([title, detail, tools], index) =>
       '<li><h3>' + title + '</h3><p>' + detail + '</p>' +
       (tools ? '<div class="practice-actions">' + tools.map(([label, href]) => practiceLink(href, label, 'action')).join('') + '</div>' : '') +
-      (index === 1 ? '<div class="practice-prompt"><button type="button" class="action primary" id="copy-practice-prompt">요청문 복사</button>' +
+      (index === (guide.promptStep ?? 1) ? '<div class="practice-prompt"><button type="button" class="action primary" id="copy-practice-prompt">' + (guide.promptStep === 0 ? 'AI로 문항 만들기 · 요청문 복사' : '요청문 복사') + '</button>' +
         '<p class="note" id="practice-copy-status" role="status"></p><details id="practice-prompt"><summary>요청문 보기</summary><pre>' +
         guide.prompt + '</pre></details></div>' : '') + screens(guide.screens?.[index + 1]) + '</li>'
     ).join('') + '</ol><div class="practice-check"><h3>저장 후 확인</h3><p>' + guide.check + '</p></div></section></div>' +

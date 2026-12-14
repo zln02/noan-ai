@@ -6,15 +6,15 @@
 <meta name="robots" content="noindex">
 <title>수업서가 · 교사를 위한 AI 업무 도우미</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=areas-20261214">
+<link rel="stylesheet" href="style.css?v=guides-20261214">
 <script defer src="motion.js"></script>
-<script defer src="work-kits.js"></script>
-<script defer src="shelf.js?v=areas-20261214"></script>
+<script defer src="work-kits.js?v=guides-20261214"></script>
+<script defer src="shelf.js?v=guides-20261214"></script>
 <script defer src="../data/kmooc-courses.js"></script>
 <script defer src="../data/teacher-training.js"></script>
 <script defer src="training.js?v=training-20261214"></script>
 <script defer src="work-demo.js"></script>
-<script defer src="dorms-data.js"></script>
+<script defer src="dorms-data.js?v=guides-20261214"></script>
 <script defer src="work-tools.js"></script>
 <script defer src="guide-directory.js"></script>
 <script defer src="work-paths.js"></script>
@@ -22,8 +22,8 @@
 <script defer src="notice-guide.js"></script>
 <script defer src="result-showcase.js"></script>
 <script defer src="assets/practice/downloads.js"></script>
-<script defer src="teacher-guides.js"></script>
-<script defer src="workspace.js?v=areas-20261214"></script>
+<script defer src="teacher-guides.js?v=guides-20261214"></script>
+<script defer src="workspace.js?v=guides-20261214"></script>
 <script defer src="home-search.js"></script>
 </head>
 <body>
@@ -62,13 +62,14 @@
           <li><a href="#library/maker" data-rail="library/maker" data-filter="maker">만드는 도구</a></li>
           <li><a href="#library/handout" data-rail="library/handout" data-filter="handout">양식·파일</a></li>
           <li><a href="#library/site" data-rail="library/site" data-filter="site">추천 사이트</a></li>
-          <li><a href="#dorms" data-rail="dorms">도름스 링크 색인</a></li>
+          <li><a href="#dorms" data-rail="dorms">도름스 앱·게임 찾기</a></li>
         </ul>
         <ul class="rail-links" data-section="learn" hidden>
           <li><a href="#learn" data-rail="learn">실습 고르기</a></li>
           <li><a href="#practice/document" data-rail="practice/document">문서 · 가정통신문</a></li>
           <li><a href="#practice/coding" data-rail="practice/coding">코딩 · 과학 퀴즈</a></li>
           <li><a href="#practice/video" data-rail="practice/video">영상 · 행사 안내</a></li>
+          <li><a href="#practice/google-forms" data-rail="practice/google-forms">설문 · 구글폼</a></li>
           <li><a href="#learn/repeat" data-rail="learn/repeat">반복 업무 맡기기</a></li>
           <li><a href="#learn/make" data-rail="learn/make">앱·자동화 만들기</a></li>
           <li><a href="#terms" data-rail="terms">AI 용어 사전</a></li>
@@ -154,9 +155,13 @@
   </section>
   <section class="view" id="library" hidden>
     <header class="pagehead area-head"><div><h1>앱·자료실</h1><p>이미 만들어진 앱과 양식을 골라 바로 쓰세요.</p></div><img src="assets/pen/catalog/forms.svg" width="96" height="80" alt=""></header>
-    <nav id="library-categories" aria-label="자료 분류"></nav>
     <div class="library-toolbar">
-      <div id="app-filters" class="filter-panel" role="group" aria-label="수업 앱 필터">
+      <form id="library-search" class="catalog-search" role="search" aria-label="앱·자료실 검색">
+        <label for="library-query">검색어</label>
+        <div class="catalog-query"><input id="library-query" type="search" placeholder="예: 도형, 구글폼, 과학" maxlength="100" enterkeyhint="search"><button class="action primary" type="submit">검색</button></div>
+      </form>
+      <nav id="library-categories" aria-label="자료 분류"></nav>
+      <div id="app-filters" class="filter-panel catalog-filters" role="group" aria-label="수업 앱 필터">
         <label>용도
           <select id="app-purpose"><option value="all">전체 용도</option><option value="tool">수업 자료 만들기</option><option value="activity">학생과 활동하기</option><option value="school">학교 행사에 쓰기</option></select>
         </label>
@@ -165,14 +170,14 @@
         </label>
       </div>
       <div class="library-results">
-        <p id="shelf-status" role="status"></p>
-        <a id="reset-filters" class="path-text-link" href="#library" hidden>필터 초기화</a>
+        <div><p class="catalog-current" id="library-selection"></p><p id="shelf-status" role="status"></p></div>
+        <a id="reset-filters" class="path-text-link" href="#library" hidden>조건 초기화</a>
       </div>
     </div>
+    <div class="library-guide" id="library-sources"><div><strong>다른 사이트에서 자료 찾기</strong><p>도름스, 피클, PhET, EBSMath, GeoGebra, 에듀넷을 용도별로 고르세요.</p></div><a class="action" href="#library/site">추천 사이트 보기 →</a></div>
     <div class="library-guide" id="maker-guide" hidden><div><strong>AI로 도구를 직접 만들고 싶으세요?</strong><p>Codex 앱, Claude Code, Codex CLI의 설치와 첫 작업을 확인하세요.</p></div><a class="action" href="#learn/make">앱·자동화 가이드 →</a></div>
     <ul id="shelf-row" class="shelf-row" aria-label="앱·자료 검색 결과"></ul>
     <a id="app-demo-link" class="action" href="#app-demo">도형·퀴즈·실험 체험하기 ↗</a>
-    <p class="note directory-note" id="directory-entry" hidden><a href="#dorms">도름스 공개 앱·게임 링크 전체 색인 <span aria-hidden="true">›</span></a></p>
     <div id="no-books" class="library-empty" hidden>
       <img src="assets/library-cat.svg" width="240" height="142" loading="lazy" alt="">
       <p>조건에 맞는 자료가 없어요.</p>
@@ -202,15 +207,16 @@
       <input type="search" id="work-task-query" placeholder="업무 검색 · 공문, 설문, 결재" autocomplete="off">
       <button type="button" id="work-task-clear" hidden>지우기</button>
     </div>
+    <p class="work-forms-entry"><a class="path-text-link" href="#practice/google-forms">신청서·설문 만들기 · 구글폼 따라 하기 →</a></p>
     <p class="work-filter-label" id="work-filter-label">업무 분류</p>
     <div id="work-group-filter" class="result-tabs" role="group" aria-labelledby="work-filter-label"></div>
     <p id="work-task-status" role="status"></p>
     <nav class="work-index" id="work-index" aria-label="업무 고르기"></nav>
   </section>
   <section class="view" id="learn" hidden>
-    <header class="pagehead work-pagehead area-head"><div><h1>AI 배우기</h1><p>문서·코딩·영상 예시를 보고 AI로 직접 만들어 보세요.</p></div><img src="assets/pen/catalog/linear-worksheet.svg" width="96" height="80" alt=""></header>
+    <header class="pagehead work-pagehead area-head"><div><h1>AI 배우기</h1><p>문서·코딩·영상과 설문을 예시부터 따라 만들어 보세요.</p></div><img src="assets/pen/catalog/linear-worksheet.svg" width="96" height="80" alt=""></header>
     <h2 class="section-title">결과 보고 실습하기</h2>
-    <ul id="practice-cards" role="list" aria-label="문서·코딩·영상 실습"></ul>
+    <ul id="practice-cards" role="list" aria-label="문서·코딩·영상·설문 실습"></ul>
     <h2 class="section-title practice-tool-heading">도구 사용법</h2>
     <div id="learn-tracks"></div>
     <div class="work-destinations">
@@ -309,21 +315,72 @@
   </section>
   <section class="view" id="term" hidden></section>
   <section class="view" id="dorms" hidden>
-    <header class="pagehead"><p class="kicker">앱·자료실</p><h1>도름스 공개 링크 색인</h1><p>공개 사이트맵과 분류 페이지에서 확인한 원본 링크입니다.</p></header>
-    <p id="dorms-scope" class="note"></p>
-    <div class="filter-panel">
-      <label>앱·게임 검색<input type="search" id="dorms-query" placeholder="제목, 제작자, 분류" maxlength="100"></label>
+    <a class="back" href="#library/site">‹ 추천 사이트</a>
+    <header class="pagehead area-head"><div><h1>도름스 앱·게임 찾기</h1><p>교사들이 만든 수업 앱, 게임, 학교 업무 도구의 원본을 찾아보세요.</p></div><img src="assets/pen/catalog/dorms.svg" width="96" height="80" alt=""></header>
+    <section class="dorms-start" aria-labelledby="dorms-start-title">
+      <h2 id="dorms-start-title">교실에서 바로 써 보기</h2>
+      <div class="guide-demo" data-guide-demo>
+        <div class="guide-demo-scenes" data-demo-scenes>
+          <figure class="guide-demo-scene">
+            <div class="demo-window-bar"><strong>도름스에서 고르기</strong></div>
+            <div class="demo-window-body dorms-demo-options">
+              <div class="demo-question"><b>앱·자료</b><span>수업 도구 · 학급 운영</span></div>
+              <div class="demo-question"><b>오락실</b><span>교과 게임 · 복습 활동</span></div>
+            </div>
+            <figcaption>필요한 종류부터 골라 검색하세요.</figcaption>
+          </figure>
+          <figure class="guide-demo-scene" hidden>
+            <div class="demo-window-bar"><span>오락실</span><strong>중1 수학 · 입체도형</strong></div>
+            <div class="demo-window-body">
+              <strong>입체도형 탐구실</strong>
+              <span class="demo-highlight">게임 플레이</span>
+              <span>원본에서 이용 조건과 필요한 계정을 확인하세요.</span>
+            </div>
+            <figcaption>교사 인증이나 열람 조건은 앱마다 다릅니다.</figcaption>
+          </figure>
+          <figure class="guide-demo-scene" hidden>
+            <div class="demo-window-bar"><strong>학생 기기에서 확인</strong></div>
+            <div class="demo-window-body">
+              <div class="demo-question"><b>수업 링크 열기</b><span>학생이 쓸 계정이나 로그아웃한 창에서 시험</span></div>
+              <span class="demo-highlight">열리는 걸 확인하고 공유</span>
+            </div>
+            <figcaption>원본에 수업 링크가 있으면 그 주소를 사용하세요.</figcaption>
+          </figure>
+        </div>
+        <div class="guide-demo-controls" role="group" aria-label="도름스 시연 장면 고르기">
+          <button type="button" data-guide-scene="0" aria-pressed="true">자료 고르기</button>
+          <button type="button" data-guide-scene="1" aria-pressed="false">원본 열기</button>
+          <button type="button" data-guide-scene="2" aria-pressed="false">학생에게 공유</button>
+        </div>
+        <button type="button" class="path-text-link guide-demo-play" data-guide-play>12초 시연 재생</button>
+      </div>
+      <p class="note dorms-demo-note">수업서가에서 재구성한 안내 화면</p>
+      <div class="path-actions">
+        <a class="action" href="https://dorms.school/arcade/98169f92-0100-4ce0-8963-31da3dc72b34" target="_blank" rel="noopener">수학 예시 · 입체도형 탐구실 ↗</a>
+        <a class="path-text-link" href="https://dorms.school/apps" target="_blank" rel="noopener">도름스 앱·자료 ↗</a>
+        <a class="path-text-link" href="https://dorms.school/arcade" target="_blank" rel="noopener">도름스 오락실 ↗</a>
+      </div>
+    </section>
+    <h2 class="section-title">수업서가에 모아 둔 링크 검색</h2>
+    <form id="dorms-search" class="catalog-search" role="search" aria-label="도름스 목록 검색">
+      <label for="dorms-query">검색어</label>
+      <div class="catalog-query"><input type="search" id="dorms-query" placeholder="예: 입체도형, 수학, 제작자 이름" maxlength="100" enterkeyhint="search"><button class="action primary" type="submit">검색</button></div>
+    </form>
+    <div class="filter-panel catalog-filters" role="group" aria-label="도름스 검색 조건">
       <label>분류<select id="dorms-category"><option value="">전체 분류</option></select></label>
-      <label>정보 범위<select id="dorms-mode"><option value="named">제목 있는 항목</option><option value="all">확인한 주소 전체</option><option value="arcade">오락실 주소</option></select></label>
+      <label>보여줄 자료<select id="dorms-mode"><option value="named">제목을 확인한 자료</option><option value="all">확인한 링크 전체</option><option value="arcade">오락실 게임만</option></select></label>
     </div>
-    <p class="note" id="dorms-status" role="status"></p>
+    <div class="library-results">
+      <div><p class="catalog-current" id="dorms-selection"></p><p class="note" id="dorms-status" role="status"></p></div>
+      <button class="action" id="dorms-reset" type="button" hidden>조건 초기화</button>
+    </div>
     <div id="dorms-results" class="line-list"></div>
     <div class="index-pager">
       <button class="action" id="dorms-prev" type="button">이전</button>
       <span id="dorms-pages"></span>
       <button class="action" id="dorms-next" type="button">다음</button>
     </div>
-    <p class="note"><a href="https://dorms.school/apps" target="_blank" rel="noopener">도름스 원본 목록 ↗</a> · <a href="https://dorms.school/notice/creator-protection-guide" target="_blank" rel="noopener">도름스 이용·보호 안내 ↗</a></p>
+    <details class="dorms-about"><summary>링크 수집 범위와 이용 조건</summary><p id="dorms-scope" class="note"></p><p>도름스 원본을 링크로 공유하면 제작자와 이용 조건이 함께 표시됩니다. 캡처를 올리거나 자료를 수정·재배포하려면 원본의 이용·보호 안내를 확인하세요. <a href="https://dorms.school/notice/creator-protection-guide" target="_blank" rel="noopener">도름스 이용·보호 안내 ↗</a></p></details>
   </section>
   <section class="view" id="assistant" hidden>
     <header class="pagehead"><h1>자료 검색</h1></header>

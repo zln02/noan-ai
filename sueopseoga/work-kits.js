@@ -101,7 +101,8 @@ function renderWorkKit(id) {
   const files = findWorkKitAssets(id);
   return '<div class="work-kit"><section class="work-kit-result" aria-labelledby="kit-result-title">' +
     '<div class="work-kit-result-copy"><h2 id="kit-result-title">완성 예시</h2><p>' + item.intro +
-    '</p><div class="kit-actions"><a class="action primary" href="' + files.editable + '" download>' +
+    '</p>' + (id === 'survey-summary' ? '<p><a class="path-text-link" href="#practice/google-forms">설문을 아직 안 만들었다면 · 구글폼 따라 하기 →</a></p>' : '') +
+    '<div class="kit-actions"><a class="action primary" href="' + files.editable + '" download>' +
     workKitNames[item.format] + ' 받기 <span aria-hidden="true">↓</span></a><a class="path-text-link" href="' + files.pdf +
     '" target="_blank" rel="noopener">예시 PDF 열기 <span aria-hidden="true">↗</span></a></div></div>' +
     '<figure><img src="' + files.image + '" alt="' + item.document +
