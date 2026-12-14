@@ -1,7 +1,7 @@
 /* 노안중 AI 안내서 — 오프라인용 서비스 워커.
    화면 글과 데이터는 미리 담아 두고(precache), 그림은 본 만큼 담는다(runtime).
    안내서 문장이나 파일 목록을 바꿨다면 CACHE_VERSION 숫자를 하나 올린다. 이 파일 하나만 고치면 된다. */
-var CACHE_VERSION = 'noan-guide-v39';
+var CACHE_VERSION = 'noan-guide-v40';
 var CACHE_PREFIX = 'noan-guide-';
 var CORE = [
   'index.html', 'manifest.webmanifest', 'offline.html',
@@ -58,6 +58,19 @@ self.addEventListener('fetch', function (event) {
     }).catch(function () {
       return caches.match(req, { ignoreSearch: true }).then(function (hit) {
         return hit || caches.match(abs('offline.html'));
+      });
+    }));
+    return;
+  }
+  /* 연수 목록과 화면 스크립트는 온라인에서 최신본을 먼저 읽는다. */
+  if ((path.indexOf('sueopseoga/') === 0 && /\.(?:js|css)$/.test(path)) ||
+      path === 'data/kmooc-courses.js') {
+    event.respondWith(caches.open(CACHE_VERSION).then(function (cache) {
+      return fetch(req, { cache: 'no-cache' }).then(function (res) {
+        if (res.ok) cache.put(req, res.clone()).catch(function () {});
+        return res;
+      }).catch(function () {
+        return cache.match(req).then(function (hit) { return hit || Response.error(); });
       });
     }));
     return;
