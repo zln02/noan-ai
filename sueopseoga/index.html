@@ -47,7 +47,7 @@
     <summary><span id="rail-label">목차</span><span id="rail-location"></span></summary>
     <nav aria-labelledby="rail-label">
         <ul class="rail-links" data-section="work" hidden>
-          <li><a href="#work" data-rail="work">업무 전체 찾기</a></li>
+          <li><a href="#work" data-rail="work">업무 목록</a></li>
           <li><a href="#task/notice" data-rail="task/notice">공문 읽기</a></li>
           <li><a href="#task/letter" data-rail="task/letter">가정통신문</a></li>
           <li><a href="#task/meeting" data-rail="task/meeting">회의록 정리</a></li>
@@ -81,8 +81,8 @@
   <section class="view" id="home">
     <header class="home-intro">
       <div class="home-search-block">
-        <h1>학교 일, 무엇을 찾으세요?</h1>
-        <p>공문 읽기부터 수업 도구와 AI 연수까지.</p>
+        <h1>학교 업무·수업 자료 찾기</h1>
+        <p>공문 읽기, 수업 앱, AI 연수까지 한 번에 검색하세요.</p>
         <form id="search" action="#assistant" role="search" aria-label="업무·자료·연수 검색">
           <span class="search-icon" aria-hidden="true"></span>
           <label class="sr-only" for="query">업무·앱·연수 검색</label>
@@ -93,7 +93,7 @@
           <button class="action primary" type="submit">검색</button>
         </form>
         <div class="home-search-examples" aria-label="검색 예시">
-          <span>바로 찾아보기</span>
+          <span>검색 예시</span>
           <a href="#assistant?q=공문%20읽기">공문 읽기</a>
           <a href="#assistant?q=과학%20퀴즈">과학 퀴즈</a>
           <a href="#assistant?q=AI%20연수">AI 연수</a>
@@ -123,7 +123,7 @@
       </div>
     </header>
       <section class="workflow-feature" aria-labelledby="workflow-feature-title">
-        <div class="section-head"><h2 id="workflow-feature-title">자주 하는 학교 업무</h2><a class="path-text-link" href="#work">전체 보기 <span aria-hidden="true">›</span></a></div>
+        <div class="section-head"><h2 id="workflow-feature-title">자주 하는 학교 업무</h2><a class="path-text-link" href="#work">업무 목록 <span aria-hidden="true">›</span></a></div>
         <div class="workflow-grid" id="workflow-cards"></div>
       </section>
       <section class="demo-shell task-demo" hidden aria-label="업무 예시" id="task-demo">
@@ -144,21 +144,21 @@
 
   </section>
   <section class="view" id="library" hidden>
-    <header class="pagehead"><h1>앱·자료실</h1><p>수업이나 학교 업무에 쓸 도구를 찾아보세요.</p></header>
+    <header class="pagehead"><h1>앱·자료실</h1><p>수업 앱, 학교 업무 도구와 내려받을 양식을 찾으세요.</p></header>
+    <nav id="library-categories" aria-label="자료 분류"></nav>
     <div class="library-toolbar">
-      <p id="shelf-status" role="status"></p>
-      <details id="app-filters" class="library-filters">
-        <summary>필터</summary>
-        <div class="filter-panel">
-          <label>용도
-            <select id="app-purpose"><option value="all">전체 용도</option><option value="tool">수업 자료 만들기</option><option value="activity">학생과 활동하기</option><option value="school">학교 행사에 쓰기</option></select>
-          </label>
-          <label>학교급
-            <select id="app-grade"><option value="">전체 학교급</option><option value="elementary">초등학교</option><option value="middle">중학교</option><option value="high">고등학교</option></select>
-          </label>
-          <a id="reset-filters" href="#library" hidden>필터 초기화</a>
-        </div>
-      </details>
+      <div id="app-filters" class="filter-panel" role="group" aria-label="수업 앱 필터">
+        <label>용도
+          <select id="app-purpose"><option value="all">전체 용도</option><option value="tool">수업 자료 만들기</option><option value="activity">학생과 활동하기</option><option value="school">학교 행사에 쓰기</option></select>
+        </label>
+        <label>학교급
+          <select id="app-grade"><option value="">전체 학교급</option><option value="elementary">초등학교</option><option value="middle">중학교</option><option value="high">고등학교</option></select>
+        </label>
+      </div>
+      <div class="library-results">
+        <p id="shelf-status" role="status"></p>
+        <a id="reset-filters" class="path-text-link" href="#library" hidden>필터 초기화</a>
+      </div>
     </div>
     <div class="library-guide" id="maker-guide" hidden><div><strong>AI로 도구를 직접 만들고 싶으세요?</strong><p>Codex 앱, Claude Code, Codex CLI의 설치와 첫 작업을 확인하세요.</p></div><a class="action" href="#learn/make">앱·자동화 가이드 →</a></div>
     <ul id="shelf-row" class="shelf-row" aria-label="앱·자료 검색 결과"></ul>
@@ -167,7 +167,6 @@
     <div id="no-books" class="library-empty" hidden>
       <img src="assets/library-cat.svg" width="240" height="142" loading="lazy" alt="">
       <p>조건에 맞는 자료가 없어요.</p>
-      <a class="path-text-link" href="#library">필터 초기화</a>
     </div>
   </section>
   <section class="view" id="app-demo" hidden>
@@ -194,7 +193,8 @@
       <input type="search" id="work-task-query" placeholder="업무 검색 · 공문, 설문, 결재" autocomplete="off">
       <button type="button" id="work-task-clear" hidden>지우기</button>
     </div>
-    <div id="work-group-filter" class="result-tabs" role="group" aria-label="업무 분류"></div>
+    <p class="work-filter-label" id="work-filter-label">업무 분류</p>
+    <div id="work-group-filter" class="result-tabs" role="group" aria-labelledby="work-filter-label"></div>
     <p id="work-task-status" role="status"></p>
     <nav class="work-index" id="work-index" aria-label="업무 고르기"></nav>
   </section>
@@ -224,7 +224,7 @@
         </div>
       </div>
       <div id="courses" class="course-list"></div>
-      <p class="note"><time datetime="2026-12-10">2026.12.10</time> 원문 확인 · 신청 가능 여부와 교원 직무연수 인정은 운영 기관에서 확인하세요.</p>
+      <p class="note">강좌 원문 확인 <time datetime="2026-12-14">2026.12.14</time> · 교원 직무연수 인정 여부는 운영 기관에서 확인하세요.</p>
     </section>
     <div class="training-opening">
       <a class="archive-entry training-archive-cover" href="#training-archive">
@@ -233,11 +233,12 @@
       </a>
     </div>
     <section class="training-institutions" aria-labelledby="training-institutions-title">
-      <h2 id="training-institutions-title">연수 기관에서 더 찾기</h2>
+      <h2 id="training-institutions-title">공식 연수 공고·신청</h2>
       <div class="training-sources">
-        <a href="https://learning.neti.go.kr/" target="_blank" rel="noopener"><strong>배움누리터</strong><span>국가교육연수원 교원 연수 ↗</span></a>
-        <a href="https://cet.keris.or.kr/" target="_blank" rel="noopener"><strong>KERIS 종합교육연수원</strong><span>AI·디지털 전문연수와 지식샘터 ↗</span></a>
-        <a href="https://www.kmooc.kr/" target="_blank" rel="noopener"><strong>K-MOOC</strong><span>대학 공개 온라인 강좌 ↗</span></a>
+        <a href="https://learning.neti.go.kr/" target="_blank" rel="noopener"><strong>배움누리터</strong><span>전국 교원 연수 검색 ↗</span></a>
+        <a href="https://cet.keris.or.kr/usr/community/selectNoticeListPageVw.do?menuNo=42100" target="_blank" rel="noopener"><strong>KERIS 종합교육연수원</strong><span>AI·디지털 연수 모집 공고 ↗</span></a>
+        <a href="https://www.jnstudy.kr/hp/pg/programConvert.do?menuId=1000000915" target="_blank" rel="noopener"><strong>전남교육연수포털</strong><span>전남 교원 과정 검색·신청 ↗</span></a>
+        <a href="https://www.kmooc.kr/" target="_blank" rel="noopener"><strong>K-MOOC</strong><span>대학 공개 온라인 강좌 찾기 ↗</span></a>
       </div>
     </section>
   </section>

@@ -195,6 +195,12 @@ const office = {
 const find = (selector) => document.querySelector(selector);
 const sections = [...document.querySelectorAll('.view')];
 const track = find('#shelf-row');
+const libraryCategories = find('#library-categories');
+libraryCategories.append(...[...document.querySelectorAll('.rail [data-section="library"] a')].map((link) => {
+  const copy = link.cloneNode(true);
+  copy.removeAttribute('data-rail');
+  return copy;
+}));
 const filters = [...document.querySelectorAll('[data-filter]')];
 let libraryReturn = '';
 
@@ -210,7 +216,7 @@ function catalogCard(book, heading = 'h2') {
   return '<a class="catalog-card" href="#resource/' + book.id + '"><span class="catalog-art tone-' + book.tone +
     '">' + catalogImage(book) + '</span><div class="catalog-copy"><p class="catalog-area">' + book.area +
     '</p><' + heading + '>' + book.title + '</' + heading + '><p class="catalog-summary">' + book.text +
-    '</p><div class="catalog-foot"><small>' + book.by + '</small><span aria-hidden="true">›</span></div></div></a>';
+    '</p><div class="catalog-foot"><small>' + book.by + '</small><span class="catalog-open" aria-hidden="true">상세 보기 ›</span></div></div></a>';
 }
 
 const appList = ['geometry-studio', 'hyungame', 'skate', 'quiz', 'cheer', 'ebsmath', 'kosis']
@@ -241,13 +247,19 @@ function renderLibrary(purpose, query, grade) {
   filters.forEach((link) => {
     link.href = libraryHash({ purpose: link.dataset.filter, query });
   });
+  for (const link of libraryCategories.querySelectorAll('[data-filter]')) {
+    if (link.dataset.filter === type) link.setAttribute('aria-current', purpose === type ? 'page' : 'location');
+    else link.removeAttribute('aria-current');
+  }
   find('#maker-guide').hidden = type !== 'maker';
   find('#app-filters').hidden = !isApps;
   find('#directory-entry').hidden = type !== 'site';
   find('#app-demo-link').hidden = !isApps;
   find('#app-purpose').value = isApps ? purpose : 'all';
   find('#app-grade').value = grade;
-  find('#reset-filters').hidden = !grade && !query && purpose === 'all';
+  const reset = find('#reset-filters');
+  reset.href = libraryHash({ purpose: type });
+  reset.hidden = !grade && !query && purpose === type;
   track.innerHTML = list.map((book) => '<li>' + catalogCard(book) + '</li>').join('');
   const count = (isApps ? '앱 ' : '자료 ') + list.length + '개';
   const focusLabels = [find('#app-purpose'), find('#app-grade')].filter((field) => field.selectedIndex > 0)

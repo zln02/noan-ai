@@ -172,7 +172,7 @@ const workflowKeywords = {
 };
 
 taskGroupFilter.innerHTML = workKitGroups.map((group) => '<button type="button" data-work-group="' +
-  group.id + '" aria-pressed="false">' + group.title + '</button>').join('');
+  group.id + '" aria-pressed="false">' + group.title + '<span>' + group.ids.length + '개</span></button>').join('');
 
 function renderWorkIndex(groupId) {
   currentWorkGroup = workKitGroups.find((entry) => entry.id === groupId) || workKitGroups[0];
@@ -189,7 +189,9 @@ function renderWorkIndex(groupId) {
     button.setAttribute('aria-pressed', String(!query && button.dataset.workGroup === currentWorkGroup.id));
   }
   workTaskClear.hidden = !workTaskQuery.value;
-  workTaskStatus.textContent = query ? (ids.length ? '검색 결과 ' + ids.length + '개' : '맞는 업무가 없어요. 다른 업무 이름을 입력해 보세요.') : '';
+  workTaskStatus.textContent = query
+    ? (ids.length ? '전체 업무에서 검색 결과 ' + ids.length + '개' : '맞는 업무가 없어요. 다른 업무 이름을 입력해 보세요.')
+    : '';
   workTaskIndex.hidden = !ids.length;
   workTaskIndex.innerHTML = ids.map(workTaskLink).join('');
 }
