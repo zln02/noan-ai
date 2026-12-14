@@ -213,8 +213,11 @@ function catalogImage(book) {
 }
 
 function catalogCard(book, heading = 'h2') {
+  const art = book.image
+    ? '<img src="assets/' + book.image + '" width="139" height="96" alt="' + book.alt + '" loading="lazy" decoding="async">'
+    : catalogImage(book);
   return '<a class="catalog-card" href="#resource/' + book.id + '"><span class="catalog-art tone-' + book.tone +
-    '">' + catalogImage(book) + '</span><div class="catalog-copy"><p class="catalog-area">' + book.area +
+    (book.image ? ' catalog-preview' : '') + '">' + art + '</span><div class="catalog-copy"><p class="catalog-area">' + book.area +
     '</p><' + heading + '>' + book.title + '</' + heading + '><p class="catalog-summary">' + book.text +
     '</p><div class="catalog-foot"><small>' + book.by + '</small><span class="catalog-open" aria-hidden="true">상세 보기 ›</span></div></div></a>';
 }
@@ -237,10 +240,13 @@ function libraryHash({ purpose = 'all', query = '', grade = '' } = {}) {
 
 function renderLibrary(purpose, query, grade) {
   const search = query.trim().toLocaleLowerCase();
-  const type = ['handout', 'maker', 'site', 'work-app'].includes(purpose) ? purpose : 'all';
+  const type = ['catalog', 'handout', 'maker', 'site', 'work-app'].includes(purpose) ? purpose : 'all';
   const isApps = type === 'all';
-  const apps = isApps ? appList : type === 'handout'
-    ? handouts : type === 'work-app' ? workApps : directory.filter((item) => item.kind === type);
+  const apps = {
+    all: appList, catalog: [...appList, ...workApps, ...handouts, ...directory.filter((item) => item.kind !== 'handout')],
+    handout: handouts, 'work-app': workApps, maker: directory.filter((item) => item.kind === 'maker'),
+    site: directory.filter((item) => item.kind === 'site')
+  }[type];
   const list = apps.filter((book) => (!isApps || purpose === 'all' || book.kind === purpose) &&
     (!grade || book.grades?.includes(grade)) &&
     (!search || [book.title, book.area, book.by, book.text, book.format].join(' ').toLocaleLowerCase().includes(search)));
@@ -389,11 +395,11 @@ function route(event) {
     else link.removeAttribute('aria-current');
   }
   if (view === 'library') {
-    const purpose = ['tool', 'activity', 'school', 'maker', 'site', 'work-app', 'handout'].includes(id) ? id : 'all';
+    const purpose = ['catalog', 'tool', 'activity', 'school', 'maker', 'site', 'work-app', 'handout'].includes(id) ? id : 'all';
     const options = new URLSearchParams(params);
     const query = options.get('q') || '';
     const school = options.get('grade');
-    const grade = !['handout', 'maker', 'site', 'work-app'].includes(purpose) && ['elementary', 'middle', 'high'].includes(school) ? school : '';
+    const grade = !['catalog', 'handout', 'maker', 'site', 'work-app'].includes(purpose) && ['elementary', 'middle', 'high'].includes(school) ? school : '';
     libraryReturn = libraryHash({ purpose, query, grade });
     renderLibrary(purpose, query, grade);
   }

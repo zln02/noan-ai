@@ -6,11 +6,12 @@
 <meta name="robots" content="noindex">
 <title>수업서가 · 교사를 위한 AI 업무 도우미</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=20261214-readability">
+<link rel="stylesheet" href="style.css?v=20261214-catalog">
 <script defer src="motion.js"></script>
 <script defer src="work-kits.js"></script>
-<script defer src="shelf.js?v=20261214-readability"></script>
-<script defer src="training.js"></script>
+<script defer src="shelf.js?v=20261214-catalog"></script>
+<script defer src="../data/kmooc-courses.js"></script>
+<script defer src="training.js?v=20261214-kmooc"></script>
 <script defer src="work-demo.js"></script>
 <script defer src="dorms-data.js"></script>
 <script defer src="work-tools.js"></script>
@@ -21,7 +22,7 @@
 <script defer src="result-showcase.js"></script>
 <script defer src="assets/practice/downloads.js"></script>
 <script defer src="teacher-guides.js"></script>
-<script defer src="workspace.js?v=20261214-readability"></script>
+<script defer src="workspace.js?v=20261214-catalog"></script>
 <script defer src="home-search.js"></script>
 </head>
 <body>
@@ -54,6 +55,7 @@
           <li><a href="#task/review" data-rail="task/review">문서 검토</a></li>
         </ul>
         <ul class="rail-links" data-section="library" hidden>
+          <li><a href="#library/catalog" data-rail="library/catalog" data-filter="catalog">전체 자료</a></li>
           <li><a href="#library/work-app" data-rail="library/work-app" data-filter="work-app">학교 운영 앱</a></li>
           <li><a href="#library" data-rail="library" data-filter="all">수업 앱·게임</a></li>
           <li><a href="#library/maker" data-rail="library/maker" data-filter="maker">만드는 도구</a></li>
@@ -71,7 +73,7 @@
           <li><a href="#terms" data-rail="terms">AI 용어 사전</a></li>
         </ul>
         <ul class="rail-links" data-section="training" hidden>
-          <li><a href="#training" data-rail="training">공개 강좌 찾기</a></li>
+          <li><a href="#training" data-rail="training">신청 중 AI 강좌</a></li>
           <li><a href="#training-archive" data-rail="training-archive">노안중 연수 기록</a></li>
         </ul>
     </nav>
@@ -215,16 +217,36 @@
     </div>
   </section>
   <section class="view" id="training" hidden>
-    <header class="pagehead work-pagehead"><h1>교사 연수 찾기</h1><p>신청할 수 있는 공개 강좌를 고르고 운영 기관에서 접수하세요.</p></header>
+    <header class="pagehead work-pagehead"><h1>교사 연수 찾기</h1><p>신청할 수 있는 AI 공개 강좌와 교원 직무연수 신청처를 찾으세요.</p></header>
     <section class="training-catalog" aria-labelledby="training-catalog-title">
-      <div class="training-label"><div><h2 id="training-catalog-title">AI 활용 공개 강좌</h2><p id="training-count" role="status"></p></div>
-        <div class="filters" id="training-filters" role="group" aria-label="강좌 접수 기간">
-          <button type="button" data-course-filter="all" aria-pressed="true">전체</button>
-          <button type="button" data-course-filter="open" aria-pressed="false">접수 기간 중</button>
-        </div>
-      </div>
+      <div class="training-label"><h2 id="training-catalog-title">지금 신청할 수 있는 AI 강좌</h2><p id="training-count" role="status"></p></div>
       <div id="courses" class="course-list"></div>
-      <p class="note">강좌 원문 확인 <time datetime="2026-12-14">2026.12.14</time> · 교원 직무연수 인정 여부는 운영 기관에서 확인하세요.</p>
+      <p id="kmooc-checked" class="note"></p>
+      <template id="kmooc-card">
+        <article class="course-card">
+          <div class="course-date" aria-hidden="true"><span class="course-month"></span><strong class="course-day"></strong><span>마감</span></div>
+          <div class="course-content">
+            <p class="course-label"></p>
+            <h3></h3>
+            <p class="course-meta">수강신청 마감 <time></time></p>
+            <a class="path-text-link" target="_blank" rel="noopener">강좌 원문·수강신청 ↗<span class="sr-only"></span></a>
+          </div>
+        </article>
+      </template>
+    </section>
+    <section class="training-institutions" aria-labelledby="training-institutions-title">
+      <h2 id="training-institutions-title">교원 직무연수 신청처</h2>
+      <p class="note">신청 대상, 소속 지역, 나이스 등재 여부를 각 기관의 모집 공고에서 확인하세요. 학교로만 온 공문은 학교 업무포털에서 확인할 수 있습니다.</p>
+      <div class="training-sources">
+        <a href="https://learning.neti.go.kr/" target="_blank" rel="noopener"><strong>배움누리터</strong><span>전국 교원 연수 검색 ↗</span></a>
+        <a href="https://cet.keris.or.kr/usr/community/selectNoticeListPageVw.do?menuNo=42100" target="_blank" rel="noopener"><strong>KERIS 종합교육연수원</strong><span>AI·디지털 연수 모집 공고 ↗</span></a>
+        <a href="https://www.jnstudy.kr/hp/pg/programConvert.do?menuId=1000000915" target="_blank" rel="noopener"><strong>전남교육연수포털</strong><span>전남 교원 과정 검색·신청 ↗</span></a>
+      </div>
+      <details>
+        <summary>나이스에서 연수 이수 확인하기</summary>
+        <p>연수는 연수기관에서 신청합니다. 이수 후 나이스 교원 인사기록에서 반영 여부를 확인하세요. 등재 시점과 방법은 주관기관과 소속 교육청 안내에 따릅니다.</p>
+        <p><a class="path-text-link" href="https://cet.keris.or.kr/" target="_blank" rel="noopener">KERIS 연수원 자주 묻는 질문 ↗</a></p>
+      </details>
     </section>
     <div class="training-opening">
       <a class="archive-entry training-archive-cover" href="#training-archive">
@@ -232,15 +254,6 @@
         <span><strong>노안중 연수 기록</strong><small>실제 발표자료와 실습 2회차</small></span><span aria-hidden="true">→</span>
       </a>
     </div>
-    <section class="training-institutions" aria-labelledby="training-institutions-title">
-      <h2 id="training-institutions-title">공식 연수 공고·신청</h2>
-      <div class="training-sources">
-        <a href="https://learning.neti.go.kr/" target="_blank" rel="noopener"><strong>배움누리터</strong><span>전국 교원 연수 검색 ↗</span></a>
-        <a href="https://cet.keris.or.kr/usr/community/selectNoticeListPageVw.do?menuNo=42100" target="_blank" rel="noopener"><strong>KERIS 종합교육연수원</strong><span>AI·디지털 연수 모집 공고 ↗</span></a>
-        <a href="https://www.jnstudy.kr/hp/pg/programConvert.do?menuId=1000000915" target="_blank" rel="noopener"><strong>전남교육연수포털</strong><span>전남 교원 과정 검색·신청 ↗</span></a>
-        <a href="https://www.kmooc.kr/" target="_blank" rel="noopener"><strong>K-MOOC</strong><span>대학 공개 온라인 강좌 찾기 ↗</span></a>
-      </div>
-    </section>
   </section>
   <section class="view" id="training-archive" hidden>
     <a class="back" href="#training">‹ 공개 강좌 찾기</a>

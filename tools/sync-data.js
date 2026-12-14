@@ -27,7 +27,8 @@ const PAIRS = [
   { json: 'data/quicktasks.json', js: 'data/quicktasks.js', global: 'QUICKTASKS' },
   { json: 'data/ai-models.json', js: 'data/ai-models.js', global: 'AI_MODELS_DATA' },
   { json: 'data/terms.json', js: 'data/terms.js', global: 'TERMS_DATA' },
-  { json: 'data/iamodu-tools.json', js: 'data/iamodu-tools.js', global: 'IAMODU_TOOLS' }
+  { json: 'data/iamodu-tools.json', js: 'data/iamodu-tools.js', global: 'IAMODU_TOOLS' },
+  { json: 'data/kmooc-courses.json', js: 'data/kmooc-courses.js', global: 'KMOOC_COURSES' }
 ];
 
 function build(pair) {
@@ -40,9 +41,15 @@ function build(pair) {
 }
 
 const check = process.argv.indexOf('--check') !== -1;
+const onlyIndex = process.argv.indexOf('--only');
+const pairs = onlyIndex === -1 ? PAIRS : PAIRS.filter((pair) => pair.json === process.argv[onlyIndex + 1]);
+if (!pairs.length) {
+  console.error('동기화할 JSON 파일을 --only 뒤에 지정하세요.');
+  process.exit(1);
+}
 let drift = 0;
 
-for (const pair of PAIRS) {
+for (const pair of pairs) {
   const out = build(pair);
   const dest = path.join(ROOT, pair.js);
   const cur = fs.existsSync(dest) ? fs.readFileSync(dest, 'utf8') : null;
@@ -58,6 +65,8 @@ for (const pair of PAIRS) {
   fs.writeFileSync(dest, out);
   console.log('생성    ' + pair.js + '  <-  ' + pair.json);
 }
+
+if (onlyIndex !== -1) process.exit(drift ? 1 : 0);
 
 /* 푸터의 「최종 수정」 은 손으로 고치지 않는다. 돌릴 때마다 오늘 날짜로 맞춘다. */
 const LASTMOD = path.join(ROOT, 'index.html');

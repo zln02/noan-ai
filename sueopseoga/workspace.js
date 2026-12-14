@@ -398,6 +398,10 @@ document.querySelector('#dorms-scope').textContent =
   '개와 비교해 미수록 주소가 있습니다.';
 
 function renderDorms() {
+  const categoryArt = {
+    '콘텐츠 제작': 'piskel', '행정·생활기록부': 'hwp', '학급경영': 'calendar',
+    '진로·입시': 'linear-plan', '교육과정': 'linear-worksheet', '평가': 'quiz'
+  };
   const words = indexQuery.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const items = dormsIndex.items.filter((item) => {
     const matchMode = indexMode.value === 'arcade' ? item.arcade : indexMode.value !== 'named' || item.title;
@@ -413,6 +417,13 @@ function renderDorms() {
     anchor.href = 'https://dorms.school/' + (indexMode.value === 'arcade' || !item.app ? 'arcade/' : 'apps/') + item.id;
     anchor.target = '_blank';
     anchor.rel = 'noopener';
+    const art = document.createElement('img');
+    art.className = 'dorms-thumb';
+    art.src = 'assets/pen/catalog/' + (item.arcade ? 'hyungame' : categoryArt[item.category] || 'dorms') + '.svg';
+    art.alt = '';
+    art.loading = 'lazy';
+    art.width = 72;
+    art.height = 56;
     const info = document.createElement('div');
     const title = document.createElement('strong');
     title.textContent = label;
@@ -422,7 +433,7 @@ function renderDorms() {
     const linkLabel = document.createElement('span');
     linkLabel.className = 'anchor';
     linkLabel.textContent = '도름스 원본 ↗';
-    anchor.append(info, linkLabel);
+    anchor.append(art, info, linkLabel);
     return anchor;
   });
   document.querySelector('#dorms-results').replaceChildren(...dom);

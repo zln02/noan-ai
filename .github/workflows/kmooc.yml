@@ -1,0 +1,49 @@
+name: K-MOOC 강좌 갱신
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 22 * * *' # 07:23 KST
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: kmooc-courses
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: main
+      - name: 공식 API에서 접수 중 AI 강좌 가져오기
+        env:
+          KMOOC_SERVICE_KEY: ${{ secrets.KMOOC_SERVICE_KEY }}
+        run: |
+          if [ -z "$KMOOC_SERVICE_KEY" ]; then
+            echo "::notice::KMOOC_SERVICE_KEY가 등록되면 자동 갱신이 시작됩니다."
+            exit 0
+          fi
+          node tools/sync-kmooc.js
+          node tools/sync-data.js --only data/kmooc-courses.json
+          echo 'sync_ready=1' >> "$GITHUB_ENV"
+      - name: 공개 목록 저장
+        if: env.sync_ready == '1'
+        run: |
+          if ! git diff --quiet -- data/kmooc-courses.json data/kmooc-courses.js; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/kmooc-courses.json data/kmooc-courses.js
+            git commit -m "chore: K-MOOC 접수 목록 갱신"
+            git push origin HEAD:main
+          fi
+      - name: GitHub Pages 빌드 요청
+        if: env.sync_ready == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --jq .status
