@@ -16,6 +16,12 @@ const teacherGuides = {
     art: 'assets/practice/jne-parent-letter.webp',
     preview: '<img class="practice-letter" src="assets/practice/jne-parent-letter.webp" width="570" height="322" alt="학부모 총회 안내 예시. 3월 18일 오후 3시, 시청각실, 필기도구 준비, 3월 15일까지 회신.">',
     result: '학부모 총회 가정통신문 · 교원 실습용',
+    demo: {
+      title: 'JneGPT에 요청하고 초안 복사하기',
+      credit: '수업서가 실습 · 실제 화면',
+      url: 'assets/practice/screens/jne-result.jpg',
+      action: 'JneGPT 결과 화면 크게 보기'
+    },
     files: [['완성 PDF 열기', 'jne-parent-letter.pdf'], ['PDF 내려받기', 'jne-parent-letter.pdf', true], ['한글 편집본 받기', 'jne-parent-letter.hwpx', true], ['텍스트 본문 받기', 'jne-parent-letter.txt', true]],
     setup: 'ChatGPT 계정과 학교 한글 양식을 준비하세요. 실습에는 학생 정보가 없는 본문을 쓰세요. 전남 교원은 아이모두 JneGPT로 실습할 수 있어요. 다른 지역에서는 ChatGPT에 같은 요청문을 쓸 수 있어요.',
     steps: [
@@ -49,6 +55,13 @@ const teacherGuides = {
     art: 'assets/pen/catalog/quiz.svg',
     preview: '<img src="assets/practice/screens/claude-score.jpg" alt="Claude로 만든 물의 상태 변화 퀴즈 채점 화면. 5점 만점과 융해 문항 해설이 보입니다.">',
     result: '물의 상태 변화 퀴즈',
+    demo: {
+      title: 'Claude 미리보기 만들고 공유하기',
+      credit: 'LSE Eden Centre · 영어',
+      url: 'https://www.youtube.com/watch?v=YVB38tto9-0',
+      action: '미리보기 만들기 영상',
+      extra: ['공유 설정 영상', 'https://www.youtube.com/watch?v=m_9ctY4NFdM']
+    },
     files: [['오프라인 퀴즈 열기', 'claude-state-quiz.html'], ['Claude HTML 받기', 'claude-state-quiz.html', true]],
     setup: 'Claude 웹 계정으로 시작하세요. 기기에서 파일을 바로 만들고 싶다면 설치된 Codex 앱에서 빈 폴더를 열어도 됩니다.',
     steps: [
@@ -82,6 +95,12 @@ const teacherGuides = {
     art: 'assets/practice/canva-reading-week.jpg',
     preview: '<video width="960" height="540" controls playsinline preload="metadata" poster="assets/practice/canva-reading-week.jpg" aria-label="독서 주간 안내 무음 영상 예시" aria-describedby="practice-video-outline"><source src="assets/practice/canva-reading-week.mp4" type="video/mp4"></video><p class="sr-only" id="practice-video-outline">독서 주간. 4월 12일부터 16일까지 점심시간에 도서실에서 진행합니다. 좋아하는 책 한 권을 골라 읽고 기억에 남은 문장을 남겨요.</p>',
     result: 'Canva에서 저장한 독서 주간 안내 영상',
+    demo: {
+      title: '타임라인에서 편집하고 영상 저장하기',
+      credit: 'Canva Design School · 영어 · 4분',
+      url: 'https://www.canva.com/en/design-school/resources/making-videos/',
+      action: 'Canva 공식 영상 보기'
+    },
     files: [['영상 파일 받기', 'canva-reading-week.mp4', true]],
     setup: 'ChatGPT 또는 Claude로 대본을 쓰고, Canva 계정으로 편집하세요. 무료 요소와 기본 화질로 실습할 수 있어요.',
     steps: [
@@ -108,44 +127,15 @@ const teacherGuides = {
     summary: '수업 만족도 설문을 만들고, 응답자 링크를 보내고, 결과를 구글 시트로 모읍니다.',
     keywords: '구글폼 구글 폼 구글 설문지 Google Forms 신청서 만족도 투표 응답 익명 학생 링크 스프레드시트',
     art: 'assets/pen/catalog/forms.svg',
-    preview: `<div class="guide-demo" data-guide-demo>
-      <div class="guide-demo-scenes" data-demo-scenes>
-        <figure class="guide-demo-scene">
-          <div class="demo-window-bar"><span>설문 편집</span><strong>질문</strong><span class="demo-highlight">게시</span></div>
-          <div class="demo-window-body">
-            <strong>독서 체험 주간 만족도</strong>
-            <div class="demo-question"><b>오늘 활동은 어땠나요?</b><span>○ 매우 만족　○ 만족　○ 보통　○ 아쉬움</span></div>
-            <span class="demo-highlight">＋ 질문 추가</span>
-          </div>
-          <figcaption>질문을 넣고, 오른쪽 위에서 게시합니다.</figcaption>
-        </figure>
-        <figure class="guide-demo-scene" hidden>
-          <div class="demo-window-bar"><span>학생 화면</span><strong>독서 체험 주간 만족도</strong></div>
-          <div class="demo-window-body">
-            <div class="demo-question"><b>오늘 활동은 어땠나요?</b><span>● 만족</span></div>
-            <div class="demo-question"><b>다음에 바꾸면 좋을 점</b><span>책 고르는 시간이 더 있으면 좋겠어요.</span></div>
-            <span class="demo-highlight">제출</span>
-          </div>
-          <figcaption>게시한 응답자 링크를 학생 화면에서 열고 제출해 봅니다.</figcaption>
-        </figure>
-        <figure class="guide-demo-scene" hidden>
-          <div class="demo-window-bar"><span>설문 편집</span><strong>응답 1개</strong><span class="demo-highlight">Sheets에 연결</span></div>
-          <div class="demo-window-body">
-            <div class="demo-question"><b>만족도</b><span>만족 · 1건</span></div>
-            <div class="demo-question"><b>개선 의견</b><span>책 고르는 시간이 더 있으면 좋겠어요.</span></div>
-          </div>
-          <figcaption>응답을 확인하고 구글 시트에 연결합니다.</figcaption>
-        </figure>
-      </div>
-      <div class="guide-demo-controls" role="group" aria-label="구글폼 시연 장면 고르기">
-        <button type="button" data-guide-scene="0" aria-pressed="true">질문 만들기</button>
-        <button type="button" data-guide-scene="1" aria-pressed="false">학생 화면</button>
-        <button type="button" data-guide-scene="2" aria-pressed="false">응답 모으기</button>
-      </div>
-      <button type="button" class="path-text-link guide-demo-play" data-guide-play>12초 시연 재생</button>
-    </div>`,
-    result: '문항 2개 · 수업 만족도와 개선 의견',
-    evidence: '실습용 화면 재구성 · Google 공식 도움말 기준',
+    demo: {
+      title: '게시하고 응답자 링크 복사하기',
+      credit: 'KEduInnovator · 한국어 · 6:46부터',
+      url: 'https://www.youtube.com/watch?v=hpGZZPFp6OM&t=406s',
+      action: '게시·링크 복사 장면 보기',
+      extra: ['빈 양식부터 응답표까지 따라 하기', 'https://www.skills.google/focuses/46917?locale=ko']
+    },
+    result: '질문을 직접 추가하려면 ‘따라 하기’의 첫 단계부터 시작하세요.',
+    evidence: '영상의 AI 자동 생성 기능은 계정에 따라 제공됩니다.',
     files: [],
     setup: '만드는 선생님은 Google 계정으로 로그인하세요. 수업 만족도처럼 이름이 필요 없는 설문부터 연습합니다.',
     steps: [
@@ -198,16 +188,24 @@ function renderTeacherGuide(id) {
     return '<figure class="practice-screen"><a href="' + path + '" target="_blank" rel="noopener">' +
       '<img src="' + path + '" alt="' + caption + '" loading="lazy"></a><figcaption>' + caption + '</figcaption></figure>';
   }).join('');
+  const demo = guide.demo;
+  const original = demo ? '<div class="source-demo"><p class="source-demo-credit">' +
+    (guide.preview && demo.url.startsWith('https:') ? '외부 시연 · ' : '') + demo.credit +
+    '</p><p class="source-demo-title">' + demo.title + '</p><div class="path-actions">' +
+    practiceLink(demo.url, demo.action, 'action') +
+    (demo.extra ? practiceLink(demo.extra[1], demo.extra[0], 'path-text-link') : '') + '</div></div>' : '';
   const page = document.querySelector('#practice');
   page.querySelector('video')?.pause();
   page.innerHTML = '<a class="back" href="#learn">‹ AI 배우기</a><header class="pagehead work-pagehead">' +
     '<p class="kicker">' + guide.label + '</p><h1>' + guide.title + '</h1><p>' + guide.summary + '</p>' +
     '<button class="path-text-link practice-jump" type="button">따라 하기 시작 ↓</button></header>' +
     '<div class="practice-layout"><aside class="practice-result" aria-labelledby="practice-result-title">' +
-    '<h2 id="practice-result-title">' + (guide.promptStep === 0 ? '화면 시연' : '완성 예시') + '</h2>' + guide.preview + '<p>' + guide.result + '</p>' +
+    '<h2 id="practice-result-title">' + (guide.preview ? '완성 예시' : '공개 시연 영상') + '</h2>' +
+    (guide.preview || original) + '<p>' + guide.result + '</p>' +
     '<p class="practice-evidence">' + guide.evidence + '</p><div class="practice-actions">' +
     (guide.studentUrl ? practiceLink(guide.studentUrl, '학생용 링크 열기', 'action primary') : '') + guide.files.map(([label, file, download]) =>
-      practiceLink('assets/practice/' + file, label, 'action', download)).join('') + '</div></aside>' +
+      practiceLink('assets/practice/' + file, label, 'action', download)).join('') + '</div>' +
+    (guide.preview ? original : '') + '</aside>' +
     '<section class="practice-instructions" aria-labelledby="practice-steps-title"><h2 id="practice-steps-title" tabindex="-1">따라 하기</h2>' +
     '<p>' + guide.setup + '</p><ol class="practice-steps">' + guide.steps.map(([title, detail, tools], index) =>
       '<li><h3>' + title + '</h3><p>' + detail + '</p>' +

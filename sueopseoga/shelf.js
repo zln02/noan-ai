@@ -35,6 +35,7 @@ const books = [
     url: 'https://phet.colorado.edu/ko/simulations/energy-skate-park',
     button: 'PhET 실험 열기', access: '웹에서 무료로 실험',
     related: '#lab', relatedLabel: '실험 장면 비교',
+    demo: ['3:50 스케이터 실험 장면', 'https://www.youtube.com/watch?v=ZvqJP_wJjEo&t=230s', 'Step by Step Science · 영어 · PhET 기본 버전'],
     credit: '<a href="https://phet.colorado.edu/en/licensing/" target="_blank" rel="noopener">PhET 화면 · CC BY-NC 4.0</a>',
     steps: ['시뮬레이션에서 그래프 화면을 엽니다.', '스케이터를 높은 위치에서 출발시켜 트랙 맨 아래에서 어떤 에너지가 커지는지 봅니다.', '같은 출발점에서 마찰을 높여 다시 실험하고, 열에너지와 스케이터의 높이를 비교합니다.']
   },
@@ -118,6 +119,7 @@ const workApps = [
     url: 'https://clovanote.naver.com/', button: '클로바노트 열기',
     access: '로그인 후 사용 · 회의 녹음은 참석자 동의 후 진행',
     use: '가상 회의 음성으로 시험하고, 실제 회의의 담당자와 기한은 원래 발언과 대조합니다.',
+    demo: ['1:51 녹음 파일을 글로 바꾸기', 'https://www.youtube.com/watch?v=4Nqs1OKjaz8&t=111s', '시간기획자 최민정 · 한국어'],
     source: 'https://help.naver.com/service/24269/bookmark/12831?osType=PC', sourceLabel: '네이버 공식 파일 다운로드 방법'
   }
 ];
@@ -138,6 +140,7 @@ const directory = [
     access: '작성자는 Microsoft 계정 필요 · 학생 응답 권한은 조직과 양식 설정에 따름',
     url: 'https://forms.office.com/', button: 'Microsoft Forms 열기',
     related: '#practice/google-forms', relatedLabel: '구글 설문지 사용법',
+    demo: ['새 양식에 문항 넣기', 'https://www.youtube.com/watch?v=2B_Q2jY46pY', 'Microsoft 공식 · 영어'],
     steps: ['새 양식을 열고 제목과 질문을 넣습니다.', '응답 수집에서 응답할 수 있는 사람을 확인하고 링크를 복사합니다.', '학생이 사용할 계정으로 시험 응답을 한 뒤 응답 탭에서 들어왔는지 확인합니다.'],
     use: '응답할 수 있는 사람을 고르는 방법은 Microsoft 공식 도움말을 참고하세요.',
     source: 'https://support.microsoft.com/ko-kr/forms/send-a-form-and-collect-responses', sourceLabel: 'Microsoft 공식 · 응답 링크 받기'
@@ -147,6 +150,7 @@ const directory = [
     title: 'Twine', format: '만드는 도구', by: 'Twine 공식',
     text: '학생의 선택에 따라 이야기가 달라지는 활동을 만들고 HTML로 저장합니다.',
     access: '웹 편집기 무료', url: 'https://twinery.org/2/', button: 'Twine 편집기 열기',
+    demo: ['선택에 따라 갈라지는 이야기 만들기', 'https://www.modernartoxford.org.uk/mao-studio/blog/twine-for-beginners', 'Modern Art Oxford · Mel Frances · 영어'],
     steps: ['웹 편집기에서 새 이야기를 엽니다.', '첫 장면에 선택지를 두 개 넣고 각 선택이 다음 장면으로 가게 연결합니다.', 'Play로 모든 경로를 확인한 뒤 HTML로 내보냅니다.']
   },
   {
@@ -221,7 +225,7 @@ const directory = [
     image: 'examples/worksheet.webp', alt: '기울기와 y절편을 묻는 객관식 문항이 있는 학생용 활동지',
     download: 'assets/examples/worksheet.pdf', button: '활동지 PDF 받기',
     access: '계정 없이 다운로드 · 무료',
-    example: 'worksheet'
+    archive: true, example: 'worksheet'
   },
   {
     id: 'linear-plan', kind: 'handout', tone: 'clay', area: '수학 · 중학교',
@@ -230,7 +234,7 @@ const directory = [
     image: 'examples/lesson-plan-poster.webp', alt: '도입부터 평가까지 시간과 교사·학생 활동을 정리한 수업안',
     download: 'assets/examples/lesson-plan.pdf', button: '수업안 PDF 받기',
     access: '계정 없이 다운로드 · 무료',
-    example: 'plan'
+    archive: true, example: 'plan'
   }
 ];
 const office = {
@@ -276,7 +280,9 @@ function catalogCard(book, heading = 'h2') {
 
 const appList = ['geometry-studio', 'hyungame', 'skate', 'quiz', 'cheer', 'ebsmath', 'kosis']
   .map((id) => books.find((book) => book.id === id));
-const handouts = [...books.filter((item) => item.kind === 'handout'), office, ...directory.filter((item) => item.kind === 'handout')];
+const handouts = [...books.filter((item) => item.kind === 'handout' && !item.archive), office, ...directory.filter((item) => item.kind === 'handout')];
+find('#archive-examples').innerHTML = books.filter((item) => item.archive).map((item) =>
+  '<li>' + catalogCard(item, 'h3') + '</li>').join('');
 
 function renderFeaturedApps() {
   const selected = ['hours', 'calendar', 'clovanote'];
@@ -333,11 +339,13 @@ function renderLibrary(purpose, query, grade) {
 
 function renderResource(book) {
   const category = ['work-app', 'handout', 'maker', 'site'].includes(book.kind) ? book.kind : 'all';
-  const back = libraryReturn || libraryHash({ purpose: category });
+  const back = book.archive ? '#training-archive' : libraryReturn || libraryHash({ purpose: category });
   const primary = book.download
     ? '<a class="action primary" href="' + book.download + '" download>' + book.button + '</a>'
     : external(book.url, book.button, 'action primary');
   const preview = book.image ? '<img src="assets/' + book.image + '" alt="' + book.alt + '">' : catalogImage(book);
+  const displayedPreview = book.archive ? '<a href="assets/' + book.image + '" target="_blank" rel="noopener" aria-label="' +
+    book.title + ' 미리보기 크게 보기">' + preview + '</a>' : preview;
   const related = book.related ? '<a class="action" href="' + book.related + '">' + book.relatedLabel + '</a>' : '';
   const process = book.example ? '<a class="action" href="#resource/' + book.id + '?process=1">만드는 과정 보기</a>' : '';
   const caption = book.credit || (book.image ? '완성 예시' : '수업서가 소개 그림');
@@ -348,19 +356,21 @@ function renderResource(book) {
     : '';
   const original = book.source
     ? '<p class="source-note">' + external(book.source, book.sourceLabel || '원본 코드와 설정 안내', 'path-text-link') + '</p>' : '';
+  const demo = book.demo ? '<div class="source-demo"><p class="source-demo-credit">' + book.demo[2] +
+    '</p><div class="path-actions">' + external(book.demo[1], book.demo[0], 'action') + '</div></div>' : '';
   const resourceView = find('#resource');
   resourceView.querySelector('video')?.pause();
   resourceView.innerHTML =
-    '<a class="back" href="' + back + '">‹ 앱·자료실</a>' +
+    '<a class="back" href="' + back + '">‹ ' + (book.archive ? '노안중 연수 기록' : '앱·자료실') + '</a>' +
     '<div class="detail"><div class="detail-copy"><header class="pagehead"><p class="kicker">' + book.area +
     '</p><h1>' + book.title + '</h1><p>' + book.text + '</p></header><p class="resource-access"><strong>이용 조건</strong> ' + book.access +
     '</p><div class="resource-actions">' + primary + related + process + '</div><div class="resource-method">' +
-    making + original + (book.use ? '<p class="use-note">' + book.use + '</p>' : '') +
+    demo + making + original + (book.use ? '<p class="use-note">' + book.use + '</p>' : '') +
     '</div><dl><dt>제작·출처</dt><dd>' + book.by + '</dd><dt>형식</dt><dd>' + book.format +
     '</dd></dl></div><figure class="detail-preview' + (book.image ? '' : ' detail-drawing tone-' + book.tone) + '">' +
-    preview + '<figcaption>' + caption + '</figcaption></figure></div>' +
+    displayedPreview + '<figcaption>' + caption + '</figcaption></figure></div>' +
     (book.example ? '<section class="result-showcase resource-process" aria-labelledby="resource-process-title">' +
-      '<div class="result-showcase-head"><h2 id="resource-process-title">만드는 과정</h2></div>' +
+      '<div class="result-showcase-head"><h2 id="resource-process-title">관련 제작 시연</h2></div>' +
       '<div class="result-preview-content"></div></section>' : '');
   if (book.example) renderResultShowcase(find('.resource-process'), book.example);
 }

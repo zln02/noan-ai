@@ -27,7 +27,6 @@ const noticeFacts = [
 
 const noticeReferences = [
   { type: '유튜브 · 교사 시연', title: 'NotebookLM 실전 가이드', detail: '테크권 · 교통안전 공문 분석 사례', url: 'https://www.youtube.com/watch?v=iJTGX69fIo8' },
-  { type: '유튜브 · 처음 쓰기', title: 'NotebookLM 기초 가이드', detail: '교육놀이터 · 소스 추가와 질문 화면', url: 'https://www.youtube.com/watch?v=kGbfe2O4_3g' },
   { type: '교사 공개 실습', title: '공문 한 장에서 시작하는 AI 업무 자동화', detail: '해누리중 교사 · 업무와 기한을 근거 문장과 함께 정리', url: 'https://scienceisjo.github.io/growing-teachers/ai-work/' },
   { type: '교사 공개 가이드', title: '제미나이 노트북으로 줄이는 학교 업무', detail: '초인쌤 · 근거 번호로 원문 문맥 확인', url: 'https://xn--xx4b52fb1f.com/gemini-notebook/' }
 ];
@@ -87,6 +86,11 @@ function renderNoticeGuide() {
     Object.entries(noticePaths).map(([key, path]) => '<button type="button" data-notice-path="' + key +
       '" aria-pressed="false"><strong>' + path.label + '</strong><small>' + path.access + '</small></button>').join('') +
     '</div><div class="notice-guide-work"></div><p class="notice-verified">가상 공문으로 실습 · <time datetime="2026-12-14">2026.12.14</time></p></section>' +
+    '<div class="source-demo"><p class="source-demo-credit">교육놀이터 · 한국어</p>' +
+    '<p class="source-demo-title">PDF 추가와 원문 근거 확인</p><div class="path-actions">' +
+    '<a class="action" href="https://www.youtube.com/watch?v=kGbfe2O4_3g&amp;t=79s" target="_blank" rel="noopener">1:19 소스 추가 장면 ↗</a>' +
+    '<a class="path-text-link" href="https://www.youtube.com/watch?v=kGbfe2O4_3g&amp;t=567s" target="_blank" rel="noopener">9:27 출처 확인 장면 ↗</a>' +
+    '<a class="path-text-link" href="../training/s1.html#11" target="_blank" rel="noopener">노안중 연수 · JneGPT 공문 읽기 시연 ↗</a></div></div>' +
     '<details class="notice-refs"><summary>참고 영상과 원본 안내서</summary>' +
     '<div class="notice-ref-grid">' + noticeReferences.map((item) =>
       '<a href="' + item.url + '" target="_blank" rel="noopener"><small>' + item.type + '</small><strong>' + item.title +

@@ -65,7 +65,6 @@ const workflows = {
     title: '공문에서 할 일 찾기', type: '교무·행정', image: 'read-notice-result.webp', no: '02', template: 'notice.md',
     alt: '공문의 제출할 일, 기한, 원문 근거를 정리한 표',
     result: '할 일 · 기한 · 근거 쪽수를 한 표에 정리합니다.',
-    demo: 'notice',
     prompt: '이 공문에서 우리 학교가 해야 할 일을 찾아줘. 할 일, 담당이 적혀 있으면 담당, 제출 기한, 근거 쪽을 표로 정리해줘. 자료에서 찾을 수 없는 칸은 확인 필요라고 남겨줘.'
   },
   letter: {
@@ -75,24 +74,25 @@ const workflows = {
     prompt: '학부모에게 보낼 [행사명] 가정통신문 초안을 써줘. 일시 [일시], 장소 [장소], 대상 [대상], 회신 기한 [회신 기한]. 빠진 정보는 지어내지 말고 [확인 필요] 표시를 달아줘.'
   },
   meeting: {
-    title: '회의록에서 결정과 할 일 나누기', type: '협의·회의', image: 'meeting-notes-result.webp', no: '04', template: 'meeting.md',
+    title: '회의록에서 결정과 할 일 나누기', type: '협의·회의', image: 'meeting-notes-result.webp', no: '04',
+    shot: '../assets/guide/current/meeting.jpg', shotAlt: 'JneGPT 회의록 생성 도구의 실제 입력 화면', template: 'meeting.md',
     alt: '회의의 결정 사항과 담당자별 다음 할 일을 구분한 예시',
     result: '결정 사항과 누가 언제까지 할 일을 따로 남깁니다.',
-    demo: 'meeting',
     prompt: '이 회의 메모를 결정 사항과 다음 할 일로 나눠줘. 다음 할 일은 일, 담당, 기한을 표로 보여줘. 정해지지 않은 것은 미정으로 써줘.'
   },
   review: {
     title: '다 쓴 문서 검토받기', type: '문서·발송', no: '01b',
+    shot: '../assets/guide/01b-4.png', alt: 'JneGPT 문서 검토에서 수정할 곳과 이유가 표로 표시된 화면',
     result: '고칠 위치와 이유, 빠진 정보를 표로 받아봅니다.',
-    demo: 'review',
     prompt: '이건 학부모에게 나갈 문서야.\n오타, 어색한 문장, 앞뒤가 안 맞는 곳, 빠진 정보를 찾아줘.\n고쳐서 다시 쓰지는 말고, 어디가 왜 문제인지만 표로 짧게 알려줘.'
   }
 };
 
 function guideThumbnail(item) {
-  return item.image
-    ? '<img src="assets/' + item.image + '" alt="' + item.alt + '" loading="lazy">'
-    : '<div class="review-preview" aria-hidden="true"><span>검토 위치</span><strong>고칠 곳과 이유</strong><span>신청 안내</span><span>제출 기한 확인</span></div>';
+  const path = item.shot || 'assets/' + item.image;
+  const alt = item.shotAlt || item.alt;
+  return (item.shot ? '<a href="' + path + '" target="_blank" rel="noopener">' : '') +
+    '<img src="' + path + '" alt="' + alt + '" loading="lazy">' + (item.shot ? '</a>' : '');
 }
 
 function showTask(key, expand, noticePath) {
@@ -110,7 +110,6 @@ function showTask(key, expand, noticePath) {
   }
   const links = '<div class="path-actions">' +
     (item.template ? '<a class="path-text-link" download href="assets/templates/' + item.template + '">빈 양식 받기</a>' : '') +
-    (item.demo ? '<a class="path-text-link" href="#home?demo=' + item.demo + '">가상 예시 눌러보기</a>' : '') +
     (key === 'notice' ? '<a class="path-text-link" href="' + noanGuide + '#02" target="_blank" rel="noopener">노안중 원본 안내서 ↗</a>' : '') +
     (key === 'letter' ? '<a class="path-text-link" href="https://help.hancom.com/hoffice/multi/ko_kr/hwp/view/toolbar_formatting.htm" target="_blank" rel="noopener">한글·PDF로 저장하기 ↗</a>' : '') +
     '</div>';
@@ -122,9 +121,11 @@ function showTask(key, expand, noticePath) {
     setupNoticeGuide(noticePath, expand ? 1 : 0);
   } else {
     page.innerHTML = header + '<section class="work-routes"><h2>사용할 AI 고르기</h2>' + renderWorkPaths(key, expand) + '</section>' +
-      '<details class="work-related"><summary>완성 예시와 양식</summary><figure class="work-result-media">' +
-      guideThumbnail(item) + '<figcaption>가상 업무 결과 예시</figcaption></figure>' + links + '</details>' +
-      (key === 'letter' ? '<p><a class="action" href="#practice/document">요청문부터 PDF 저장까지 실습 →</a></p>' : '') +
+      '<details class="work-related"><summary>' + (item.shot ? '아이모두 실제 화면' : '완성 예시와 양식') + '</summary><figure class="work-result-media">' +
+      guideThumbnail(item) + '<figcaption>' + (item.shot ? 'JneGPT 실제 화면 · 눌러서 확대' : '가상 업무 결과 예시') + '</figcaption></figure>' + links + '</details>' +
+      (key === 'letter' ? '<p><a class="action" href="#practice/document">JneGPT 실제 화면 · 요청부터 PDF 저장까지 →</a></p>' : '') +
+      (key === 'review' ? '<p><a class="action" href="' + noanGuide + '#01b" target="_blank" rel="noopener">JneGPT 실제 화면 · 파일 올리기부터 결과표까지 ↗</a></p>' : '') +
+      (key === 'meeting' ? '<p><a class="action" href="#resource/clovanote">클로바노트 화면 · 녹음 파일을 글로 바꾸기 →</a></p>' : '') +
       renderExternalGuides(key) + related;
   }
   return true;
@@ -356,15 +357,9 @@ function workspaceRoute() {
   }
   if (view === 'work-tool' && renderWorkTool(key, options.has('make'))) focusWorkspace('#work-tool');
   if (view === 'term' && showTerm(key, options.get('from'), options.get('tool'))) focusWorkspace('#term');
-  const demo = document.querySelector('#task-demo');
-  demo.hidden = view !== 'home' || !options.has('demo');
-  if (!demo.hidden) {
-    const index = workTabs.findIndex((tab) => tab.dataset.workDemo === options.get('demo'));
-    if (index >= 0) {
-      pickWork(index);
-      workTabs[index].focus();
-      demo.scrollIntoView({ block: 'start' });
-    }
+  const previousDemo = options.get('demo');
+  if (view === 'home' && ['notice', 'review', 'meeting'].includes(previousDemo)) {
+    location.replace('#task/' + previousDemo);
   }
   if (view === 'dorms') renderDorms();
 }
@@ -484,45 +479,3 @@ nextIndex.addEventListener('click', () => { indexPage += 1; renderDorms(); });
 window.addEventListener('hashchange', workspaceRoute);
 route();
 workspaceRoute();
-
-let guidePlaybackTimer;
-let activeGuidePlayback;
-
-function selectGuideScene(demo, index) {
-  const scenes = [...demo.querySelectorAll('[data-demo-scenes] > figure')];
-  for (const [i, scene] of scenes.entries()) scene.hidden = i !== index;
-  for (const control of demo.querySelectorAll('[data-guide-scene]')) {
-    control.setAttribute('aria-pressed', String(Number(control.dataset.guideScene) === index));
-  }
-  motion(scenes[index], [{ opacity: .35, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], 180);
-}
-
-function stopGuidePlayback() {
-  if (!activeGuidePlayback) return;
-  clearInterval(guidePlaybackTimer);
-  activeGuidePlayback.textContent = '12초 시연 재생';
-  activeGuidePlayback = null;
-}
-
-document.querySelector('#content').addEventListener('click', (event) => {
-  const control = event.target.closest('[data-guide-scene], [data-guide-play]');
-  if (!control) return;
-  const demo = control.closest('[data-guide-demo]');
-  const wasPlaying = control === activeGuidePlayback;
-  stopGuidePlayback();
-  if (control.hasAttribute('data-guide-scene')) {
-    selectGuideScene(demo, Number(control.dataset.guideScene));
-    return;
-  }
-  if (wasPlaying) return;
-  let index = 0;
-  activeGuidePlayback = control;
-  control.textContent = '시연 멈추기';
-  selectGuideScene(demo, index);
-  guidePlaybackTimer = setInterval(() => {
-    index += 1;
-    if (index === demo.querySelectorAll('[data-guide-scene]').length) stopGuidePlayback();
-    else selectGuideScene(demo, index);
-  }, 4000);
-});
-window.addEventListener('hashchange', stopGuidePlayback);
