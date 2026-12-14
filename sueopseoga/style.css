@@ -615,6 +615,24 @@ html[data-motion=reduce] .record-image img{transform:none;transition:none}
  .notice-shots,.notice-shots:has(.notice-prompt){grid-template-columns:minmax(0,1fr)}
 }
 
+.notice-provenance{margin:0 0 12px;color:var(--muted);font-size:14px}
+.notice-verified{margin:14px 0 0;color:var(--muted);font-size:14px}
+.notice-steps button,.notice-capture figcaption{font-size:14px}
+.notice-entry{margin:0 0 12px}
+.notice-entry .notice-capture{display:flex;align-items:center;gap:12px}
+.notice-entry .notice-capture a{flex:none;width:78px}
+.notice-url,.notice-transcript{margin-top:14px}
+.notice-transcript summary{margin-bottom:8px}
+.notice-step-links a{display:inline-flex;align-items:center;min-height:44px}
+.notice-shots.notice-output{grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr)}
+.notice-proof{align-items:center}
+.notice-proof .notice-capture{max-width:336px}
+.notice-proof ul{padding-left:22px}
+.notice-output .note{margin-top:8px}
+@media(max-width:630px){
+ .notice-shots.notice-output{grid-template-columns:minmax(0,1fr)}
+}
+
 #work-group-filter{flex-wrap:wrap;gap:5px;margin:12px 0 13px;padding-bottom:10px;border-bottom:1px solid var(--rule)}
 #work-group-filter button{font-size:15px;background:var(--surface);border-radius:9px;padding:4px 11px}
 #work-group-filter button[aria-pressed=true],#work-group-filter button:hover{background:var(--wash);color:var(--accent)}

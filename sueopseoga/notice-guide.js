@@ -5,18 +5,17 @@ const noticePrompt = '올린 공문 본문과 붙임만 사용해, 우리 학교
 
 const noticePaths = {
   iamodu: {
-    label: '아이모두 경유', access: '전남 교원 계정', link: 'https://ai.jne.kr/',
-    start: '아이모두 도구모음에서 [Notebook]을 엽니다.',
-    image: 'iamodu-start.webp', alt: '아이모두 도구모음에서 왼쪽 아래에 보이는 Notebook 타일',
-    imageNote: '노안중 기존 촬영 · Notebook 타일',
-    mark: 'left:59%;top:80%'
+    label: '아이모두에서 시작', access: '전남 교원 포털', link: 'https://ai.jne.kr/',
+    start: '아이모두에 로그인한 뒤 도구모음의 [Notebook]을 누르세요. 열린 Google 화면에서 사용할 계정을 확인하고 [새 노트북]을 선택하세요.',
+    entry: ['iamodu-notebook.jpg', '아이모두 도구모음의 Notebook 타일', '아이모두에서 이 타일을 누르면 Google NotebookLM이 열립니다.'],
+    table: ['iamodu-table.jpg', '아이모두에서 연 NotebookLM의 신청서 제출 행에 2월 12일 17시, 서식 1, 인용 번호가 표시된 표', '아이모두에서 시작해 받은 신청서 제출 행입니다.'],
+    proof: ['iamodu-source-proof.jpg', '아이모두에서 연 NotebookLM의 붙임 원문에 2월 12일 17시와 서식 1이 표시된 화면', '신청서 행의 인용을 눌러 붙임에서 기한과 서식을 확인했습니다.']
   },
   direct: {
-    label: 'NotebookLM 바로 접속', access: 'Google 계정', link: 'https://notebooklm.google.com/',
-    start: 'NotebookLM에서 [새 노트북]을 누릅니다.',
-    image: 'notebook-new.jpg', alt: 'Gemini Notebook 홈 오른쪽의 파란 새 노트북 버튼',
-    imageNote: '일반 NotebookLM 실제 홈 · 2026.12.10',
-    mark: ''
+    label: 'NotebookLM', access: 'Google로 바로 접속', link: 'https://notebooklm.google.com/',
+    start: 'NotebookLM에 Google 계정으로 들어가 [새 노트북]을 누르세요. 화면 상단에 Gemini Notebook으로 표시될 수 있습니다.',
+    table: ['direct-table.jpg', 'NotebookLM 결과표에서 참가 여부 회신은 2월 5일 16시, 신청서 제출은 2월 12일 17시로 표시된 화면', '바로 접속해서 받은 표에서 회신과 제출 기한이 나뉘어 있습니다.'],
+    proof: ['direct-source-proof.jpg', 'NotebookLM의 붙임 원문에 참가 신청서 제출 시각과 제출 서식이 표시된 화면', '표의 인용에서 열린 원문에서 신청서 기한과 서식을 확인했습니다.']
   }
 };
 
@@ -33,11 +32,9 @@ const noticeReferences = [
   { type: '교사 공개 가이드', title: '제미나이 노트북으로 줄이는 학교 업무', detail: '초인쌤 · 근거 번호로 원문 문맥 확인', url: 'https://xn--xx4b52fb1f.com/gemini-notebook/' }
 ];
 
-function noticeCapture(file, alt, caption, mark = '') {
+function noticeCapture(file, alt, caption) {
   return '<figure class="notice-capture"><a href="assets/notice/' + file + '" target="_blank" rel="noopener" aria-label="' + alt +
-    ' 크게 보기"><img src="assets/notice/' + file + '" alt="' + alt + '">' +
-    (mark ? '<span class="notice-marker" style="' + mark + '" aria-hidden="true"></span>' : '') +
-    '</a><figcaption>' + caption + '</figcaption></figure>';
+    ' 크게 보기"><img src="assets/notice/' + file + '" alt="' + alt + '"></a><figcaption>' + caption + '</figcaption></figure>';
 }
 
 function noticeSteps(path) {
@@ -45,30 +42,39 @@ function noticeSteps(path) {
     {
       label: '열고 올리기',
       title: '공문과 붙임 올리기',
-      text: path.start + ' [파일 업로드]에서 연습 PDF를 고르세요.',
-      body: '<div class="notice-shots">' + noticeCapture(path.image, path.alt, path.imageNote, path.mark) +
-        noticeCapture('notebook-upload-button.jpg', 'Gemini Notebook 소스 추가 창 왼쪽의 파일 업로드 버튼', '노안중 기존 촬영 · 소스 추가 창', 'left:14%;top:84%;width:22%;height:28%') + '</div>'
+      text: path.start + ' [소스 추가] 또는 [출처 추가]에서 [파일 업로드]를 골라 내려받은 PDF를 올리세요. 이 연습 파일에는 본문과 붙임이 함께 들어 있습니다.',
+      body: (path.entry ? '<div class="notice-entry">' + noticeCapture(...path.entry) + '</div>' : '') +
+        '<div class="notice-shots">' +
+        noticeCapture('notebook-source-picker.jpg', 'NotebookLM 소스 추가 창의 파일 업로드와 웹사이트 버튼', '내려받은 파일은 [파일 업로드], 이 연습 PDF의 주소를 붙이려면 [웹사이트]를 누르세요.') +
+        noticeCapture('notebook-pdf-url.jpg', 'NotebookLM 웹사이트 입력란에 연습 공문 PDF 주소를 붙여넣은 화면', '이번 실습에서는 두 경로 모두 같은 공개 PDF 주소를 붙이고 [삽입]을 눌렀습니다.') + '</div>' +
+        '<div class="notice-prompt notice-url"><button type="button" class="action" data-notice-copy="url">연습 PDF 주소 복사</button><details><summary>PDF 주소 보기</summary><pre id="notice-url" tabindex="0">' +
+        'https://zln02.github.io/noan-ai/sueopseoga/' + noticePracticePdf + '</pre></details><p id="notice-url-status" class="note" role="status"></p></div>'
     },
     {
       label: '표로 받기',
       title: '할 일과 기한을 표로 받기',
-      text: '채팅창에 요청문을 붙여넣어 할 일과 기한을 표로 받으세요.',
-      body: '<div class="notice-shots">' +
-        noticeCapture('notebook-chat.webp', 'Gemini Notebook 채팅 입력창 위치가 표시된 화면', '노안중 기존 촬영 · 다른 문서를 사용한 입력창 위치 예시') +
-        '<div class="notice-prompt"><button type="button" class="action" data-notice-copy>요청문 복사</button><details><summary>요청문 보기</summary><pre id="notice-prompt" tabindex="0">' +
-        noticePrompt + '</pre></details><p id="notice-copy-status" class="note" role="status"></p></div></div>'
+      text: '소스 목록에 PDF가 표시되고 체크됐는지 확인하세요. 채팅창에 아래 요청문을 붙이고 [제출]을 누르면 표가 나옵니다.',
+      body: '<div class="notice-shots notice-output">' +
+        '<div class="notice-prompt"><button type="button" class="action" data-notice-copy="prompt">요청문 복사</button><details><summary>요청문 보기</summary><pre id="notice-prompt" tabindex="0">' +
+        noticePrompt + '</pre></details><p id="notice-copy-status" class="note" role="status"></p>' +
+        '<p class="note">PDF를 넣었는데 다시 선택하라는 답이 나오면, 소스의 체크 표시와 자료 읽기가 끝났는지 확인한 뒤 같은 요청문을 한 번 더 보내세요.</p></div>' +
+        noticeCapture(...path.table) + '</div>'
     },
     {
       label: '원문 대조',
       title: '근거 번호를 눌러 원문 대조하기',
-      text: '답 옆 인용 번호를 눌러 기한과 서식을 원문과 맞춰 보세요.',
-      body: '<p class="notice-example-label">원문으로 대조한 연습 예시</p><div class="tw notice-table" tabindex="0" role="region" aria-label="연습 공문 정리표">' +
+      text: '참가 신청서 제출 행에서 원문 근거 옆 숫자를 누르세요. 첫 인용에 본문이 먼저 열리면 붙임 인용을 누르거나 원문에서 ‘2. 신청서 제출’을 찾으세요.',
+      body: '<div class="notice-shots notice-proof">' +
+        '<div><p class="notice-example-label">이 세 가지가 맞는지 확인하세요</p><ul><li>참가 여부 회신은 <strong>2월 5일 16:00</strong></li>' +
+        '<li>신청서는 <strong>2월 12일 17:00</strong>까지 서식 1 PDF로 제출</li><li>행사는 <strong>2월 19일 14:00~16:00</strong></li></ul>' +
+        '<p class="note">교내 담당 부서와 학교 자체 회신일은 학교에서 정합니다.</p></div>' +
+        noticeCapture(...path.proof) + '</div>' +
+        '<details class="notice-transcript"><summary>대조표와 원문 PDF에서 직접 확인하기</summary><div class="tw notice-table" tabindex="0" role="region" aria-label="연습 공문 정리표">' +
         '<table><thead><tr><th scope="col">할 일</th><th scope="col">기한</th><th scope="col">방법·서식</th><th scope="col">원문 근거</th></tr></thead><tbody>' +
         noticeFacts.map((row, index) => '<tr><th scope="row">' + row.task + '</th><td>' + row.deadline + '</td><td>' + row.method +
           '</td><td><button type="button" class="notice-cite" data-cite="' + index + '" aria-pressed="false" aria-controls="notice-evidence">' +
           row.cite + '</button></td></tr>').join('') + '</tbody></table></div>' +
-        '<div class="notice-evidence" id="notice-evidence" aria-live="polite"><p>근거 버튼을 누르면 여기에 원문이 나옵니다.</p></div>' +
-        '<p class="note">행사일은 2월 19일입니다. 회신과 신청서 제출은 그 전에 끝냅니다.</p>'
+        '<div class="notice-evidence" id="notice-evidence" aria-live="polite"><p>근거 버튼을 누르면 여기에 원문이 나옵니다.</p></div></details>'
     }
   ];
 }
@@ -76,10 +82,11 @@ function noticeSteps(path) {
 function renderNoticeGuide() {
   return '<section class="notice-guide" id="notice-guide" aria-labelledby="notice-guide-title">' +
     '<h2 class="sr-only" id="notice-guide-title">공문 따라 하기</h2>' +
+    '<p class="notice-provenance">아이모두의 [Notebook]도 Google NotebookLM으로 연결됩니다.</p>' +
     '<div class="notice-paths" role="group" aria-label="서비스 선택">' +
     Object.entries(noticePaths).map(([key, path]) => '<button type="button" data-notice-path="' + key +
       '" aria-pressed="false"><strong>' + path.label + '</strong><small>' + path.access + '</small></button>').join('') +
-    '</div><div class="notice-guide-work"></div></section>' +
+    '</div><div class="notice-guide-work"></div><p class="notice-verified">가상 공문으로 실습 · <time datetime="2026-12-14">2026.12.14</time></p></section>' +
     '<details class="notice-refs"><summary>참고 영상과 원본 안내서</summary>' +
     '<div class="notice-ref-grid">' + noticeReferences.map((item) =>
       '<a href="' + item.url + '" target="_blank" rel="noopener"><small>' + item.type + '</small><strong>' + item.title +
@@ -108,7 +115,7 @@ function setupNoticeGuide(pathId = 'iamodu', stepIndex = 0) {
       '</nav><div class="notice-step-panel"><div class="notice-step-copy"><h3>' + step.title + '</h3><p>' + step.text + '</p>' +
       (currentStep === 0 ? '<div class="notice-step-links"><a class="path-text-link" href="' + path.link + '" target="_blank" rel="noopener">' +
         (currentPath === 'iamodu' ? '아이모두 열기' : 'NotebookLM 열기') + ' ↗</a><a class="path-text-link" href="' +
-        noticePracticePdf + '" target="_blank" rel="noopener">연습 공문 PDF ↗</a></div>' : '') +
+        noticePracticePdf + '" download>연습 공문 PDF 받기 ↓</a></div>' : '') +
       '</div><div class="notice-step-actions">' +
       (currentStep > 0 ? '<button type="button" class="action" data-step-change="' + (currentStep - 1) + '">← 이전</button>' : '') +
       (currentStep < steps.length - 1 ? '<button type="button" class="action primary" data-step-change="' + (currentStep + 1) +
@@ -137,8 +144,13 @@ function setupNoticeGuide(pathId = 'iamodu', stepIndex = 0) {
         (row.page === 2 ? noticeCapture('source-pdf.png', '연습 공문 붙임 2쪽에서 신청서 제출 기한과 서식을 확인하는 화면', '연습 공문 PDF · 붙임 2쪽') : '') +
         '<a href="' + noticePracticePdf + '#page=' + row.page +
         '" target="_blank" rel="noopener" class="path-text-link">PDF 해당 쪽 열기 ↗</a>';
-    } else if (event.target.closest('[data-notice-copy]')) {
-      copyPrompt('#notice-prompt', '#notice-copy-status', guide.querySelector('.notice-prompt details'));
+    } else {
+      const copy = event.target.closest('[data-notice-copy]');
+      if (copy?.dataset.noticeCopy === 'url') {
+        copyPrompt('#notice-url', '#notice-url-status', copy.parentElement.querySelector('details'));
+      } else if (copy) {
+        copyPrompt('#notice-prompt', '#notice-copy-status', copy.parentElement.querySelector('details'));
+      }
     }
   });
   draw();
