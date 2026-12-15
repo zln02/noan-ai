@@ -404,6 +404,11 @@ function showSources(query) {
     terms: guide.keywords,
     subtitle: 'AI 배우기 · ' + guide.summary,
     href: '#practice/' + id
+  })), Object.entries(teacherTips).map(([id, tip]) => ({
+    title: tip.title,
+    terms: tip.keywords,
+    subtitle: '실전 팁 · ' + tip.takeaway,
+    href: '#tips/' + id
   })), assistantGuides, Object.entries(workKits).map(([id, kit]) => ({
     title: kit.title,
     terms: kit.keywords,
@@ -457,7 +462,7 @@ function route(event) {
   if (view === 'resource' && !book) view = 'home';
   if (view === 'practice' && !Object.hasOwn(teacherGuides, id)) view = 'learn';
   sections.forEach((section) => { section.hidden = section.id !== view; });
-  const menu = ['resource', 'lab', 'app-demo', 'dorms'].includes(view) ? 'library' : ['terms', 'term', 'practice'].includes(view) ? 'learn' : ['task', 'work-tool'].includes(view) ? 'work' : view === 'training-archive' ? 'training' : view;
+  const menu = ['resource', 'lab', 'app-demo', 'dorms'].includes(view) ? 'library' : ['terms', 'term', 'practice'].includes(view) ? 'learn' : ['task', 'work-tool', 'tips'].includes(view) ? 'work' : view === 'training-archive' ? 'training' : view;
   find('#rail-details').dataset.currentSection = menu;
   for (const link of document.querySelectorAll('.mast [data-nav]')) {
     if (link.dataset.nav === menu) link.setAttribute('aria-current', menu === view && !id ? 'page' : 'location');
@@ -476,6 +481,7 @@ function route(event) {
     renderResource(book);
     motion(find('.detail-preview'), [{ opacity: .72 }, { opacity: 1 }], 170);
   }
+  if (view === 'tips') renderTeacherTips(id);
   if (view === 'practice') renderTeacherGuide(id);
   else find('#practice video')?.pause();
   if (view === 'assistant') {

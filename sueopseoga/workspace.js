@@ -95,7 +95,7 @@ function guideThumbnail(item) {
     '<img src="' + path + '" alt="' + alt + '" loading="lazy">' + (item.shot ? '</a>' : '');
 }
 
-function showTask(key, expand, noticePath) {
+function showTask(key, expand, noticePath, noticeStep) {
   const item = workflows[key] || workKits[key];
   if (!item) return false;
   const page = document.querySelector('#task');
@@ -118,7 +118,8 @@ function showTask(key, expand, noticePath) {
   if (key === 'notice') {
     page.innerHTML = header + renderNoticeGuide() + related;
     page.querySelector('.notice-refs').insertAdjacentHTML('beforeend', links);
-    setupNoticeGuide(noticePath, expand ? 1 : 0);
+    const requestedStep = ['1', '2', '3'].indexOf(noticeStep);
+    setupNoticeGuide(noticePath, requestedStep < 0 ? (expand ? 1 : 0) : requestedStep);
   } else {
     page.innerHTML = header + '<section class="work-routes"><h2>사용할 AI 고르기</h2>' + renderWorkPaths(key, expand) + '</section>' +
       '<details class="work-related"><summary>' + (item.shot ? '아이모두 실제 화면' : '완성 예시와 양식') + '</summary><figure class="work-result-media">' +
@@ -311,6 +312,7 @@ function updateRail(route, view, key) {
   if (view === 'task') current = rail.querySelector('[data-rail="task/' + CSS.escape(key || '') + '"]') ? 'task/' + key : 'work';
   if (view === 'work-tool') current = 'task/' + (teacherWorkTools.find((item) => item.id === key)?.group || '');
   if (view === 'term') current = 'terms';
+  if (view === 'tips') current = 'tips';
   if (view === 'lab' || view === 'app-demo' || (view === 'library' && ['tool', 'activity', 'school'].includes(key))) current = 'library';
   if (view === 'resource') {
     const category = [...workApps, ...directory, ...handouts].find((entry) => entry.id === key)?.kind;
@@ -348,7 +350,11 @@ function workspaceRoute() {
       processHeading.scrollIntoView({ block: 'start' });
     }
   }
-  if (view === 'task' && showTask(key, options.has('make'), options.get('path') || (options.has('make') ? 'direct' : 'iamodu'))) focusWorkspace('#task');
+  if (view === 'task') {
+    const expand = options.has('make');
+    const noticePath = options.get('path') || (expand ? 'direct' : 'iamodu');
+    if (showTask(key, expand, noticePath, options.get('step'))) focusWorkspace('#task');
+  }
   if (view === 'work') renderWorkIndex(key);
   if (view === 'learn' && ['repeat', 'make'].includes(key)) {
     const track = document.querySelector('#learn-tracks [data-track="' + key + '"]');

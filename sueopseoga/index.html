@@ -6,23 +6,24 @@
 <meta name="robots" content="noindex">
 <title>수업서가 · 교사를 위한 AI 업무 도우미</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=original-guides-20261214">
+<link rel="stylesheet" href="style.css?v=teacher-tips-20261214">
 <script defer src="motion.js"></script>
 <script defer src="work-kits.js?v=guides-20261214"></script>
-<script defer src="shelf.js?v=original-guides-20261214"></script>
+<script defer src="teacher-tips.js?v=teacher-tips-20261214"></script>
+<script defer src="shelf.js?v=teacher-tips-20261214"></script>
 <script defer src="../data/kmooc-courses.js"></script>
 <script defer src="../data/teacher-training.js"></script>
 <script defer src="training.js?v=training-20261214"></script>
 <script defer src="dorms-data.js?v=guides-20261214"></script>
 <script defer src="work-tools.js"></script>
 <script defer src="guide-directory.js"></script>
-<script defer src="work-paths.js"></script>
+<script defer src="work-paths.js?v=teacher-tips-20261214"></script>
 <script defer src="glossary-data.js"></script>
 <script defer src="notice-guide.js?v=original-guides-20261214"></script>
 <script defer src="result-showcase.js?v=original-guides-20261214"></script>
 <script defer src="assets/practice/downloads.js"></script>
-<script defer src="teacher-guides.js?v=original-guides-20261214"></script>
-<script defer src="workspace.js?v=original-guides-20261214"></script>
+<script defer src="teacher-guides.js?v=teacher-tips-20261214"></script>
+<script defer src="workspace.js?v=teacher-tips-20261214"></script>
 <script defer src="home-search.js"></script>
 </head>
 <body>
@@ -49,6 +50,7 @@
     <nav aria-labelledby="rail-label">
         <ul class="rail-links" data-section="work" hidden>
           <li><a href="#work" data-rail="work">업무 목록</a></li>
+          <li><a href="#tips" data-rail="tips">실전 팁</a></li>
           <li><a href="#task/notice" data-rail="task/notice">공문 읽기</a></li>
           <li><a href="#task/letter" data-rail="task/letter">가정통신문</a></li>
           <li><a href="#task/meeting" data-rail="task/meeting">회의록 정리</a></li>
@@ -131,6 +133,10 @@
       <a href="#learn"><img src="assets/pen/catalog/linear-worksheet.svg" width="56" height="48" alt=""><span><strong>AI 실습하기</strong><small>문서·코딩·영상</small></span><span aria-hidden="true">›</span></a>
       <a href="#training"><img src="assets/pen/catalog/calendar.svg" width="56" height="48" alt=""><span><strong>연수 신청하기</strong><small>모집 중인 과정</small></span><span aria-hidden="true">›</span></a>
     </nav>
+    <section class="home-tips" aria-labelledby="home-tips-title">
+      <div class="section-head"><h2 id="home-tips-title">막히는 순간의 실전 팁</h2><a class="path-text-link" href="#tips">전체 보기 <span aria-hidden="true">›</span></a></div>
+      <div id="home-tips-list"></div>
+    </section>
       <section class="workflow-feature" aria-labelledby="workflow-feature-title">
         <div class="section-head"><h2 id="workflow-feature-title">자주 하는 학교 업무</h2><a class="path-text-link" href="#work">업무 목록 <span aria-hidden="true">›</span></a></div>
         <div class="workflow-grid" id="workflow-cards"></div>
@@ -291,6 +297,7 @@
     </details>
 
   </section>
+  <section class="view" id="tips" hidden></section>
   <section class="view" id="practice" hidden></section>
   <section class="view" id="task" hidden></section>
   <section class="view" id="work-tool" hidden></section>
