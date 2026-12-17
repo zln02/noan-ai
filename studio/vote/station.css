@@ -425,3 +425,17 @@ body.paper-room:not(.vote-wall):has(#app > .pr:is(.small,.narrow,.console)) {
     & .choices { gap:5px }
   }
 }
+
+/* Keep the public link easy to find and the management link folded. */
+.pr .links [data-act="copy-screen"] { grid-column:1/-1; min-height:44px; margin:0 }
+.pr .supplies button { line-height:1.4; word-break:keep-all }
+.local-elections .hub { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.local-elections a.btn { display:inline-flex; align-items:center; text-decoration:none }
+@media(max-width:560px){
+  .local-elections .hub { grid-template-columns:1fr }
+}
+
+.pr .sheet .supplies summary { display:flex; align-items:center; justify-content:space-between }
+.pr .sheet .supplies summary::after { content:"＋"; font-size:18px }
+.pr .sheet .supplies[open] summary::after { content:"−" }
+.local-elections :is(.lead,.hubb span) { word-break:keep-all }

@@ -1,0 +1,86 @@
+/* Run with Node, Playwright and Chrome. Intercept every request. Never contact a school server. */
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const {chromium} = require("playwright");
+const base = "https://vote.test/studio/vote/index.html";
+const dir = path.resolve(__dirname, "../studio/vote");
+const errors = [];
+
+async function open(browser, width) {
+  const page = await browser.newPage({
+    viewport:{width,height:800}, reducedMotion:"reduce", serviceWorkers:"block"
+  });
+  page.setDefaultTimeout(6500);
+  page.on("pageerror", err => errors.push(err.message));
+  await page.route("**/*", async route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== new URL(base).origin || route.request().method() !== "GET") {
+      errors.push("Unexpected network call: " + url.pathname);
+      return route.abort();
+    }
+    if (!url.pathname.startsWith("/studio/vote/")) return route.fulfill({status:204});
+    return route.fulfill({path:path.join(dir, url.pathname.slice("/studio/vote/".length))});
+  });
+  return page;
+}
+
+async function paper(page) {
+  await page.goto(base);
+  await page.click('a[href="#demo"]');
+  await page.click(".vs-exit");
+  await page.click('[data-act="try"]');
+  assert.equal(await page.locator("#setup input").count(), 1);
+  await page.fill("#setup input", "123456");
+  await page.click("#setup button[type=submit]");
+  await page.waitForSelector("#paper-note:visible");
+  await page.click('[data-act="cancel"]');
+  await page.click('[data-act="new"]');
+  assert.equal(await page.locator('#setup input[type=password]').count(), 1);
+  assert.equal(await page.locator("#setup .team").count(), 2);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.click('[data-act="cancel"]');
+  await page.click('a[href="#legacy"]');
+  await page.click("#h-practice");
+  await page.click("#b-exit");
+  assert.equal(await page.evaluate(() => localStorage.getItem("schoolvote.index.v2")), null);
+}
+
+async function booth(page) {
+  const pin = "728405"; // throwaway, local browser only
+  await page.click("#h-elect");
+  await page.click("#i-skip");
+  await page.fill("#s-title", "기표소 동작 확인");
+  await page.click("#wz-next");
+  await page.locator("[data-f=name]").first().fill("햇살");
+  await page.locator("[data-f=name]").last().fill("달빛");
+  await page.click("#wz-next");
+  await page.click(".wz .more summary");
+  await page.check("#s-staffon");
+  assert.equal(await page.locator("#s-staff,#s-board").count(), 0);
+  await page.fill("#s-pin", pin);
+  await page.fill("#s-pin2", pin);
+  await page.click("#wz-next");
+  for (const box of await page.locator("[data-chk]").all()) await box.check();
+  await page.click("#s-start");
+  await page.click("#ov [data-y]");
+  await page.click("#ov [data-n]");
+  await page.click("#w-go");
+  for (const digit of pin) await page.locator(".keys button").filter({hasText:digit}).click();
+  await page.click("#ov .pad > .btn");
+  await page.waitForSelector(".rowb");
+  assert.equal(await page.locator("#b-board").count(), 0);
+}
+
+(async () => {
+  const browser = await chromium.launch({channel:process.env.PW_CHANNEL || "chrome",args:["--mute-audio"]});
+  try {
+    for (const width of [320,1280]) {
+      const page = await open(browser, width);
+      await paper(page);
+      await booth(page);
+      await page.context().close();
+    }
+    assert.deepEqual(errors, []);
+    console.log("PASS · preview returns to paper channel, single PIN, offline booth, 320/1280px");
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });
