@@ -798,6 +798,50 @@ body:has(.launch) #top{display:none}
     color: #766358;
   }
 }
+/* Phone counter and broadcast connection */
+.live-panel .viewer-qr svg,.handoff-qr svg{display:block;width:100%}
+.handoff-qr{width:min(242px,62vw);margin:10px auto}
+.live-panel details>p,.live-panel .hint{font-size:16px;line-height:1.55}
+.live-panel summary{min-height:46px;padding:10px}
+.live-panel #admin-qr{color:#8d3115;border-color:#b6522e}
+.live-panel #admin-qr[hidden]{display:none}
+.live-bar.idle{color:#354461;background:#f5f7fb;border-color:#cdd6e1}
+.live-bar small{font-size:14px;font-variant-numeric:tabular-nums}
+.live-trial{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;color:var(--navy);font:inherit;background:#fff;border:1px solid #cbd7e8;border-radius:16px;padding:16px 20px;cursor:pointer}
+.live-trial b,.live-trial small{display:block}
+.live-trial b{font-size:19px}
+.live-trial small{font-size:15px;margin-top:5px;color:#405372;line-height:1.45}
+.live-trial span:last-child{font-size:24px}
+.live-trial:hover,.live-trial:focus-visible{border-color:var(--navy)}
+.count-mode .kicker{display:none}
+.count-mode h1{font-size:24px}
+.count-mode .cbtn .cn{overflow-wrap:anywhere}
+.count-mode .cbtn b{font-size:clamp(24px,8vw,40px)}
+.count-mode .cbtn b:after{content:"표";font-size:15px;margin-left:2px}
+.count-mode .cminus{touch-action:manipulation}
+.count-mode .lead b{font-size:1.4em;color:var(--navy)}
+.count-mode .lead .air-count-state{font-size:16px}
+.count-mode .row .btn{min-height:50px;margin-top:0}
+.count-mode .cn small{font-size:clamp(14px,3.95vw,18px)}
+.count-mode .last-touch{text-align:center;line-height:1.4;min-height:24px;margin:10px 0 0;color:#24466d;font-weight:750;font-size:16px}
+.count-mode .last-touch.excess{color:#a72614}
+.count-mode .row{margin-top:8px}
+.count-mode .practice{margin:0 0 4px;padding:4px}
+@media(max-width:430px){
+ #app:has(.count-grid){padding:10px 12px}
+ .count-mode .count-grid{gap:8px}
+ .count-mode .cbtn{min-height:80px}
+ .count-mode .live-bar{margin:8px 0}
+ .count-mode .row .btn{font-size:16px}
+ .count-mode .cn{font-size:18px}
+ .live-panel.pad{padding:16px}
+ .live-bar button{padding:9px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .tv-side.tv-gain:after{content:"";pointer-events:none;position:absolute;inset:-2%;background:radial-gradient(ellipse,var(--team),transparent 69%);z-index:-1;animation:vote-light .66s ease-out both}
+ @keyframes vote-light{from{opacity:.28;transform:scale(.82)}to{opacity:0;transform:scale(1.08)}}
+}
+@media(prefers-reduced-motion:reduce){.count-mode .cbtn.hit,.count-mode .cbtn:active{transform:none}}
 </style>
 </head>
 <body>
@@ -997,6 +1041,7 @@ body:has(.launch) #top{display:none}
       '<p class="note" style="text-align:center">기본은 이 기기에 저장합니다. 전광판을 연결하면 집계와 암호화한 명단·백업을 서버에 보냅니다.<br>다른 휴대폰에서 이어받으려면 선관위 전용 링크와 번호가 필요합니다.</p>' +
       '<input type="file" id="s-file" accept=".json,application/json" style="display:none"><input type="file" id="h-rfile" accept=".json,application/json" style="display:none">');
     on(root,"#h-team",teamSetup);
+    on(root,"#h-trial",()=>confirmBox("가상 후보로 5장을 세어 봅니다. 전광판 연결에는 교사용 번호가 필요합니다. 실제 선거와 별도로 저장됩니다.","연습 시작",()=>startPractice("trial")));
     on(root,"#h-elect",()=>startSetup("e"));
     on(root,"#h-paper",()=>startSetup("paper"));
     on(root,"#h-demo",()=>watchLive());
@@ -1093,7 +1138,7 @@ body:has(.launch) #top{display:none}
   /* Sample ballots for the paper practice: who is stamped on each paper. x2 = two stamps, x0 = none (both 무효표). */
   var PDECK = ["c1", "c2", "c1", "x2", "c1", "c2", "c1", "c2", "x0", "c1", "c2", "c1"];
   function startPractice(mode) {
-    index.slice().forEach(function (e) { var c = load(cfgKey(e.id)); if (c && c.practice && !activeLive(e.id)) removeSlot(e.id); });
+    if(mode!=="trial") index.slice().forEach(function (e) { var c = load(cfgKey(e.id)); if (c && c.practice && !activeLive(e.id)) removeSlot(e.id); });
     var salt = rand();
     cfg = { v: 1, id: rand().slice(0, 12), salt: salt, practice: true, title: "모의 투표", voters: 5, device: "모의 기표소", staffOn: false,
       races: [{ id: "r1", title: "학생회장", type: "pick", allowAbstain: true, candidates: [{ no: 1, name: "한빛 팀", note: "모의 후보자" }, { no: 2, name: "새봄 팀", note: "모의 후보자" }] },
@@ -1102,8 +1147,15 @@ body:has(.launch) #top{display:none}
       cfg.mode = "paper"; cfg.title = "모의 투표 (종이)"; cfg.voters = PDECK.length; cfg.device = "모의 개표소";
       cfg.races = [cfg.races[0]]; cfg.races[0].allowAbstain = false; cfg.races[0].invalid = true;
     }
+    if(mode==="trial"){
+      cfg.mode="paper"; cfg.teams=true; cfg.title="방송 연습 · 5장"; cfg.device="연습 개표소";
+      cfg.races=[{id:"r1",title:"회장·부회장",type:"pick",invalid:true,allowAbstain:false,
+        candidates:["해님 · 별님 · 달님","구름 · 바람 · 하늘"].map((name,i)=>({no:i+1,name,note:""}))}];
+    }
     sessionKey = deriveKey("0000"); cfg.pinCheck = sha256("check|" + sessionKey); cfg.staffCheck = ""; newState();
+    if(mode==="trial") st.expected=5;
     if (!commitNew()) return;
+    if(mode==="trial") return viewPaper();
     if (mode === "paper") alertBox("종이 투표용 모의 투표를 만들었어요. 선관위 번호는 0000입니다. 투표용지 인쇄를 살펴본 뒤, 개표에서 화면에 나오는 모의 투표용지 " + PDECK.length + "장을 읽으며 세어 보세요.", viewPaper);
     else alertBox("모의 투표를 만들었어요. 학생처럼 투표해 보고, ⚙ 버튼을 눌러 선관위 번호 0000으로 마감까지 해 보세요.", viewWaiting);
   }
@@ -1505,7 +1557,13 @@ body:has(.launch) #top{display:none}
       st.tallies[r.id][k] = v;
       if (!commit()) { st.tallies[r.id][k] = v-d; [st.ballots, st.seal] = previous; return false; }
       if (!noUndo) { undo.push([ri,k,d]); if (undo.length > 100) undo.shift(); }
-      beep(d > 0 ? 660 : 220, 70); refresh(k); return true;
+      beep(d > 0 ? 660 : 220, 70); refresh(k);
+      const receipt=rootEl.querySelector(".last-touch");
+      const label=isTeam(cfg) && k!=="invalid" ? "기호 "+k.slice(1)+"번" : optionLabel(r,k);
+      const excess=st.expected && total(r)>st.expected;
+      receipt.classList.toggle("excess",!!excess);
+      receipt.textContent=(noUndo?"되돌림 · ":"")+label+(d>0?" +1표":" −1표")+(excess?" · 서명 수 초과":"");
+      return true;
     }
     function sampleHtml() {
       var r = cfg.races[0], i = total(r), last = st.twice && st.round === 1 ? "1차 집계 끝내기" : "집계 끝내기";
@@ -1535,8 +1593,8 @@ body:has(.launch) #top{display:none}
           '<button type="button" class="cminus" data-m="' + k + '" aria-label="' + esc(optionLabel(r, k)) + ' 한 표 빼기">−1</button></div>';
       }).join("");
       var root = show('<div class="kicker">개표' + (st.twice ? " · " + st.round + "차 집계" : "") + "</div><h1>" + esc(r.title) + ' 개표</h1><p class="lead">지금까지 센 투표용지 <b id="c-total">' + total(r) + "</b>장" + (isTeam(cfg) ? (st.expected?" / 서명 "+Number(st.expected)+"명":"") + '<span class="air-count-state">' + (st.round===2?"검산 중 · 팀별 득표 비공개":st.delayed?"최종 확인 후 공개":"실시간 공개") + '</span>' : "") + "</p>" + tabs +
-        (cfg.practice ? '<div id="c-sample">' + sampleHtml() + "</div>" : "") + '<div class="count-grid">' + rows + "</div>" +
-
+        (cfg.practice && !isTeam(cfg) ? '<div id="c-sample">' + sampleHtml() + "</div>" : "") + '<div class="count-grid">' + rows + "</div>" +
+        '<p class="last-touch" role="status">표 한 장마다 해당 칸을 한 번 누르세요.</p>' +
         '<div class="row"><button type="button" class="btn ghost" id="c-undo"' + (undo.length ? "" : " disabled") + '>방금 것 되돌리기</button><button type="button" class="btn ghost" id="c-hub">잠금 · 나가기</button>' +
         '<button type="button" class="btn ok big" id="c-done">' + (st.twice && st.round === 1 ? "1차 집계 끝내기" : "집계 끝내기") + "</button></div>" +
         '<details class="count-help"><summary>무효표 기준과 키보드 사용법</summary>무효표는 학교 선거 규정에 따라 판단하세요. 숫자 1~9는 위에서부터, 0은 무효표, Backspace는 되돌리기입니다.</details>');
@@ -1549,7 +1607,7 @@ body:has(.launch) #top{display:none}
       on(root, "#c-hub", viewHome);
       on(root, "#c-done", finish);
       keyHandler = function (e) {
-        if (ov.classList.contains("on") || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.repeat || ov.classList.contains("on") || e.ctrlKey || e.metaKey || e.altKey) return;
         if (e.key === "Backspace") { e.preventDefault(); return back(); }
         if (!/^[0-9]$/.test(e.key)) return;
         var ks = optionKeys(cfg.races[ri]), k = e.key === "0" ? "invalid" : ks[+e.key - 1];
@@ -1584,7 +1642,7 @@ body:has(.launch) #top{display:none}
           return;
         }
       }
-      askCode("선거인 명부 서명 수", cfg.practice ? "모의 투표의 명부 서명 수는 " + PDECK.length + "명입니다" : "명부에 서명한 사람이 몇 명인지 눌러 주세요", function (v) {
+      askCode("선거인 명부 서명 수", cfg.practice ? "모의 투표의 명부 서명 수는 " + (isTeam(cfg)?st.expected:PDECK.length) + "명입니다" : "명부에 서명한 사람이 몇 명인지 눌러 주세요", function (v) {
         if (!/^\d+$/.test(v)) return false;
         var m = parseInt(v, 10), same = m === st.ballots;
         function close() { if (blocked()) return; st.roster = m; st.phase = "closed"; logEvent("roster", "투표용지 " + st.ballots + "장 · 서명 " + m + "명 · " + (same ? "같음" : "다름")); logEvent("close"); if (saveState()) viewResults(); }
@@ -1670,7 +1728,7 @@ body:has(.launch) #top{display:none}
     var turnout = cfg.voters ? " / " + cfg.voters + "명 · 투표율 " + Math.round(all.ballots / cfg.voters * 1000) / 10 + "%" : "명";
     var devs = all.devices.map(function (d) { return esc(d.device) + " " + d.ballots + "명" + (d.ok ? "" : " ⚠️"); }).join(" · ");
     var practiceNote = "";
-    if (paper && cfg.practice) {
+    if (paper && cfg.practice && !isTeam(cfg)) {
       var want = { c1: 0, c2: 0, invalid: 0 }, got = st.tallies.r1 || {};
       PDECK.forEach(function (d) { want[d.charAt(0) === "x" ? "invalid" : d] += 1; });
       var right = Object.keys(want).every(function (k) { return (got[k] || 0) === want[k]; });
@@ -1810,7 +1868,7 @@ body:has(.launch) #top{display:none}
       if (!Array.isArray(rows)) { note.textContent = "인터넷에 연결되지 않아 학교 선거 목록을 불러오지 못했어요. 이 기기의 선거는 그대로 쓸 수 있어요."; return; }
       if (!rows.length) { note.textContent = "학교 선거 목록에 올라온 선거가 없어요."; return; }
       var mine = {}; index.forEach(function (e) { var c = load(cfgKey(e.id)); if (c) mine[c.id] = 1; });
-      note.textContent = "사이트에 들어온 누구나 보는 목록이에요. 제목·방식·상태만 있고, 후보자와 투표 기록은 선거를 만든 기기에만 있습니다.";
+      note.textContent = "사이트에 들어온 누구나 보는 목록이에요. 제목·방식·상태만 보입니다. 개표방송은 선관위가 보낸 전광판 링크로 여세요.";
       var list = el('<div class="bd-list"></div>');
       rows.slice(0, 100).forEach(function (r) {
         var d = new Date(r.created_at), when = isNaN(d) ? "" : (d.getMonth() + 1) + "월 " + d.getDate() + "일 올림 · ";
@@ -2228,6 +2286,7 @@ body:has(.launch) #top{display:none}
       <div class="air-nav"><button id="h-team">두 팀으로 선거 만들기 <span>↗</span></button>
       <button id="h-demo"><i aria-hidden="true">▶</i> 전광판 미리보기</button></div>
     </div>` +
+      '<button class="live-trial" id="h-trial"><span><b>휴대폰으로 개표 연습</b><small>가상 후보 · 5장 · 노트북 전광판 연결</small></span><span aria-hidden="true">→</span></button>' +
       '<div class="row more-ways"><button class="mini" id="h-paper">일반 종이 투표</button><button class="mini" id="h-elect">전자 투표</button>' +
       '<button class="mini" id="h-practice">모의 투표 해 보기</button><button class="mini" id="h-new">방식 추천받기</button></div>';
   }
@@ -2412,6 +2471,8 @@ function createVoteScreen(host, onQuit) {
       });
       board.querySelectorAll('.vs-score').forEach((score,i) => {
         const n = i + page * (names?.teams ? 2 : 4);
+        if (next.phase==="counting" && next.races[race].counts[n]>previous[n])
+          score.closest(".tv-side")?.classList.add("tv-gain");
         if (previous[n] !== next.races[race].counts[n])
           score.animate([{transform:'scale(.95)'},{transform:'scale(1.07)'},{transform:'scale(1)'}],{duration:280});
       });
@@ -2532,10 +2593,11 @@ function createVoteScreen(host, onQuit) {
     const job = jobs.get(id), stored = activeLive(id);
     const bad = stored && (!job || job.block || job.offline);
     bar.classList.toggle("warn-live",!!bad);
-    bar.querySelector("strong").textContent = !stored ? "기기 저장 중" : !job ? "연결 확인 중" :
-      job.block || (job.offline ? "연결 끊김 · 기기에 저장" : job.busy || job.next ? "전광판 전송 중…" : "전광판 연결됨");
+    bar.classList.toggle("idle",!stored);
+    bar.querySelector("strong").textContent = !stored ? "이 기기에만 저장" : !job ? "연결 확인 중" :
+      job.block || (job.offline ? "연결 끊김 · 기기에 저장" : job.busy || job.next ? "전광판 전송 중…" : "서버 저장 완료");
     bar.querySelector("small").textContent = stored ? (job && job.block ? "마지막 집계를 대조한 뒤 인계해 주세요." :
-      "마지막 반영 " + nowTime(stored.at) + (job && job.offline ? " · 자동 재시도 중" : "")) : "휴대폰에서 입력하고 큰 화면으로 보기";
+      "채널 " + stored.id.slice(-4).toUpperCase()+" · "+nowTime(stored.at) + (job && job.offline ? " · 자동 재시도 중" : "")) : "연결하면 노트북에 표시됩니다";
     bar.querySelector("button").textContent = !stored ? "전광판 연결" : job && job.block ? "연결 확인" : "링크 · 관리";
     bar.querySelector("button").disabled = !!stored && !job;
     app.querySelectorAll("#final-approve,#x-cert").forEach(b=>b.disabled=pendingBoard());
@@ -2664,7 +2726,7 @@ function createVoteScreen(host, onQuit) {
     if (!cfg.practice && cfg.pinCheck === sha256("check|"+deriveKey("0000"))) return alertBox("0000은 모의 투표용 번호입니다. 다른 번호로 선거를 만들어 주세요.");
     if (!sealOk()) return alertBox("봉인이 맞지 않습니다. 개표 기록부터 확인해 주세요.");
     confirmBox("전광판 링크를 받은 사람은 후보 이름과 공개한 집계를 봅니다. 집계와 암호화한 명단·백업을 서버에 보내며 24시간 후 링크가 만료됩니다. 연결할까요?", "연결하기", () => {
-      askCode("교사용 번호","채널을 처음 열 때만 필요합니다. 선관위 번호와 달라요.",code => {
+      askCode("교사용 번호","채널을 열 때 쓰는 8~16자리입니다. 선관위 번호와 달라요.",code => {
         if (code.length < 8) return false;
         busyBox("전광판 연결 중…");
         launchLive(code).catch(()=>alertBox("연결을 준비할 수 없습니다. 이 기기의 집계는 유지됩니다."));
@@ -2690,14 +2752,14 @@ function createVoteScreen(host, onQuit) {
     const links = liveLinks(job);
     const box = el('<div class="pad live-panel"><h3>전광판 연결</h3><p class="hint" id="live-info"></p>' +
       '<div class="viewer-qr">' + qrSvg(links[0]) + '</div>' +
-      '<a class="btn" id="live-open" target="_blank" rel="noopener noreferrer">전광판 열기 ↗</a>' +
+      '<a class="btn" id="live-open" target="_blank" rel="noopener noreferrer">노트북 전광판 열기 ↗</a>' +
       '<button class="btn ghost" id="live-copy">전광판 링크 복사</button>' +
       '<details><summary>선관위 기기 바꾸기</summary><p>기존 기기에서 전송 완료를 확인하세요. 새 기기에서 선관위 링크와 번호로 인계하면 이 기기는 집계를 멈춥니다.</p>' +
-      '<button class="btn ghost" id="admin-copy">선관위 전용 링크 복사</button><p>학생과 공유하지 마세요. 번호는 따로 전달하세요.</p></details>' +
+      '<button class="btn ghost" id="admin-copy">선관위 전용 링크 복사</button><button class="btn ghost" id="admin-qr">휴대폰으로 인계할 QR 보기</button><div class="handoff-qr" hidden></div><p>화면을 학생에게 보여주지 마세요. 번호는 따로 전달하세요.</p></details>' +
       '<input readonly type="text" hidden id="copy-fallback" aria-label="복사할 링크">' +
       '<button class="mini" id="live-stop">전광판 종료</button><button class="mini" id="live-close">닫기</button></div>');
     ov.replaceChildren(box); ov.classList.add("on");
-    box.querySelector("#live-info").textContent = job.block || "QR을 찍거나 노트북에 전광판 링크를 보내세요. 시청 링크에는 후보 이름과 공개한 집계가 보입니다.";
+    box.querySelector("#live-info").textContent = job.block || "채널 "+job.info.id.slice(-4).toUpperCase()+" · 노트북에서 전광판 링크를 여세요. 링크를 받은 사람은 이름과 공개 집계를 봅니다.";
     box.querySelector("#live-open").href = links[0];
     async function copy(button,text) {
       const input = box.querySelector("#copy-fallback"); input.hidden = true;
@@ -2708,6 +2770,19 @@ function createVoteScreen(host, onQuit) {
     on(box,"#admin-copy",e=> {
       if (job.busy || job.next || job.offline || job.info.pending) return alertBox("마지막 표가 전광판에 반영되면 링크를 복사해 주세요.");
       copy(e.currentTarget,links[1]);
+    });
+    const transfer=box.querySelector(".handoff-qr");
+    const reveal=box.querySelector("#admin-qr");
+    function hideTransfer(){
+      transfer.hidden=true; transfer.replaceChildren(); reveal.textContent="휴대폰으로 인계할 QR 보기";
+    }
+    box.querySelector("details").addEventListener("toggle",e=>{if(!e.target.open) hideTransfer();});
+    on(box,"#admin-qr",()=>{
+      if (!transfer.hidden) return hideTransfer();
+      if (pendingBoard()) return alertBox("서버에 저장을 마친 뒤 다시 시도하세요.");
+      transfer.innerHTML=qrSvg(links[1]); transfer.hidden=false;
+      reveal.textContent="선관위 QR 숨기기";
+      transfer.scrollIntoView({block:"nearest"});
     });
     on(box,"#live-close",hideOverlay);
     if (job.block) {
@@ -2784,9 +2859,15 @@ function createVoteScreen(host, onQuit) {
     const host = document.createElement("main");
     document.body.classList.add("vote-wall");
     document.body.append(host);
-    let done = false, timer, seq = -1, names;
+    let done = false, timer, seq = -1, names, reading=false;
+    function wake(){
+      if (document.hidden || done || reading) return;
+      clearTimeout(timer); poll();
+    }
     function quit(msg) {
       done = true; clearTimeout(timer);
+      window.removeEventListener("online",wake);
+      document.removeEventListener("visibilitychange",wake);
       screen.destroy(); host.remove(); document.body.classList.remove("vote-wall");
       clearLink(); if (load(ACTIVE_KEY)) return location.reload();
       viewHome();
@@ -2794,7 +2875,9 @@ function createVoteScreen(host, onQuit) {
     }
     const screen = createVoteScreen(host,()=>quit());
     async function poll() {
+      reading=true;
       const r = await boardCall("vote_live_read",{p_id:id});
+      reading=false;
       if (done) return;
       if (!r) screen.status("연결 끊김 · 재시도 중",true);
       else if (!r.ok) return quit(channelText(r));
@@ -2805,12 +2888,16 @@ function createVoteScreen(host, onQuit) {
             if (done) return;
             screen.render(r.state,names,r.updated_at); seq = r.seq;
           }
-          screen.status("연결됨",false);
+          screen.status("채널 "+id.slice(-4).toUpperCase()+" · 연결됨",false);
         } catch (_) { return quit("전광판 링크를 끝까지 복사했는지 확인해 주세요."); }
       }
-      if (!done) timer = setTimeout(poll,document.hidden ? 6000 : 1500);
+      if (!done) timer = setTimeout(poll,document.hidden ? 6000 : 1000);
     }
-    if (id) return poll();
+    if (id) {
+      window.addEventListener("online",wake);
+      document.addEventListener("visibilitychange",wake);
+      return poll();
+    }
     const labels = {title:"학생회 임원 선거",teams:true,races:[{title:"회장·부회장",names:["해님 · 별님 · 달님","구름 · 바람 · 하늘"]}]};
     let i=0, step=0;
     const trigger=el('<button class="tv-trigger" type="button"></button>');
