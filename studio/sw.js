@@ -1,6 +1,6 @@
 /* Offline bundle for the five tools that can run without a server.
    Bump CACHE_VERSION whenever the bundled pages or assets change. */
-var CACHE_VERSION = 'noan-studio-v45';
+var CACHE_VERSION = 'noan-studio-v46';
 var CACHE_PREFIX = 'noan-studio-';
 var FILES = [
   'index.html',
@@ -27,6 +27,16 @@ var FILES = [
   'math/index.html',
   'vote/index.html',
   'vote/room.css',
+  'vote/station.css',
+  'vote/winter.svg',
+  'vote/audio/tie.mp3',
+  'vote/audio/turn.mp3',
+  'vote/audio/ten.mp3',
+  'vote/audio/five.mp3',
+  'vote/audio/close.mp3',
+  'vote/audio/quarter.mp3',
+  'vote/audio/winter-count.mp3',
+  'vote/audio/winter-finale.mp3',
   'vote/room.js',
   'vote/broadcast-audio.js',
   'vote/audio/count.mp3',

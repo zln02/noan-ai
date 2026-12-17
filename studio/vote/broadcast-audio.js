@@ -1,5 +1,56 @@
 /* Playback is local to this display. Only fixed cues and music are loaded.
    No microphone, speech service, candidate names or storage. */
+/* Announce a new event only on a forward, visible, confirmed count.
+   A correction may change the leader, but it isn't a new ballot. */
+function createElectionCues() {
+  let previous, lead, high, used, lastTurn;
+  function reset() {
+    previous = null;
+    lead = high = 0;
+    used = new Set();
+    lastTurn = -Infinity;
+  }
+  reset();
+  return function read(snapshot, now) {
+    if (!snapshot) { reset(); return ""; }
+    const {a,b,total,expected,hold} = snapshot;
+    const before = previous;
+    const remaining = expected - total;
+    const sign = Math.sign(a - b);
+    const oldLead = lead;
+    const forward = before && expected === before.expected && total > before.total &&
+      total > high && a >= before.a && b >= before.b && hold === 0;
+    previous = snapshot;
+    high = Math.max(high,total);
+    if (sign || !forward) lead = sign;
+    if (!forward || !expected || remaining < 0) return "";
+    if (remaining === 0) return "close";
+    const marks = [
+      ["five",expected >= 15 && remaining === 5],
+      ["ten",expected >= 30 && remaining === 10],
+      ["late",total / expected >= .9 && before.total / expected < .9],
+      ["half",total / expected > .5 && before.total / expected <= .5],
+      ["quarter",total / expected > .25 && before.total / expected <= .25]
+    ];
+    for (const [key, reached] of marks) {
+      if (reached && !used.has(key)) {
+        used.add(key);
+        return key;
+      }
+    }
+    if (a+b < 6 || a+b === before.a+before.b) return "";
+    if (sign && oldLead && sign !== oldLead && now-lastTurn >= 7500) {
+      lastTurn = now;
+      return "turn";
+    }
+    if (!sign && before.a!==before.b && !used.has("tie")) {
+      used.add("tie");
+      return "tie";
+    }
+    return "";
+  };
+}
+
 window.createBroadcastAudio = function (host) {
   const $ = selector => host.querySelector(selector);
   const dock = document.createElement('div');
@@ -37,6 +88,9 @@ window.createBroadcastAudio = function (host) {
   const toggle = $('.air-toggle'), mix = $('.air-mix'), panel = $('#air-panel');
   const [voice, music] = dock.querySelectorAll('input');
   const text = {
+    tie:'두 팀의 득표수가 같습니다', turn:'선두가 바뀌었습니다',
+    ten:'10장 남았습니다', five:'5장 남았습니다', close:'모든 표를 셌습니다. 선관위 확인을 기다려 주세요',
+    quarter:'개표율이 25%를 넘었습니다',
     ready:'잠시 후 개표 방송을 시작합니다', start:'지금부터 개표를 시작합니다',
     live:'실시간 개표 현장입니다', half:'개표가 절반을 넘어섰습니다',
     late:'개표가 막바지에 접어들었습니다', review:'개표 결과를 최종 확인하고 있습니다',
@@ -44,8 +98,9 @@ window.createBroadcastAudio = function (host) {
   };
   const files = new Map();
   let ctx, bed, mic, track, speech, musicId = 0, cueId = 0, enabled = false, offline = false, closed = false;
+  let lastSide = 0;
   let finalPlayed = false, queued = '';
-  let stage = '', progress = 0, high = 0, current = '', lastTalk = -Infinity;
+  let stage = '', progress = 0, current = '', lastTalk = -Infinity;
   const isFinal = () => stage.startsWith('win');
   const audible = () => enabled && !closed && !offline && !document.hidden && stage !== 'quiet';
 
@@ -82,7 +137,7 @@ window.createBroadcastAudio = function (host) {
     if (!+voice.value || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     intro.hidden = false;
     host.classList.add('air-opening');
-    revealTimer = setTimeout(() => { endIntro(); display(); }, +music.value ? 2760 : 2230);
+    revealTimer = setTimeout(() => { endIntro(); display(); }, +music.value ? 2580 : 2050);
   }
 
   function display() {
@@ -135,7 +190,8 @@ window.createBroadcastAudio = function (host) {
     if (!files.has(key)) {
       const opts = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ?
         {signal: AbortSignal.timeout(12000)} : {};
-      const file = fetch('audio/' + key + '.mp3', opts)
+      const winter = host.classList.contains('december') && (key==='count' || key==='finale');
+      const file = fetch('audio/' + (winter ? 'winter-' : '') + key + '.mp3', opts)
         .then(r => { if (!r.ok) throw Error(); return r.arrayBuffer(); })
         .then(bytes => ctx.decodeAudioData(bytes))
         .catch(() => { files.delete(key); return null; });
@@ -187,15 +243,11 @@ window.createBroadcastAudio = function (host) {
     display();
   }
 
-  function update(next, ratio) {
+  function update(next, ratio, beat, count) {
     const prev = stage;
     stage = next;
     progress = ratio;
-    if (stage === 'ready' || (prev.startsWith('win') && stage === 'counting')) high = 0;
     if (stage === 'quiet') { silence(); return; }
-    const milestone = ratio >= .9 ? 2 : ratio > .5 ? 1 : 0;
-    const crossed = milestone > high;
-    if (stage === 'counting') high = Math.max(high, milestone);
     if (!isFinal()) finalPlayed = false;
     if (!audible()) return;
     if (stage !== prev) {
@@ -205,13 +257,20 @@ window.createBroadcastAudio = function (host) {
       else if (stage !== 'counting') speak(stage);
       else if (prev === 'ready') speak('start');
       else stopVoice();
-    } else if (stage === 'counting' && crossed && ratio < 1 &&
-               performance.now() - lastTalk > 9000) {
-      speak(milestone === 2 ? 'late' : 'half');
-    } else if (((queued || current) === 'half' && ratio <= .5) ||
-               ((queued || current) === 'late' && ratio < .9)) {
-      stopVoice();
+      return;
     }
+    if(stage !== 'counting') return;
+    const cue = queued || current;
+    const sign = count ? Math.sign(count.a-count.b) : 0;
+    const left = count ? count.expected-count.total : null;
+    if ((cue==='half' && ratio<=.5) || (cue==='late' && ratio<.9) ||
+        (cue==='quarter' && ratio<=.25) || (cue==='tie' && count?.a!==count?.b) ||
+        (cue==='turn' && sign!==lastSide) || (cue==='close' && left!==0) ||
+        (queued==='five' && left!==5) || (queued==='ten' && left!==10)) stopVoice();
+    // No narration backlog. A newer tally must never trigger a stale call.
+    if (!beat || (beat!=='close' && (speech || queued))) return;
+    const interval = beat==='close' ? 0 : ['ten','five','turn'].includes(beat) ? 4800 : 7200;
+    if (performance.now()-lastTalk>=interval) { lastSide=sign; speak(beat); }
   }
   // Do not restart the victory sequence on each network poll or tab switch.
   function sync() {

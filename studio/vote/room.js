@@ -1,6 +1,6 @@
 /* One paper = one team. No voter identities. Separate viewing, counting and chair links. */
 window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qrSvg,boardCall,
-    createVoteScreen,printElectionDocument,paperMark,roles,canShare}) {
+    createVoteScreen,printElectionDocument,paperMark,roles,canShare,scenery}) {
   const base = location.origin + location.pathname;
   const $ = q => app.querySelector(q);
   const recentKey = "paper.room.recent.v1";
@@ -69,13 +69,14 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
   }
   function home() {
     const list=recent().filter(x=>/^#(chair|scan)=[a-f0-9]{32}\.[a-f0-9]{64}$/.test(x.hash));
-    frame(`<section class="cover">
-      <div class="pitch"><strong>학생회 임원 선거</strong>
-        <h1>우리 손으로 세는<br><em>한 표, 한 표</em></h1>
-        <p>휴대폰으로 종이표를 세면<br>체육관 전광판에 함께 올라가요.</p>
+    frame(`<section class="opening">
+      ${scenery()}
+      <div class="lead">
+        <h1>우리 학교<br><em>개표방송</em></h1>
+        <p>휴대폰으로 한 표씩 세면<br>전광판에 실시간으로 모여요.</p>
       </div>
-      <img class="ballot-art" src="ballot.svg" alt="" width="600" height="502">
-      <div class="actions">${button("new",'종이 개표 채널 만들기 <span aria-hidden="true">→</span>',"primary")}${button("try","5장으로 연습하기","light")}</div></section>
+      <div class="actions">${button("new",'종이 개표 채널 만들기 <span aria-hidden="true">→</span>',"primary")}${button("try","5장으로 연습하기","light")}</div>
+    </section>
       ${list.length?'<section class="history"><h2>이 기기에서 이어하기</h2>'+list.map(x=>'<a href="'+esc(x.hash)+'"><b>'+(x.practice?"연습":"실전")+' · '+esc(x.code)+'</b><span>'+(x.mode==="chair"?"선관위 관리":"표 세기")+'　→</span></a>').join("")+'</section>':""}
       <div class="how"><div><b><i>01</i>채널 만들기</b><p>두 팀과 학생 수를 입력하고 번호 하나만 정해요.</p></div>
       <div><b><i>02</i>휴대폰 연결</b><p>선관위가 보여 주는 QR을 찍고 번호를 입력해요.</p></div>
@@ -200,7 +201,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
         ${info.teams.map((t,i)=>'<div class="names t'+i+'"><span>기호 '+t.no+'번 · '+esc(t.names.join(" · "))+'</span><b>'+data.counts[i]+'표</b></div>').join("")}
         <p>무효 ${data.counts[2]}표 · 따로 확인 ${data.counts[3]}장</p><p>서명 ${data.signed}명　=　종이 ${data.papers}장　=　센 표 ${sum(data)}장</p>
         ${tie?"<p>당선 발표를 잠갔어요. 표를 다시 확인하고 학교 선거 규정을 따르세요.</p>":""}
-        ${admin&&p==="review"?(tie?"":'<form id="decision"><label class="check"><input type="checkbox" required>각 팀의 실제 표와 무효표를 다시 세어 화면과 맞췄어요.</label>'+pinField()+'<p>발표하면 더 이상 고칠 수 없어요.</p>'+submit("최종 확인 · 당선 발표")+'</form>')+button("reopen","다시 확인하고 고치기","wide"):""}
+        ${admin&&p==="review"?(tie?"":'<form id="decision"><label class="check"><input type="checkbox" required>각 팀의 실제 표와 무효표를 다시 세어 화면과 맞췄어요.</label>'+pinField()+'<p>전광판에 당선 팀이 발표돼요. 발표한 뒤에는 고칠 수 없어요.</p>'+submit("개표 종료 · 당선 발표")+'</form>')+button("reopen","다시 확인하고 고치기","wide"):""}
         ${admin&&p==="announced"?'<div class="pair">'+button("report","개표보고서 인쇄")+button("certificates","당선증 인쇄")+'</div>':""}
         ${admin?connections():""}</section>`;
     }

@@ -844,6 +844,7 @@ body:has(.launch) #top{display:none}
 @media(prefers-reduced-motion:reduce){.count-mode .cbtn.hit,.count-mode .cbtn:active{transform:none}}
 </style>
 <link rel="stylesheet" href="room.css">
+<link rel="stylesheet" href="station.css">
 </head>
 <body>
 <div id="top"></div>
@@ -2063,13 +2064,132 @@ body:has(.launch) #top{display:none}
   }
   // Broadcast graphics are entirely local. Both sides get equal space and motion.
   const paperMark = '<svg viewBox="0 0 62 48" fill="currentColor" aria-hidden="true"><path d="M0 18 61 1 23 25Z M28 29 61 1 40 46Z M22 29 25 38 29 34Z"/></svg>';
-  function drawBroadcast(host,board,state,labels) {
+  // One stationary set per display. Updating the totals must not restart the flight.
+  function scenery() {
+    const craft = side=>`<div class="flight ${side}">
+      <svg viewBox="0 0 490 184" fill="none">
+        <path d="M-50 121Q79 102 139 135C212 171 225 104 192 98C147 89 146 180 295 118" stroke="#fff9ce" stroke-width="2.7" stroke-dasharray="8 8" stroke-linecap="round"/>
+        <g class="wings">
+          <path d="M237 54 477 16 312 96Z" fill="var(--wing)" stroke="#fff" stroke-width="2"/>
+          <path d="M312 95 476 16 336 147Z" fill="var(--crease)"/>
+          <path d="M336 147 365 103 476 16Z" fill="var(--shade)"/>
+          <path d="M339 104 477 16 404 171Z" fill="var(--tip)" stroke="#fff" stroke-linejoin="round" stroke-width="2"/>
+          <path d="M339 104 477 16 312 96 336 147Z" fill="#fff" opacity=".5"/>
+          <path d="M265 60 400 34 292 67Z" fill="#fff" opacity=".45"/>
+          <path d="M370 108 445 54 407 141 402 128 422 80 383 116Z" fill="#fff" opacity=".32"/>
+        </g>
+      </svg></div>`;
+    const winter=new Date().getMonth()===11;
+    return `<div class="station-art${winter?" winter":""}" aria-hidden="true">
+      <div class="flurries"></div>${craft("port")}${craft("starboard")}</div>`;
+  }
+  // Keep the centre clear. Bursts launch from the wings, under the final title.
+  function salute(host,board) {
+    const canvas=document.createElement("canvas");
+    canvas.className="salute";
+    canvas.setAttribute("aria-hidden","true");
+    board.prepend(canvas);
+    const ctx=canvas.getContext("2d");
+    if (!ctx) return canvas.remove();
+    const bursts=Array.from({length:10},(_,i)=>({
+      launch:i*.57+.1, x:i%2?.895:.105, y:.15+Math.random()*.49,
+      color:["#ffdb85","#8edbff","#fff8bf","#ffb69b","#fff7e2"][i%5],
+      sparks:Array.from({length:82},(_,n)=>{
+        const angle=2*Math.PI*n/82,r=(.5+Math.random()*.63)*.18;
+        return {dx:Math.cos(angle)*r,dy:Math.sin(angle)*r,life:.86+Math.random()*.98};
+      })
+    }));
+    let start=0;
+    function frame(time){
+      if(!canvas.isConnected||motionOff()||host.classList.contains("vs-offline"))return canvas.remove();
+      if(host.classList.contains("air-opening"))return requestAnimationFrame(frame);
+      start ||= time;
+      const age=(time-start)/1000;
+      if(age>8)return canvas.remove();
+      const width=canvas.clientWidth, height=canvas.clientHeight;
+      if(width!==canvas.width||height!==canvas.height){canvas.width=width;canvas.height=height}
+      const span=Math.min(width,height);
+      ctx.clearRect(0,0,width,height);
+      ctx.globalCompositeOperation="lighter";
+      for(const b of bursts){
+        const t=age-b.launch;
+        if(t<0||t>2.26) continue;
+        const x=width*b.x,y=height*b.y;
+        ctx.strokeStyle=b.color;
+        if(t<.4){
+          ctx.lineWidth=2;ctx.globalAlpha=.9;
+          const rise=y+(height-y)*(1-t/.4)**2;
+          ctx.beginPath();ctx.moveTo(x,rise);ctx.lineTo(x,rise+span*.06);ctx.stroke();
+          continue;
+        }
+        const sec=t-.4;
+        for(const spark of b.sparks){
+          if(sec>=spark.life)continue;
+          ctx.globalAlpha=(1-sec/spark.life)**1.45;
+          ctx.lineWidth=Math.max(1.4,span*.003);
+          const point=(u)=>[x+spark.dx*span*(1-Math.exp(-3*u)),y+span*(spark.dy*(1-Math.exp(-3*u))+.067*u*u)];
+          ctx.beginPath();ctx.moveTo(...point(sec));ctx.lineTo(...point(Math.max(0,sec-.068)));ctx.stroke();
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function sendBallot(board,index,less) {
+    const dial=board.querySelector(".orbit");
+    if(!dial || !board.animate || motionOff())return;
+    const num=board.querySelectorAll(".lane-num")[index];
+    const d=dial.getBoundingClientRect(), s=num.getBoundingClientRect(), b=board.getBoundingClientRect();
+    const x=s.left+s.width/2-b.left, y=s.top+s.height/2-b.top;
+    const end=d.left+d.width/2-b.left, h=d.top+d.height/2-b.top;
+    const trail=document.createElement("span");
+    trail.className="fly team-"+index;
+    trail.setAttribute("aria-hidden","true");
+    trail.innerHTML=paperMark;
+    board.append(trail);
+    const direction=index?-1:1;
+    const keyframes=Array.from({length:17},(_,i)=>{
+      const k=less?1-i/16:i/16;
+      const u=x+(end-x)*k,v=y+(h-y)*k-Math.sin(k*Math.PI)*b.height*.24;
+      return {transform:"translate("+u+"px,"+v+"px) translate(-50%,-50%) scaleX("+direction+") rotate("+(-25+82*k)+"deg) scale("+(1-.7*k)+")",opacity:Math.min(1,i/3,(16-i)/4)};
+    });
+    const flight=trail.animate(keyframes,{duration:720,easing:"cubic-bezier(.14,.67,.32,1)",fill:"both"});
+    flight.onfinish=()=>trail.remove();
+    dial.animate([{boxShadow:"0 0 0 #ffde8a00"},{boxShadow:"0 0 1.5em #ffde8a73"},{boxShadow:"0 0 0 #ffde8a00"}],{duration:550,delay:210});
+  }
+  const motionOff=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function circleSlice(ratio) {
+    const points=["50% 50%"];
+    for(let i=0;i<=48;i++) {
+      const theta=Math.min(ratio,i/48)*Math.PI*2;
+      points.push((50+52*Math.cos(theta))+"% "+(50+52*Math.sin(theta))+"%");
+    }
+    return "polygon("+points.join(",")+")";
+  }
+  // Brief editorial callouts expire even if a counter takes a break between votes.
+  function changeSignal(host,beat,count,now) {
+    if(!count || beat || now>=+host.dataset.until ||
+       (host.dataset.signal==="tie" && count.a!==count.b) ||
+       (host.dataset.signal==="turn" && Math.sign(count.a-count.b)!==+host.dataset.leader) ||
+       (host.dataset.signal==="ten" && count.expected-count.total!==10) ||
+       (host.dataset.signal==="five" && count.expected-count.total!==5) ||
+       (host.dataset.signal==="close" && count.expected!==count.total) ||
+       (count && count.total<+host.dataset.lastTotal)) {
+      host.dataset.signal=beat||"";
+      host.dataset.until=now+2250;
+      host.dataset.leader=count?Math.sign(count.a-count.b):0;
+    }
+    host.dataset.lastTotal=count?.total||0;
+    return host.dataset.signal||"";
+  }
+  function drawBroadcast(host,board,state,labels,readCue) {
     const race=state.races[0], [a,b,invalid]=race.counts||[0,0,0], valid=a+b;
     const pct=valid?Math.round(1000*a/valid):0;
     const fmt=n=>n.toLocaleString("ko-KR");
     const shares=[pct,valid?1000-pct:0].map(n=>(n/10).toFixed(1));
-    const final=state.phase==="announced" && a!==b && race.total===state.expected && valid+invalid===race.total;
-    const show=!!race.counts && (final || (state.phase==="counting" && !state.delayed));
+    const final=state.phase==="announced" && !state.hold && a!==b && race.total===state.expected && valid+invalid===race.total;
+    const show=!!race.counts && (final || (state.phase==="counting" && !state.delayed && !state.paused));
     const win=a>b?0:1, gap=Math.abs(a-b), total=race.total;
     const progress=state.expected ? Math.min(total<state.expected?99.9:100,Math.round(1000*total/state.expected)/10) : null;
     const phase=state.paused&&state.phase==="checking"?"잠시 멈춤":final?"당선 확정":({ready:"개표 준비",checking:"검산 중",review:"최종 확인 중",counting:"개표 중"})[state.phase]||"집계 확인 중";
@@ -2081,23 +2201,112 @@ body:has(.launch) #top{display:none}
     host.classList.toggle("tv-hold",!show);
     host.querySelector(".vs-index").textContent=final?"선관위 최종 확인":"득표율은 유효표 기준";
     const members=i=>`<div class="tv-members">${roles.map((role,j)=>`<div><div class="vs-role">${role}</div><div class="vs-person">${esc(labels.races[0].names[i].split(' · ')[j])}</div></div>`).join("")}</div>`;
-    const face=i=>`<section class="tv-side team-${i}">
-      <div class="tv-heading"><b>기호 ${esc(race.numbers[i])}번</b>${show?`<div class="vs-score">${fmt(race.counts[i])}<small>표</small></div>`:""}</div>
-      ${show?`<div class="tv-figure"><strong>${valid?shares[i]:"—"}<small>%</small></strong></div>`:""}${members(i)}</section>`;
-    const strip=`<div class="tv-strip"><div class="tv-split">${[0,1].map(i=>`<i class="vs-fill team-${i}" style="width:${shares[i]}%"></i>`).join("")}</div>
-      <div class="tv-legend"><span>유효표 <b>${fmt(valid)}표</b></span><strong>${!valid?"유효표 대기":gap?fmt(gap)+"표 차":"동점"}</strong><span>${state.hold ? `<span class="held">확인 중 ${fmt(state.hold)}장</span>` : ""}무효표 <b>${fmt(invalid)}표</b></span></div></div>`;
+    const count = show && !final && state.phase==="counting" && !state.paused ?
+      {a,b,total,expected:state.expected,hold:state.hold||0} : null;
+    const beat=readCue(count, performance.now());
+    const left=state.expected-total;
+    const signals={turn:"선두 교체",tie:"동점",quarter:"25% 돌파",half:"절반 돌파",
+      late:"막바지",ten:"10장 남음",five:"5장 남음",close:"집계 완료"};
+    const key=changeSignal(host,beat,count,performance.now());
+    const hold=state.hold||0;
+    const gapText=!valid?"첫 표 대기":!gap?"동점":fmt(gap)+"표 차";
+    const headline=!show?phase:key?signals[key]:gapText;
+    const caption=!show?"선거관리위원회":key==="tie"?"같은 득표수":key?gapText:
+      state.expected?(left>0?"남은 표 "+fmt(left)+"장":hold?"판정 대기":"최종 확인 대기"):"현재 득표";
+    const ticks=state.expected && state.expected<=100 ? state.expected : 100;
+    const sweep=state.expected?Math.min(1,total/state.expected):0;
+    const dial=`<div class="orbit">
+      <svg class="instrument" viewBox="0 0 300 300" fill="none" aria-hidden="true">
+        <circle cx="150" cy="150" r="146" stroke="#ddeaff" stroke-opacity=".35"/>
+        <circle cx="150" cy="150" r="134" stroke="#8995ae" stroke-width="12" stroke-opacity=".46" pathLength="${ticks}" stroke-dasharray=".7 .3"/>
+        <circle class="dial-fill" cx="150" cy="150" r="134" stroke="#ffdf91" stroke-width="12" pathLength="${ticks}" stroke-dasharray=".7 .3" stroke-dashoffset="0" transform="rotate(-90 150 150)" />
+        <circle cx="150" cy="150" r="118" stroke="#b9d8ff" stroke-opacity=".4"/>
+        <circle cx="150" cy="150" r="109" stroke="#b9d8ff" stroke-width="1" stroke-dasharray="1 7"/>
+      </svg>
+      <div class="call${key?" event":""}"><strong class="headline">${headline}</strong><span>${caption}</span></div>
+    </div>`;
+    const face=i=>`<section class="lane team-${i}">
+      <div class="ticket"><b>기호 ${esc(race.numbers[i])}번</b></div>
+      ${show?`<div class="lane-num"><span class="vs-score">${fmt(race.counts[i])}<small>표</small></span></div>
+        <strong class="share">${valid?shares[i]+"<small>%</small>":"—"}</strong>`:`<div class="sealed">${paperMark}</div>`}
+      ${members(i)}</section>`;
     const stage=final?`<div class="tv-victory team-${win}">
-      <div class="tv-script" aria-hidden="true">축하합니다</div><h1>기호 ${esc(race.numbers[win])}번 팀 <em>당선</em></h1>${members(win)}
-      <div class="tv-result">${[0,1].map(i=>`<span class="team-${i}">기호 ${esc(race.numbers[i])}번 <b class="vs-score">${fmt(race.counts[i])}표</b> · ${shares[i]}%</span>`).join("")}</div>
-      </div>`:`<div class="tv-match">${face(0)}<div class="tv-seal" aria-hidden="true">${paperMark}</div>${face(1)}</div>`;
+      <div class="tv-script">축하합니다</div>
+      <h1>기호 ${esc(race.numbers[win])}번 팀 <em>당선</em></h1>${members(win)}
+      <div class="tv-result${total>=1000?" large":""}">${[0,1].map(i=>`<span class="team-${i}">기호 ${esc(race.numbers[i])}번 <b class="vs-score">${fmt(race.counts[i])}표</b> · ${shares[i]}%</span>`).join("")}</div>
+    </div>`:`<div class="duet">${face(0)}${dial}${face(1)}</div>`;
+    const strip=`<div class="ledger">
+      <span>유효 <b>${fmt(valid)}표</b></span>
+      <div class="ratio" aria-hidden="true">${[0,1].map(i=>`<i class="vs-fill team-${i}" style="width:${shares[i]}%"></i>`).join("")}</div>
+      ${state.hold?`<span class="held">확인 중 ${fmt(state.hold)}장</span>`:""}
+      <span>무효 <b>${fmt(invalid)}표</b></span>
+    </div>`;
+    if(!host.querySelector(".studio-set")){
+      host.classList.toggle("december",new Date().getMonth()===11);
+      board.insertAdjacentHTML("beforebegin",'<div class="studio-set" aria-hidden="true"><div class="ribbon blue-arc"></div><div class="ribbon red-arc"></div><div class="dust"></div><div class="crown"></div></div>');
+    }
+    const decor=host.querySelector(".studio-set");
+    if(!decor.querySelector(".sky-stars")) {
+      const star=document.createElement("div");
+      star.className="sky-stars";
+      for(let i=0;i<24;i++) {
+        const point=document.createElement("i");
+        point.style.cssText="left:"+((i*37)%99)+"%;top:"+(20+(i*79)%56)+"%;animation-delay:-"+(i*1.78%4)+"s";
+        star.append(point);
+      }
+      decor.append(star);
+    }
+    const prevSweep=board.querySelector(".instrument")?.dataset.progress;
     board.innerHTML=`<div class="tv-top"><div class="vs-phase">${phase}</div>
-        <div class="tv-meter"><strong>${recap}</strong>
-        ${progress!=null?`<div class="tv-track"><i style="width:${progress}%"></i></div>`:""}
-        <div><b class="vs-digits">${fmt(total)}</b>${state.expected?" / "+fmt(state.expected):""}장</div></div></div>
-      ${stage}${show?strip:`<div class="vs-wait"><span class="tv-levels" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>${hint}</div>`}`;
+      <div class="tv-meter"><strong>${recap}</strong>
+      ${progress!=null?`<div class="tv-track"><i style="width:${progress}%"></i></div>`:""}
+      <div><b class="vs-digits">${fmt(total)}</b>${state.expected?" / "+fmt(state.expected):""}장</div></div></div>
+      ${stage}
+      ${show?strip:`<div class="vs-wait"><span class="tv-levels" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>${hint}</div>`}`;
+    const instrument=board.querySelector(".instrument");
+    if (instrument) {
+      instrument.dataset.progress=sweep;
+      const arc=instrument.querySelector(".dial-fill");
+      arc.style.clipPath=circleSlice(sweep);
+      if(prevSweep != null && !motionOff()){
+        arc.animate([{clipPath:circleSlice(+prevSweep)},{clipPath:circleSlice(sweep)}],{duration:440,easing:"ease-out"});
+      }
+    }
+    if(key && key!=="close") {
+      const tag=board.querySelector(".call");
+      setTimeout(()=>{
+        if(!tag?.isConnected) return;
+        tag.classList.remove("event");
+        const title=tag.querySelector("strong");
+        title.textContent=gapText;
+        title.style.removeProperty("font-size");
+        if(title.scrollWidth>title.clientWidth+1) title.style.fontSize=(parseFloat(getComputedStyle(title).fontSize)*title.clientWidth/title.scrollWidth*.97)+"px";
+        tag.querySelector("span").textContent=left>0?"남은 표 "+fmt(left)+"장":"최종 확인 대기";
+      },Math.max(0,+host.dataset.until-performance.now()));
+    }
+    if (!count) decor.querySelector(".streak")?.remove();
+    if(!motionOff() && beat && key===beat) {
+      const feature=board.querySelector(".duet");
+      feature.classList.add("feature");
+      if(beat==="turn" || beat==="tie"){
+        const burst=document.createElement("div");
+        burst.className="focus-ring";
+        burst.setAttribute("aria-hidden","true");
+        board.querySelector(".orbit").prepend(burst);
+      }
+      for(const band of decor.querySelectorAll(".ribbon")){
+        band.animate([{translate:"0 0"},{translate:"0 -18%",offset:.34},{translate:"0 0"}],{duration:1550,easing:"cubic-bezier(.22,.67,.21,1)"});
+      }
+      board.querySelector(".call")?.animate([{transform:"scale(.76) rotateX(38deg)",opacity:0},{transform:"scale(1.05) rotateX(0deg)",opacity:1,offset:.64},{transform:"scale(1)"}],{duration:490,easing:"ease-out"});
+      const wipe=document.createElement("div");
+      wipe.className="streak";
+      decor.append(wipe);
+      wipe.animate([{left:"-40%"},{left:"117%"}],{duration:820,easing:"cubic-bezier(.35,.1,.1,1)",fill:"both"}).onfinish=()=>wipe.remove();
+    }
     if (!final) delete host.dataset.celebrated;
     if (final && !host.dataset.celebrated && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       host.dataset.celebrated="yes";
+      salute(host,board);
       const layer=document.createElement("div");
       layer.className="tv-confetti";
       layer.setAttribute("aria-hidden","true");
@@ -2112,8 +2321,8 @@ body:has(.launch) #top{display:none}
     // Use the same validated final result for graphics and sound.
     const winner = race.numbers[win];
     const cue = final ? ([1,2].includes(winner) ? "win" + winner : "win") :
-      ["ready","counting","review"].includes(state.phase) && !state.paused ? state.phase : "quiet";
-    return {cue, ratio:state.expected ? total/state.expected : 0};
+      ["ready","counting","review"].includes(state.phase) && (state.phase!=="counting" || (!state.paused && !state.delayed)) ? state.phase : "quiet";
+    return {cue,beat,count,ratio:state.expected ? total/state.expected : 0};
   }
   function printElectionDocument(kind, config, state, winner) {
     if (!config || !state || !isTeam(config) || config.races[0].candidates.length !== 2 ||
@@ -2352,6 +2561,7 @@ function createVoteScreen(host, onQuit) {
     </div>`;
   const get = key => host.querySelector('.vs-' + key);
   const board = get('board');
+  const readCue = window.createElectionCues?.() || (()=>"");
   const fmt = n => n.toLocaleString('ko-KR');
   function add(parent, key, value) {
     const el = document.createElement('div');
@@ -2369,7 +2579,7 @@ function createVoteScreen(host, onQuit) {
     el.title = el.textContent;
   }
   function fitAll() {
-    const items = host.querySelectorAll('.vs-title,.vs-race,.vs-name,.vs-person,.vs-role,.vs-badge,.vs-score,.vs-total');
+    const items = host.querySelectorAll('.vs-title,.vs-race,.vs-name,.vs-person,.vs-role,.vs-badge,.vs-score,.vs-total,.headline');
     items.forEach(el => el.style.removeProperty('font-size'));
     items.forEach(fit);
   }
@@ -2384,9 +2594,9 @@ function createVoteScreen(host, onQuit) {
       host.classList.add("tv");
       get("prev").hidden=get("next").hidden=get("page").hidden=true;
       if(!get("logo").querySelector("svg"))get("logo").innerHTML=paperMark+'개표<span>방송</span>';
-      const {cue,ratio} = drawBroadcast(host,board,state,labels);
+      const {cue,ratio,beat,count} = drawBroadcast(host,board,state,labels,readCue);
       if (!audio && window.createBroadcastAudio) audio = window.createBroadcastAudio(host);
-      audio?.update(cue,ratio);
+      audio?.update(cue,ratio,beat,count);
       fitAll();
       return;
     }
@@ -2459,10 +2669,10 @@ function createVoteScreen(host, onQuit) {
   function render(next, names, updatedAt) {
     if (dead) return;
     // Reopening the counting device updates the audit log without changing the score.
-    if (state?.phase==="announced" && next.phase==="announced" && labels===names &&
+    if (state?.phase==="announced" && next.phase==="announced" && JSON.stringify(labels)===JSON.stringify(names) &&
         JSON.stringify(state)===JSON.stringify(next)) return;
     const changed = !state || next.focus !== state.focus || race >= next.races.length;
-    if (changed) { race = next.focus; page = 0; }
+    if (changed) { readCue(null); race = next.focus; page = 0; }
     const previous = !changed && state.races[race].counts;
     const oldProgress=board.querySelector(".tv-track i")?.style.width;
     const oldWidths = [...board.querySelectorAll('.vs-fill')].map(bar => bar.style.width);
@@ -2485,25 +2695,26 @@ function createVoteScreen(host, onQuit) {
       board.querySelectorAll('.vs-score').forEach((score,i) => {
         const n = i + page * (names?.teams ? 2 : 4);
         if (next.phase==="counting" && next.races[race].counts[n]>previous[n])
-          score.closest(".tv-side")?.classList.add("tv-gain");
+          score.closest(".lane")?.classList.add("tv-gain");
         if (previous[n] !== next.races[race].counts[n])
           score.animate([{transform:'scale(.95)'},{transform:'scale(1.07)'},{transform:'scale(1)'}],{duration:280});
       });
     }
     // Compare visible totals only. Never reveal a score during a pause or review.
     if(changed) lastVisible=null;
-    if(next.phase==="counting" && names?.teams && next.races[race].counts && !next.delayed){
+    if(next.phase==="counting" && names?.teams && next.races[race].counts && !next.delayed && !next.paused){
       const totals=next.races[race].counts;
-      board.querySelectorAll(".tv-heading").forEach((heading,i)=>{
+      board.querySelectorAll(".lane-num").forEach((heading,i)=>{
         const diff=totals[i]-(lastVisible?.[i]??totals[i]);
-        if(!diff)return;
-        const side=heading.closest(".tv-side");
+        if(!diff||motionOff())return;
+        const side=heading.closest(".lane");
+        sendBallot(board,i,diff<0);
         side.classList.add(diff>0?"increased":"decreased");
         const tag=document.createElement("span");
         tag.className="tv-delta"+(diff<0?" minus":"");
         tag.textContent=(diff>0?"+":"−")+fmt(Math.abs(diff));
         heading.append(tag);
-        if(tag.getBoundingClientRect().left-heading.querySelector(".vs-score").getBoundingClientRect().right<12)
+        if(tag.getBoundingClientRect().left-heading.querySelector(".vs-score").getBoundingClientRect().right<4)
           tag.classList.add("tight");
         setTimeout(()=>tag.remove(),1700);
       });
@@ -2933,17 +3144,30 @@ function createVoteScreen(host, onQuit) {
       return poll();
     }
     const labels = {title:"학생회 임원 선거",teams:true,races:[{title:"회장·부회장",names:["해님 · 별님 · 달님","구름 · 바람 · 하늘"]}]};
-    let i=0, step=0;
+    // Standalone broadcast rehearsal. Only the preview uses this list of 63 papers.
+    const script=[
+      [0,0],[1,0],[2,0],[2,1],[3,1],[3,2],[4,2],[4,3],[5,3],[5,4],[6,4],[6,5],
+      [7,5],[7,6],[8,6],[9,6],[9,7],[9,8],[10,8],[10,9],[10,10],[11,10],
+      [12,10],[13,10],[13,11],[14,11],[14,12],[15,12],[15,13],[15,14],[16,14],[16,15],
+      [17,15],[17,16],[18,16],[19,16],[19,17],[19,18],[19,19],[19,20],[19,21],[20,21],
+      [20,22],[21,22],[21,23],[22,23],[23,23],[23,24],[24,24],[24,25],[24,26],[25,26],
+      [26,26],[26,27],[26,28],[27,28],[27,29],[27,30],[28,30],[29,30],[29,31],[30,31],[30,32],[30,32,1]
+    ];
+    let i=12, step=0;
     const trigger=el('<button class="tv-trigger" type="button"></button>');
     host.querySelector(".vs-time").after(trigger);
     function demo(){
-      const a=step?40:23+Math.floor(i/2), b=step?38:21+Math.ceil(i/2);
+      const [a,b,m=0]=script[step?script.length-1:i];
       const phase=["counting","review","announced"][step];
-      screen.render({phase,practice:true,focus:0,voters:90,expected:80,
-        races:[{kind:"pick",numbers:[1,2],counts:step===1?null:[a,b,2],total:a+b+2}]},labels,new Date());
+      screen.render({phase,practice:true,focus:0,voters:63,expected:63,
+        races:[{kind:"pick",numbers:[1,2],counts:step===1?null:[a,b,m],total:a+b+m}]},labels,new Date());
       screen.status("미리보기",false);
       trigger.textContent=["검산 보기","모의 당선 발표","다시 보기"][step];
-      if (!step && ++i<=34 && !matchMedia("(prefers-reduced-motion: reduce)").matches) timer=setTimeout(demo,1900);
+      if (!step && i<script.length-1 && !motionOff()){
+        const pause=[8,12,16,20,32,39,53,58].includes(i) ? 2840 : 850;
+        i++;
+        timer=setTimeout(demo,pause);
+      }
     }
     trigger.onclick=()=>{
       clearTimeout(timer);
@@ -2974,7 +3198,7 @@ function createVoteScreen(host, onQuit) {
   if (liveRoute()) return;
   if (window.paperRoom && !load(ACTIVE_KEY) && (!location.hash || /^#(chair|screen|scan)=/.test(location.hash))) {
     return window.paperRoom({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qrSvg,boardCall,
-      createVoteScreen,printElectionDocument,paperMark,roles,canShare});
+      createVoteScreen,printElectionDocument,paperMark,roles,canShare,scenery});
   }
   addEventListener("hashchange",()=>{if(!slot && /^(#(chair|scan|screen)=|$)/.test(location.hash))location.reload()});
   var active = load(ACTIVE_KEY);
