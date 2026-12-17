@@ -10,7 +10,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#14213d">
 <!--
-  학생 선거 투표 (기표소 방식) — 파일 하나, 인터넷 없이 동작.
+  학생 선거 투표 (기표소 방식) — 기기 저장 및 인터넷 연결 개표 채널.
   · 투표자와 표를 연결하지 않습니다. 선관위가 선택한 경우에만 종이 개표 집계와 암호화된 백업을 전송합니다.
   · 한 명이 끝나면 대기 화면으로 돌아갑니다. 원하면 기표소 담당 위원 번호를 눌러야 다음 사람이 투표하도록 잠글 수 있습니다.
   · 합계는 선관위 번호로 봉인합니다. 번호 없이 기록을 고치면 개표 때 경고가 뜹니다.
@@ -843,11 +843,13 @@ body:has(.launch) #top{display:none}
 }
 @media(prefers-reduced-motion:reduce){.count-mode .cbtn.hit,.count-mode .cbtn:active{transform:none}}
 </style>
+<link rel="stylesheet" href="room.css">
 </head>
 <body>
 <div id="top"></div>
 <div id="app"></div>
 <div id="ov"></div>
+<script src="room.js"></script>
 <script>
 (function () {
   "use strict";
@@ -2069,9 +2071,9 @@ body:has(.launch) #top{display:none}
     const show=!!race.counts && (final || (state.phase==="counting" && !state.delayed));
     const win=a>b?0:1, gap=Math.abs(a-b), total=race.total;
     const progress=state.expected ? Math.min(total<state.expected?99.9:100,Math.round(1000*total/state.expected)/10) : null;
-    const phase=final?"당선 확정":({ready:"개표 준비",checking:"검산 중",review:"최종 확인 중",counting:"개표 중"})[state.phase]||"집계 확인 중";
+    const phase=state.paused&&state.phase==="checking"?"잠시 멈춤":final?"당선 확정":({ready:"개표 준비",checking:"검산 중",review:"최종 확인 중",counting:"개표 중"})[state.phase]||"집계 확인 중";
     const recap=total>state.expected && state.expected?"명부 수 확인":progress!=null?"개표율 "+progress+"%":"개표한 표";
-    const hint=({checking:"집계 기록을 대조하고 있습니다",review:"선관위의 최종 확인을 기다려 주세요",ready:"잠시 후 개표를 시작합니다"})[state.phase]||"최종 확인 후 득표수를 공개합니다";
+    const hint=state.paused&&state.phase==="checking"?"선관위에서 표를 확인하고 있습니다":({checking:"집계 기록을 대조하고 있습니다",review:"선관위의 최종 확인을 기다려 주세요",ready:"잠시 후 개표를 시작합니다"})[state.phase]||"최종 확인 후 득표수를 공개합니다";
     host.classList.toggle("tv-final",final);
     host.classList.toggle("tv-hold",!show);
     host.querySelector(".vs-index").textContent=final?"선관위 최종 확인":"득표율은 유효표 기준";
@@ -2080,7 +2082,7 @@ body:has(.launch) #top{display:none}
       <div class="tv-heading"><b>기호 ${esc(race.numbers[i])}번</b>${show?`<div class="vs-score">${fmt(race.counts[i])}<small>표</small></div>`:""}</div>
       ${show?`<div class="tv-figure"><strong>${valid?shares[i]:"—"}<small>%</small></strong></div>`:""}${members(i)}</section>`;
     const strip=`<div class="tv-strip"><div class="tv-split">${[0,1].map(i=>`<i class="vs-fill team-${i}" style="width:${shares[i]}%"></i>`).join("")}</div>
-      <div class="tv-legend"><span>유효표 <b>${fmt(valid)}표</b></span><strong>${!valid?"유효표 대기":gap?fmt(gap)+"표 차":"동점"}</strong><span>무효표 <b>${fmt(invalid)}표</b></span></div></div>`;
+      <div class="tv-legend"><span>유효표 <b>${fmt(valid)}표</b></span><strong>${!valid?"유효표 대기":gap?fmt(gap)+"표 차":"동점"}</strong><span>${state.hold ? `<span class="held">확인 중 ${fmt(state.hold)}장</span>` : ""}무효표 <b>${fmt(invalid)}표</b></span></div></div>`;
     const stage=final?`<div class="tv-victory team-${win}">
       <div class="tv-script" aria-hidden="true">Congratulations!</div><h1>기호 ${esc(race.numbers[win])}번 팀 <em>당선</em></h1>${members(win)}
       <div class="tv-result">${[0,1].map(i=>`<span class="team-${i}">기호 ${esc(race.numbers[i])}번 <b class="vs-score">${fmt(race.counts[i])}표</b> · ${shares[i]}%</span>`).join("")}</div>
@@ -2935,9 +2937,14 @@ function createVoteScreen(host, onQuit) {
 
   /* ---------- boot ---------- */
   window.addEventListener("beforeunload", function (e) { if (st && st.phase === "open") { e.preventDefault(); e.returnValue = ""; } });
-  document.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  document.addEventListener("contextmenu", function (e) { if (!document.body.classList.contains("paper-room")) e.preventDefault(); });
   migrate();
   if (liveRoute()) return;
+  if (window.paperRoom && !load(ACTIVE_KEY) && (!location.hash || /^#(chair|screen|scan)=/.test(location.hash))) {
+    return window.paperRoom({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qrSvg,boardCall,
+      createVoteScreen,printElectionDocument,paperMark,roles,canShare});
+  }
+  addEventListener("hashchange",()=>{if(!slot && /^(#(chair|scan|screen)=|$)/.test(location.hash))location.reload()});
   var active = load(ACTIVE_KEY);
   var linked = linkData();
   if (active && openSlot(active) && st.phase === "open") { if (linked !== null) clearLink(); viewResume(); } else if (linked !== null) viewLinkImport(linked); else viewHome();

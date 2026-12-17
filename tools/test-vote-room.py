@@ -1,0 +1,205 @@
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pgserver==0.1.4", "psycopg[binary]==3.3.10"]
+# ///
+"""uv run --offline tools/test-vote-room.py — temporary local PostgreSQL only."""
+import os
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from runpy import run_path
+from tempfile import TemporaryDirectory
+from threading import Barrier
+
+import pgserver
+import psycopg
+from psycopg.types.json import Jsonb
+
+LIVE = run_path(str(Path(__file__).with_name("test-vote-live.py")))
+MIGRATION = LIVE["MIGRATIONS"] / "20261217190000_vote_room.sql"
+ID = "1" * 32
+ADMIN, JOIN, OWNER, OTHER_ADMIN, A, B, UNKNOWN = (c * 64 for c in "abcdef0")
+PIN, WRONG = "625319", "625318"
+LABELS, EDITED = "Ab_9-" * 16, "X7_z-" * 16
+EMPTY = [0, 0, 0, 0]
+
+
+def rpc(db, op, device=None, **fields):
+    request = dict(op=op, id=ID, **fields)
+    if op == "count":
+        request.setdefault("event",f"{int(fields['seq'] or 0):032x}")
+        request.setdefault("epoch",0)
+    if device is not None:
+        request["device"] = device
+    result = db.execute("select public.vote_room(%s)", (Jsonb(request),)).fetchone()[0]
+    assert isinstance(result, dict), (op, result)
+    return result
+
+
+def ok(result, phase, counts=None, seq=None):
+    assert result.get("ok") is True and result["phase"] == phase, result
+    assert type(result["version"]) is int, result
+    if counts is not None:
+        assert result["counts"] == counts, (counts, result)
+    if seq is not None:
+        assert result["mine"]["seq"] == seq, (seq, result)
+    return result["version"]
+
+
+def reject(result):
+    assert result.get("ok") is False and isinstance(result.get("reason"), str) and result["reason"], result
+
+
+def board(db, phase, counts):
+    result = rpc(db, "read")
+    version = ok(result, phase, None if phase=="review" else counts)
+    if phase=="review":
+        assert result["counts"] is None
+    assert "mine" not in result, result
+    for secret in (ADMIN, JOIN, OWNER, OTHER_ADMIN, A, B, PIN):
+        assert secret not in str(result), result
+    return version
+
+
+def connect(uri):
+    return psycopg.connect(uri, autocommit=True, options="-c statement_timeout=10000")
+
+
+def race(uri, *requests):
+    barrier = Barrier(len(requests), timeout=8)
+
+    def run(request):
+        with connect(uri) as client:
+            client.execute("set role authenticated")
+            barrier.wait()
+            return rpc(client, **request)
+
+    with ThreadPoolExecutor(max_workers=len(requests)) as pool:
+        return list(pool.map(run, requests))
+
+
+def check_ready(db):
+    ok(rpc(db, "create", OWNER, admin=ADMIN, join=JOIN, pin=PIN, labels=LABELS,
+           practice=False, eligible=100), "ready", EMPTY)
+    ok(rpc(db, "read", OWNER), "ready", EMPTY, 0)
+    reject(rpc(db, "join", UNKNOWN, join=JOIN, pin=WRONG))
+    reject(rpc(db, "join", UNKNOWN, admin=ADMIN, pin=WRONG))
+    reject(rpc(db, "join", UNKNOWN, admin=JOIN, pin=PIN))
+    for device in (A, B):
+        ok(rpc(db, "join", device, join=JOIN, pin=PIN), "ready", EMPTY)
+        ok(rpc(db, "read", device), "ready", EMPTY, 0)
+    ok(rpc(db, "join", OTHER_ADMIN, admin=ADMIN, pin=PIN), "ready", EMPTY)
+
+    v = board(db, "ready", EMPTY)
+    edit = dict(labels=EDITED, eligible=5, version=v)
+    for device in (A, UNKNOWN, None):
+        reject(rpc(db, "edit", device, **edit))
+    reject(rpc(db, "count", A, seq=1, kind="a"))
+    updated = ok(rpc(db, "edit", OWNER, **edit), "ready", EMPTY)
+    assert updated > v
+    reject(rpc(db, "edit", OTHER_ADMIN, labels=LABELS, eligible=100, version=v))
+    reject(rpc(db, "start", OWNER, signed=5, papers=5, version=v))
+    reject(rpc(db, "start", A, signed=5, papers=5, version=updated))
+    for signed, papers in [(4, 5), (5, 4), (6, 6), (0, 0), (-1, -1), (1.5, 1.5),
+                           ("5", "5"), (True, True), (None, None), (10**100, 10**100)]:
+        reject(rpc(db, "start", OWNER, signed=signed, papers=papers, version=updated))
+    assert board(db, "ready", EMPTY) == updated
+    v = ok(rpc(db, "start", OTHER_ADMIN, signed=5, papers=5, version=updated), "counting", EMPTY)
+    reject(rpc(db, "edit", OWNER, labels=LABELS, eligible=100, version=v))
+    reject(rpc(db, "review", OWNER, version=v))
+    reject(rpc(db, "resolve", OWNER, kind="a", version=v))
+    print("PASS PIN, role secrets, edit, stale version and ballot validation")
+
+
+def check_counts(db, uri):
+    for device in (None, UNKNOWN):
+        reject(rpc(db, "count", device, seq=1, kind="a"))
+    for seq in (0, -1, 2, 1.5, None, True, "1", 10**100):
+        reject(rpc(db, "count", A, seq=seq, kind="a"))
+    reject(rpc(db, "count", A, seq=1, kind="other"))
+    ok(rpc(db, "read", A), "counting", EMPTY, 0)
+
+    first = dict(op="count", device=A, seq=1, kind="a")
+    for result in race(uri, first, first):
+        ok(result, "counting", [1, 0, 0, 0], 1)
+    v = board(db, "counting", [1, 0, 0, 0])
+    assert ok(rpc(db, **first), "counting", [1, 0, 0, 0], 1) == v
+    reject(rpc(db, "count", B, seq=1, kind="undo"))
+    ok(rpc(db, "count", B, seq=1, kind="b"), "counting", [1, 1, 0, 0], 1)
+    # B counted last, but A can only undo A's own ballot.
+    undo = dict(op="count", device=A, seq=2, kind="undo")
+    v = ok(rpc(db, **undo), "counting", [0, 1, 0, 0], 2)
+    assert ok(rpc(db, **undo), "counting", [0, 1, 0, 0], 2) == v
+
+    results = race(uri, dict(op="count", device=A, seq=3, kind="a"),
+                   dict(op="count", device=B, seq=2, kind="invalid"))
+    for result, seq in zip(results, (3, 2)):
+        ok(result, "counting", seq=seq)
+    counts = [1, 1, 1, 0]
+    v = board(db, "counting", counts)
+    ok(rpc(db, "read", A), "counting", counts, 3)
+    ok(rpc(db, "read", B), "counting", counts, 2)
+    reject(rpc(db, "review", OWNER, version=v))
+    print("PASS duplicate deliveries, per-device sequence, undo and concurrent counts")
+
+    ok(rpc(db, "count", A, seq=4, kind="hold"), "counting", [1, 1, 1, 1], 4)
+    full = [1, 2, 1, 1]
+    v = ok(rpc(db, "count", B, seq=3, kind="b"), "counting", full, 3)
+    reject(rpc(db, "review", OWNER, version=v))
+    reject(rpc(db, "resolve", B, version=v, kind="a"))
+    reject(rpc(db, "resolve", OWNER, version=v, kind="hold"))
+    assert board(db, "counting", full) == v
+    tied = [2, 2, 1, 0]
+    v = ok(rpc(db, "resolve", OWNER, version=v, kind="a"), "counting", tied)
+    reject(rpc(db, "review", A, version=v))
+    reject(rpc(db, "announce", OWNER, version=v, pin=PIN))
+    v = ok(rpc(db, "review", OWNER, version=v), "review", tied)
+    reject(rpc(db, "announce", OWNER, version=v, pin=PIN))
+    reject(rpc(db, "count", B, seq=4, kind="undo"))
+    reject(rpc(db, "reopen", A, version=v))
+    assert board(db, "review", tied) == v
+    ok(rpc(db, "reopen", OWNER, version=v), "counting", tied)
+    print("PASS incomplete totals, hold resolution, tied review and reopen")
+
+
+def check_announcement(db):
+    reject(rpc(db, "count", B, seq=4, kind="undo"))
+    ok(rpc(db, "count", B, seq=4, kind="undo", epoch=1), "counting", [2, 1, 1, 0], 4)
+    final = [3, 1, 1, 0]
+    v = ok(rpc(db, "count", B, seq=5, kind="a", epoch=1), "counting", final, 5)
+    v = ok(rpc(db, "review", OWNER, version=v), "review", final)
+    reject(rpc(db, "announce", B, version=v, pin=PIN))
+    reject(rpc(db, "announce", OWNER, version=v, pin=WRONG))
+    assert board(db, "review", final) == v
+    v = ok(rpc(db, "announce", OWNER, version=v, pin=PIN), "announced", final)
+    for op, fields in [
+        ("edit", dict(labels=LABELS, eligible=100)), ("start", dict(signed=5, papers=5)),
+        ("resolve", dict(kind="b")), ("reopen", {}), ("review", {}),
+    ]:
+        reject(rpc(db, op, OWNER, version=v, **fields))
+    for kind in ("undo", "b"):
+        reject(rpc(db, "count", B, seq=6, kind=kind))
+    assert board(db, "announced", final) == v
+    ok(rpc(db, "read", B), "announced", final, 5)
+    print("PASS announcement PIN, final result and write lock")
+
+
+def check(uri):
+    with connect(uri) as db:
+        LIVE["install"](db)
+        db.execute(MIGRATION.read_text())
+        db.execute("set role anon")
+        check_ready(db)
+        check_counts(db, uri)
+        check_announcement(db)
+
+
+if __name__ == "__main__":
+    for name in list(os.environ):
+        if name.startswith("PG"):
+            del os.environ[name]
+    with TemporaryDirectory() as temp:
+        server = pgserver.get_server(Path(temp) / "postgres")
+        try:
+            check(server.get_uri())
+        finally:
+            server.cleanup()
