@@ -850,6 +850,7 @@ body:has(.launch) #top{display:none}
 <div id="app"></div>
 <div id="ov"></div>
 <script src="room.js"></script>
+<script src="broadcast-audio.js"></script>
 <script>
 (function () {
   "use strict";
@@ -2108,6 +2109,11 @@ body:has(.launch) #top{display:none}
       board.append(layer);
       setTimeout(()=>layer.remove(),5500);
     }
+    // Use the same validated final result for graphics and sound.
+    const winner = race.numbers[win];
+    const cue = final ? ([1,2].includes(winner) ? "win" + winner : "win") :
+      ["ready","counting","review"].includes(state.phase) && !state.paused ? state.phase : "quiet";
+    return {cue, ratio:state.expected ? total/state.expected : 0};
   }
   function printElectionDocument(kind, config, state, winner) {
     if (!config || !state || !isTeam(config) || config.races[0].candidates.length !== 2 ||
@@ -2305,6 +2311,7 @@ body:has(.launch) #top{display:none}
   }
 
 function createVoteScreen(host, onQuit) {
+  let audio;
   let state, labels, lastVisible, race = 0, page = 0, timer, dead = false;
   host.classList.add('vscreen');
   // Only fixed artwork and controls go through the HTML parser.
@@ -2377,7 +2384,9 @@ function createVoteScreen(host, onQuit) {
       host.classList.add("tv");
       get("prev").hidden=get("next").hidden=get("page").hidden=true;
       if(!get("logo").querySelector("svg"))get("logo").innerHTML=paperMark+'개표<span>방송</span>';
-      drawBroadcast(host,board,state,labels);
+      const {cue,ratio} = drawBroadcast(host,board,state,labels);
+      if (!audio && window.createBroadcastAudio) audio = window.createBroadcastAudio(host);
+      audio?.update(cue,ratio);
       fitAll();
       return;
     }
@@ -2506,6 +2515,7 @@ function createVoteScreen(host, onQuit) {
     if (dead) return;
     get('status').textContent = text;
     host.classList.toggle('vs-offline', !!offline);
+    audio?.connection(!!offline);
     if (!state) board.textContent = text;
     else fitAll();
   }
@@ -2536,6 +2546,7 @@ function createVoteScreen(host, onQuit) {
   function destroy() {
     if (dead) return;
     dead = true;
+    audio?.destroy();
     clearInterval(timer);
     window.removeEventListener('resize', fitAll);
     document.removeEventListener('fullscreenchange', fullscreen);
