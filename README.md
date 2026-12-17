@@ -81,7 +81,8 @@
 | **AI 활용 안내** · **AI는 어떻게 답을 만들까** (`/ai/` · `/how-ai-answers/`) | JNE GPT·Gemini·Claude·ChatGPT 네 가지를 확인한 날과 함께. 답이 만들어지는 과정을 3D로(안 되면 2D 그림으로) |
 | **연수 자료** (`/training/`) | 1회차 「업무 편해지기」 2026-09-14 · 덱 18장. 2회차 「AI에게 무기를 주면」 **2026-11-23 14:00** · 덱 34장 |
 | **2회차 안내** (`training/s2.html`) | **하네스란?**(유래와 실제 CC0 말 사진), **오늘 쓴 부탁 모음**(지시서 복사 단추 8개), 막히면, **인쇄 안내지 PDF**(A4 2쪽) |
-| **2회차 덱** (`training/s2-deck-v2.html`) | 「먹과 놋쇠」 아트 디렉션. three.js 3D 장면, 하네스의 유래 장에 Bernard Spragg. NZ 의 CC0 사진 「Three horse power.」. 쓴 코드·글꼴·사진의 출처와 라이선스는 [`training/s2-deck-v2-NOTICE.md`](training/s2-deck-v2-NOTICE.md) |
+| **2회차 연수 자료** | [연수 목록](training/index.html#L158-L165)에서 여는 [발표 자료](training/s2-deck-e.html)입니다. |
+| **2회차 별도 제작본** (`training/s2-deck-v2.html`) | 「먹과 놋쇠」 아트 디렉션. three.js 3D 장면, 하네스의 유래 장에 Bernard Spragg. NZ 의 CC0 사진 「Three horse power.」. 쓴 코드·글꼴·사진의 출처와 라이선스는 [`training/s2-deck-v2-NOTICE.md`](training/s2-deck-v2-NOTICE.md) |
 | **설치·시작 가이드** (`/start/`) | 연수에서 한 그대로, ChatGPT·Claude에 교사 스튜디오를 세 걸음으로 |
 | **수업 도구** (`/studio/`) | 수업에서 바로 쓰는 퀴즈·수학·독도 활동 등. 자기 서비스 워커로 따로 오프라인이 된다 |
 | **운영 층** (`/ops/`) | 홈 · 기록 · 회차 · 인수인계. noindex |
@@ -108,7 +109,7 @@ noan-ai/
 ├── terms/                      AI 알기 — 카드 쪽 + anim/ 움직이는 그림 17편
 ├── ai/  how-ai-answers/        AI 활용 안내 · AI는 어떻게 답을 만들까(3D, scene3d.js)
 ├── training/                   연수 자료 — index.html · s1.html(1회차 덱 18장) · s2.html(2회차 안내)
-│                                 · s2-deck-v2.html(2회차 덱 34장, 한 파일 6.8MB, sw.js 미리 담기 제외)
+│                                 · s2-deck-e.html(연수 목록 연결), s2-deck-v2.html(별도 제작본 34장, 한 파일 6.8MB, sw.js 미리 담기 제외)
 │                                 · s2-deck-v2-NOTICE.md · assets/s2/(handout.pdf · horse.jpg)
 ├── start/                      설치·시작 가이드 (교사 스튜디오 세 걸음)
 ├── studio/                     수업 도구 (자기 sw.js·manifest)
@@ -209,7 +210,7 @@ PYTHONUTF8=1 py tools/ux-readability.py <출력 폴더>   # 글자 크기 · 줄
 ## 라이선스
 
 코드는 MIT ([LICENSE](LICENSE)). 함께 넣은 라이브러리는 `shared/vendor/` 각 폴더의 LICENSE,
-2회차 덱에 들어간 코드·글꼴·CC0 자산은 [`training/s2-deck-v2-NOTICE.md`](training/s2-deck-v2-NOTICE.md) 를 따른다.
+2회차 별도 제작본(v2)에 들어간 코드·글꼴·CC0 자산은 [`training/s2-deck-v2-NOTICE.md`](training/s2-deck-v2-NOTICE.md) 를 따른다.
 학교 로고·교표는 **해당 학교 소유이며 재사용을 허락하지 않는다**
 (`assets/logo.png`). 저장소를 참고하실 때 그 파일들은 빼고 보시면 된다.
 
