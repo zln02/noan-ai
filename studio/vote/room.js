@@ -64,18 +64,22 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
   function nav(hash="") { history.replaceState(null,"",base+hash); location.reload() }
   function frame(content,extra="") {
     app.innerHTML='<div class="pr '+extra+'"><header><a href="'+base+'" class="brand">'+paperMark+'학생회 개표방송</a>'+
-      (id?'<b class="channel">채널 '+code()+'</b>':'<a href="#demo">방송 미리보기 ↗</a>')+
+      (id?'<b class="channel">채널 '+code()+'</b>':'<a href="#demo"><i class="play"></i>방송 미리보기</a>')+
       '</header><main>'+content+'<p role="alert" id="paper-note" hidden></p></main></div>';
   }
   function home() {
     const list=recent().filter(x=>/^#(chair|scan)=[a-f0-9]{32}\.[a-f0-9]{64}$/.test(x.hash));
-    frame(`<section class="cover"><div><strong>학생회 임원 선거</strong><h1>우리 손으로 세는<br>한 표, 한 표</h1>
-      <p>휴대폰으로 종이표를 세면<br>체육관 전광판에 함께 올라가요.</p></div>
-      <div class="actions">${button("new","종이 개표 채널 만들기　→","primary")}${button("try","5장으로 연습하기","light")}</div></section>
+    frame(`<section class="cover">
+      <div class="pitch"><strong>학생회 임원 선거</strong>
+        <h1>우리 손으로 세는<br><em>한 표, 한 표</em></h1>
+        <p>휴대폰으로 종이표를 세면<br>체육관 전광판에 함께 올라가요.</p>
+      </div>
+      <img class="ballot-art" src="ballot.svg" alt="" width="600" height="502">
+      <div class="actions">${button("new",'종이 개표 채널 만들기 <span aria-hidden="true">→</span>',"primary")}${button("try","5장으로 연습하기","light")}</div></section>
       ${list.length?'<section class="history"><h2>이 기기에서 이어하기</h2>'+list.map(x=>'<a href="'+esc(x.hash)+'"><b>'+(x.practice?"연습":"실전")+' · '+esc(x.code)+'</b><span>'+(x.mode==="chair"?"선관위 관리":"표 세기")+'　→</span></a>').join("")+'</section>':""}
-      <div class="how"><div><b>01　채널 만들기</b><p>두 팀과 학생 수를 입력하고 번호 하나만 정해요.</p></div>
-      <div><b>02　휴대폰 연결</b><p>선관위가 보여 주는 QR을 찍고 번호를 입력해요.</p></div>
-      <div><b>03　확인하고 발표</b><p>종이와 화면이 맞는지 확인한 뒤 당선 팀을 공개해요.</p></div></div>
+      <div class="how"><div><b><i>01</i>채널 만들기</b><p>두 팀과 학생 수를 입력하고 번호 하나만 정해요.</p></div>
+      <div><b><i>02</i>휴대폰 연결</b><p>선관위가 보여 주는 QR을 찍고 번호를 입력해요.</p></div>
+      <div><b><i>03</i>확인하고 발표</b><p>종이와 화면이 맞는지 확인한 뒤 당선 팀을 공개해요.</p></div></div>
       <a class="other" href="#legacy">전자 투표 · 투표지 인쇄 · 이전 선거 열기　↗</a>`,"home");
   }
   function setup(practice,edit=false) {
@@ -93,7 +97,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       <details ${!practice?"open":""}><summary>기호와 후보 이름</summary>
       ${button("import","명단 파일 불러오기","quiet")}<input id="roster" type="file" hidden accept=".json">
       <div class="pair">${team.map((t,i)=>'<section class="team t'+i+'">'+input('no'+i,'기호',t.no,num.replace('99999','99'))+roles.map((r,j)=>input("name"+i+j,r,edit||practice?t.names[j]:"",'type="text" maxlength="12" placeholder="이름"')).join("")+'</section>').join("")}</div></details>
-      ${edit?"":pinField()+'<p>두 기기 모두 이 번호를 써요. 같은 숫자 반복과 123456 같은 번호는 피하세요. 번호는 따로 적어 두세요.</p>'}
+      ${edit?"":pinField()+'<p>개표할 모든 기기에 같은 번호를 입력하세요. 같은 숫자 반복과 123456 같은 번호는 피하세요. 번호는 따로 적어 두세요.</p>'}
       ${submit(edit?"수정한 내용 저장":"채널 만들기")}${button("cancel","돌아가기","wide quiet")}</form>`,"narrow");
     const f=$("#setup");
     $("#roster").onchange=async e=>{
@@ -143,9 +147,18 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       await deviceFor(pin,true); save(key()+".active",device,sessionStorage); await update(r,true); remember(); poll();
     },e);
   }
+  function icon(key){
+    const paths={
+      screen:"M3 4h18v13H3z M8 21h8 M12 17v4",
+      qr:"M3 3h6v6H3z M15 3h6v6h-6z M3 15h6v6H3z M14 14h3v3h-3z M21 14v2 M14 21h3 M20 19v2h1",
+      pause:"M8 5v14 M16 5v14",
+      resume:"M6 4v16l13-8z"
+    };
+    return '<svg aria-hidden="true" class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(key==="pause"?4:2)+'" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[key]+'"/></svg>';
+  }
   function connections(){
-    return `<section class="links"><a class="primary" id="display" href="${link("screen")}" target="_blank" rel="noopener">전광판 띄우기　↗</a>
-      ${button("qr","휴대폰 연결 QR","outline")}</section>
+    return `<section class="links"><a class="primary" id="display" href="${link("screen")}" target="_blank" rel="noopener">${icon("screen")}전광판 띄우기</a>
+      ${button("qr",icon("qr")+"휴대폰 연결 QR","outline")}</section>
       <div class="codes" hidden><strong>표를 세는 사람만 찍어 주세요</strong>
       <div id="code"></div><p>카메라로 찍고 선관위 번호를 입력하세요.<br>이 화면은 체육관에 띄우지 마세요.</p>
       ${button("copy-scan","개표 링크 복사","outline")}</div>
@@ -171,13 +184,13 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       body='<section class="sheet">'+field("시작을 기다리고 있어요","선관위에서 시작하면 표 세기 버튼이 자동으로 나타나요.")+head+'</section>';
     }else if(p==="counting"){
       body=`<section class="sheet tally"><div class="barline"><h1 id="heading">표 세기</h1><span id="mine"></span></div>
-        <div class="meter"><b id="total"></b><span id="remain"></span></div><progress max="${data.papers}"></progress>
-        <div class="keys-paper">${info.teams.map((t,i)=>button(labels[i],'<span><strong>기호 '+t.no+'번</strong><small>'+esc(t.names.join(" · "))+'</small></span><b id="v'+i+'"></b>',"t"+i)).join("")}</div>
+        <div class="meter"><b id="total"></b><span id="remain"></span></div><progress aria-label="개표한 종이 수" max="${data.papers}"></progress>
+        <div class="keys-paper">${info.teams.map((t,i)=>button(labels[i],'<span class="ticket-no"><small>기호</small><strong>'+t.no+'</strong></span><span class="ticket-name">'+esc(t.names.join(" · "))+'<small>한 표 추가</small></span><b id="v'+i+'"></b>',"t"+i)).join("")}</div>
         <div class="pair minor">${button("invalid",'무효표 <b id="v2"></b>')}${button("hold",'따로 확인 <b id="v3"></b>')}</div>
         <div class="tap-track" aria-hidden="true"></div>
         <div class="barline ack"><span id="ack" aria-live="polite"></span>${button("undo","내 마지막 표 취소","quiet")}</div>
         <div id="pending" hidden>저장 확인 전이에요. 종이를 그대로 두세요.${button("retry","같은 입력 다시 보내기","wide outline")}</div>
-        <p>파란 선이 사라지고 저장이 끝나면 다음 표를 세세요. 방금 센 표만 이 기기에서 취소할 수 있어요.</p>
+        <p>저장 후 파란 선이 사라지면 다음 표를 세세요. 이 기기에서 방금 센 표만 취소할 수 있어요.</p>
         <details><summary>두 곳에 찍었거나 도장이 없으면?</summary><p>「따로 확인」을 누르고 다른 표와 섞이지 않게 보관하세요. 학교 규정에 따라 선관위가 함께 판단해요. 무효로 결정된 표만 「무효표」로 세세요.</p></details></section>
         ${admin?'<section class="sheet manage"><div class="barline"><h2>선관위 관리</h2>'+button("pause","입력 멈추기","outline")+'</div><p id="reconcile"></p>'+button("review","다 셌어요 · 최종 확인","primary wide")+
         '<div id="holds"></div>'+deductPanel()+'<details><summary>잘못 센 표 옮기기</summary><p>이미 센 표 한 장의 분류를 고칩니다. 전체 장수는 그대로예요.</p><div id="correction"></div></details>'+connections()+'</section>':""}`;
@@ -288,7 +301,12 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     $(".ack").classList.toggle("saved",!pending&&connected&&!data.paused&&lastAck.includes("저장 완료"));
     $("#pending").hidden=!pending||busy;
     labels.forEach((k,i)=>{
-      $("#v"+i).textContent=data.counts[i]+(i===3?"장":"표");
+      const count=$("#v"+i), value=data.counts[i]+(i===3?"장":"표");
+      if(count.textContent!==value){
+        if(count.textContent&&!matchMedia("(prefers-reduced-motion: reduce)").matches)
+          count.animate?.([{opacity:.45,transform:"translateY(4px)"},{opacity:1,transform:"none"}],{duration:210});
+        count.textContent=value;
+      }
       $('[data-act="'+k+'"]').disabled=frozen||!left||cooling;
     });
     $('[data-act="undo"]').disabled=frozen||!data.mine.undo;
@@ -297,7 +315,11 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     const locked=busy||!!pending||!connected;
     deductionControls(locked);
     $('[data-act="pause"]').disabled=locked;
-    $('[data-act="pause"]').textContent=data.paused?"다시 시작":"입력 멈추기";
+    const pause=$('[data-act="pause"]');
+    if(pause.dataset.paused!==String(data.paused)){
+      pause.dataset.paused=data.paused;
+      pause.innerHTML=data.paused?icon("resume")+"다시 시작":icon("pause")+"입력 멈추기";
+    }
     $('[data-act="review"]').disabled=busy||!!pending||!!left||!!hold||!connected;
     $("#reconcile").textContent=left?"아직 세지 않은 표가 "+left+"장 남았어요.":hold?"따로 둔 표 "+hold+"장을 확인해 주세요.":"서명, 종이, 센 표 수가 모두 맞아요.";
     const html=hold?'<h2>따로 둔 표 '+hold+'장</h2><p>선관위가 함께 보고 한 장씩 옮겨 주세요.</p><div class="choices">'+

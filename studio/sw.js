@@ -1,6 +1,6 @@
 /* Offline bundle for the five tools that can run without a server.
    Bump CACHE_VERSION whenever the bundled pages or assets change. */
-var CACHE_VERSION = 'noan-studio-v43';
+var CACHE_VERSION = 'noan-studio-v44';
 var CACHE_PREFIX = 'noan-studio-';
 var FILES = [
   'index.html',
@@ -28,6 +28,7 @@ var FILES = [
   'vote/index.html',
   'vote/room.css',
   'vote/room.js',
+  'vote/ballot.svg',
   'vote/field.jpg',
   'vote/night.jpg',
   'thumbs/art-motion.webp',

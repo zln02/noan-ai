@@ -2074,6 +2074,8 @@ body:has(.launch) #top{display:none}
     const phase=state.paused&&state.phase==="checking"?"잠시 멈춤":final?"당선 확정":({ready:"개표 준비",checking:"검산 중",review:"최종 확인 중",counting:"개표 중"})[state.phase]||"집계 확인 중";
     const recap=total>state.expected && state.expected?"명부 수 확인":progress!=null?"개표율 "+progress+"%":"개표한 표";
     const hint=state.paused&&state.phase==="checking"?"선관위에서 표를 확인하고 있습니다":({checking:"집계 기록을 대조하고 있습니다",review:"선관위의 최종 확인을 기다려 주세요",ready:"잠시 후 개표를 시작합니다"})[state.phase]||"최종 확인 후 득표수를 공개합니다";
+    host.classList.toggle("change-stage",host.dataset.phase!==state.phase);
+    host.dataset.phase=state.phase;
     host.classList.toggle("tv-final",final);
     host.classList.toggle("tv-hold",!show);
     host.querySelector(".vs-index").textContent=final?"선관위 최종 확인":"득표율은 유효표 기준";
@@ -2084,9 +2086,9 @@ body:has(.launch) #top{display:none}
     const strip=`<div class="tv-strip"><div class="tv-split">${[0,1].map(i=>`<i class="vs-fill team-${i}" style="width:${shares[i]}%"></i>`).join("")}</div>
       <div class="tv-legend"><span>유효표 <b>${fmt(valid)}표</b></span><strong>${!valid?"유효표 대기":gap?fmt(gap)+"표 차":"동점"}</strong><span>${state.hold ? `<span class="held">확인 중 ${fmt(state.hold)}장</span>` : ""}무효표 <b>${fmt(invalid)}표</b></span></div></div>`;
     const stage=final?`<div class="tv-victory team-${win}">
-      <div class="tv-script" aria-hidden="true">Congratulations!</div><h1>기호 ${esc(race.numbers[win])}번 팀 <em>당선</em></h1>${members(win)}
+      <div class="tv-script" aria-hidden="true">축하합니다</div><h1>기호 ${esc(race.numbers[win])}번 팀 <em>당선</em></h1>${members(win)}
       <div class="tv-result">${[0,1].map(i=>`<span class="team-${i}">기호 ${esc(race.numbers[i])}번 <b class="vs-score">${fmt(race.counts[i])}표</b> · ${shares[i]}%</span>`).join("")}</div>
-      </div>`:`<div class="tv-match">${face(0)}${face(1)}</div>`;
+      </div>`:`<div class="tv-match">${face(0)}<div class="tv-seal" aria-hidden="true">${paperMark}</div>${face(1)}</div>`;
     board.innerHTML=`<div class="tv-top"><div class="vs-phase">${phase}</div>
         <div class="tv-meter"><strong>${recap}</strong>
         ${progress!=null?`<div class="tv-track"><i style="width:${progress}%"></i></div>`:""}
@@ -2374,7 +2376,7 @@ function createVoteScreen(host, onQuit) {
     if (labels?.teams && state.races[0].numbers.length===2) {
       host.classList.add("tv");
       get("prev").hidden=get("next").hidden=get("page").hidden=true;
-      get("logo").innerHTML=paperMark+'개표<span>방송</span>';
+      if(!get("logo").querySelector("svg"))get("logo").innerHTML=paperMark+'개표<span>방송</span>';
       drawBroadcast(host,board,state,labels);
       fitAll();
       return;
@@ -2486,6 +2488,8 @@ function createVoteScreen(host, onQuit) {
       board.querySelectorAll(".tv-heading").forEach((heading,i)=>{
         const diff=totals[i]-(lastVisible?.[i]??totals[i]);
         if(!diff)return;
+        const side=heading.closest(".tv-side");
+        side.classList.add(diff>0?"increased":"decreased");
         const tag=document.createElement("span");
         tag.className="tv-delta"+(diff<0?" minus":"");
         tag.textContent=(diff>0?"+":"−")+fmt(Math.abs(diff));

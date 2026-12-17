@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 502" fill="none">
+<defs>
+  <linearGradient id="face" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#5288ff"/><stop offset="1" stop-color="#1746ed"/></linearGradient>
+  <linearGradient id="ballot" x1=".3" y1="0" x2=".7" y2="1"><stop stop-color="#fff"/><stop offset=".79" stop-color="#fffef6"/><stop offset="1" stop-color="#d7dbff"/></linearGradient>
+  <pattern id="print" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(25)"><circle cx="3" cy="3" r="1.2" fill="#06143d"/></pattern>
+  <pattern id="mesh" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="1.7" fill="#809ad7"/></pattern>
+  <clipPath id="in"><path d="M0 0H600V230L408 244 208 276 0 210Z"/></clipPath>
+  <g id="spark" stroke="#101b35" stroke-width="4" stroke-linejoin="round"><path fill="#ffca38" d="M0 -35Q5 -5 29 0Q4 4 0 35Q-5 4 -29 0Q-5 -5 0 -35Z"/></g>
+</defs>
+<style>
+@media(prefers-reduced-motion:no-preference){
+ .note{animation:slip 4.7s cubic-bezier(.36,0,.24,1) 1}
+ @keyframes slip{0%{transform:translate(8px,-9px) rotate(1deg);opacity:1}16%,61%{transform:none;opacity:1}74%{transform:translate(-19px,236px);opacity:1}75%{transform:translate(-19px,238px);opacity:0}76%{transform:translate(14px,-23px);opacity:0}95%,100%{opacity:1;transform:none}}
+ .star{transform-box:fill-box;transform-origin:center;animation:blink 2.3s ease 2}
+ @keyframes blink{0%,45%,100%{transform:none}24%{transform:scale(1.21) rotate(14deg)}}
+ .orbit{stroke-dasharray:6 9;animation:travel 4.8s linear 1}
+ @keyframes travel{to{stroke-dashoffset:-120}}
+}
+</style>
+<ellipse cx="307" cy="276" rx="240" ry="158" transform="rotate(-30 307 276)" fill="url(#mesh)" opacity=".43"/>
+<g stroke-linejoin="round" stroke-linecap="round" stroke="#101b35" stroke-width="4">
+ <path class="orbit" d="M109 363C-69 376 75 62 165 133C211 174 93 221 149 76M426 327C583 293 591 83 474 90" stroke-width="2.2" stroke-dasharray="6 9" stroke="#355ec1"/>
+ <path fill="#121e3b" d="M100 421 334 482 547 426 315 369Z"/>
+ <path d="M141 245 357 287 350 467Q350 475 338 473L145 423Q138 421 138 411Z" fill="url(#face)"/>
+ <path d="M140 261 351 310 351 324 140 276Z" fill="#09248c" stroke="none" opacity=".54"/>
+ <path d="M352 285 489 226 471 411Q470 421 461 424L348 472Z" fill="#1636af"/>
+ <path d="M352 291 489 234 471 411Q470 421 461 424L348 472Z" fill="url(#print)" opacity=".6" stroke="none"/>
+ <path d="M344 315 338 461M146 286 145 405" stroke="#94bbff" stroke-width="3"/>
+ <path d="M123 226 356 269 503 215 499 248 350 312 124 263Z" fill="#163bcc"/>
+ <path d="M125 230 355 275 350 312 124 263Z" fill="#3865ff"/>
+ <path d="M125 232 350 280 349 287 125 239Z" fill="#85b6ff" stroke="none"/>
+ <path d="M123 226 275 173Q282 171 290 173L499 209Q509 211 499 217L355 279Q350 282 342 280L124 234Q116 231 123 226Z" fill="#86b8ff"/>
+ <path d="M132 230 277 180 492 214" stroke="#c6e5ff" stroke-width="3"/>
+ <path d="M206 214 244 203 419 233 384 247Z" fill="#101b35"/>
+ <g clip-path="url(#in)">
+ <g class="note">
+ <g transform="rotate(11 320 151)">
+  <path d="M223 34Q223 27 230 27H402Q410 27 410 35V260H223Z" fill="#e8eaff"/>
+  <path d="M215 28Q215 20 223 20H395Q402 20 402 28V257H215Z" fill="url(#ballot)"/>
+  <path d="M235 42H307" stroke-width="9"/>
+  <path d="M236 58H357" stroke="#96a2bb" stroke-width="5"/>
+  <path d="M235 77H382V212H235ZM235 122H382M235 167H382M275 77V212M337 77V212" stroke-width="2.4" stroke="#6f82a7"/>
+  <path d="M249 100H260M249 145H260M249 189H260M288 100H320M288 145H320M288 189H320" stroke="#8d9bb9" stroke-width="6"/>
+  <g transform="translate(351 113) rotate(-19)" stroke="#eb463c" stroke-width="7"><circle r="37" fill="#fffaf4"/><path d="M-8 -21V21M-7 -4 17 10"/></g>
+ </g></g></g>
+ <path d="M208 214 384 247 416 234" stroke-width="4"/>
+ <path d="M407 303 445 287 443 299 405 315Z" fill="#070e34"/>
+ <path d="M404 385 399 425M412 382 408 421M426 377 422 416M432 375 428 413M441 371 436 410" stroke="#89acff" stroke-width="2"/>
+ <g transform="matrix(.99 .23 -.03 1 244 371) rotate(-12)">
+  <circle cx="3" cy="5" r="61" fill="#0b1837"/>
+  <circle r="61" fill="#ffcf45"/>
+  <path d="M-49 28Q-24 62 19 48" stroke="#e9941f" stroke-width="5"/>
+  <path d="M-45 -25Q-36 -46 -7 -51" stroke="#fff3ad" stroke-width="6"/>
+  <path d="M-22 -19V-4M17 -19V-4" stroke-width="11"/>
+  <path d="M-30 12C-21 34 13 42 31 10" stroke-width="6"/>
+ </g>
+ <path d="M200 65 187 34M180 77 151 56M191 101 164 99" stroke-width="6"/>
+ <path d="M448 147 478 130M451 163 474 165" stroke-width="5"/>
+ <path d="M76 282 58 299 73 311 93 292Z" fill="#ff7654"/>
+ <path d="M495 340 518 356 510 377 487 359Z" fill="#ff795b"/>
+ <path d="M468 62C491 62 482 75 502 75L511 52C495 56 489 41 476 45Z" fill="#3b6fff"/>
+ <path d="M77 387Q95 363 114 383Q124 394 110 400Q92 403 91 388Q85 366 110 359" stroke="#305cff" stroke-width="7"/>
+ <path d="M147 191Q109 176 105 151" stroke-width="3" stroke="#2c54ec"/>
+</g>
+<g transform="translate(102 212) rotate(-12)"><use href="#spark" class="star"/></g>
+<g transform="translate(533 175) rotate(9) scale(.88)"><use href="#spark" class="star"/></g>
+<g transform="translate(536 308) scale(.55)"><use href="#spark" class="star"/></g>
+</svg>
