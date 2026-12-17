@@ -1,31 +1,34 @@
 # 학교 AI 업무 도우미 — 중학교 AI교육 운영 사이트
 
-한 중학교(교육부 AI 중점학교)의 AI교육 코디네이터가 한 학기 동안 운영·기록·인수인계에 쓴 사이트.
-빌드 도구 없는 순수 HTML/CSS/JS. **외부 요청 0건** — `file://` 로 열어도 그대로 돈다.
+교사가 **수업 준비·평가·행정 등 하려는 일**을 고르면 업무에 맞는 AI 도구와 사용 순서가 나옵니다. 예문을 복사하거나 같은 안내를 인쇄해 연수 뒤에도 참고할 수 있습니다.
 
-배포: <https://zln02.github.io/noan-ai/> — 첫 화면이 업무별 안내서다. QR 이 가리키는 곳.
+**업무별 안내서 열기**　<https://zln02.github.io/noan-ai/>　·　[인터넷 없이 열기](#로컬에서-보기)　·　[자료 갱신](#갱신하기)
+
+중학교 AI교육 코디네이터로서 교사 12명을 위한 이 사이트를 혼자 기획·개발하고 교원 연수를 두 차례 진행했습니다. 학교에서 자료를 직접 고칠 수 있도록 HTML·CSS·JavaScript로 구성했습니다. 설치나 빌드 없이 저장소의 `index.html`을 열 수 있습니다.
+
+> **교실에서 쓰기 전**　안내서와 연수 자료는 기본 설정에서 외부 서비스에 연결하지 않습니다. 오프라인으로 쓸 큰 발표 자료와 도구 사전 이미지는 미리 열어 두세요. 선택 기능인 의견 보내기는 Supabase를 설정한 경우에만 연결됩니다.
 
 ![키워드 정리 전/후 — 폰 390px에서 본 홈·안내서 카드·아이모두·AI 알기·도움. 왼쪽이 전, 오른쪽이 후](docs/ux/keyword-copy-sheet.png)
 
-<sub>폰 390px, 쪽마다 왼쪽이 전·오른쪽이 후. 숫자는 처음 보이는 글자 수(2026-11). 자세한 기록은 [`docs/ux/keyword-copy-2026-11.md`](docs/ux/keyword-copy-2026-11.md).</sub>
+<sub>화면 폭 390px에서 안내 문구를 줄이기 전과 후를 비교했습니다. 왼쪽이 수정 전, 오른쪽이 수정 후입니다. 숫자는 화면에 처음 보이는 글자 수입니다. [2026년 11월 측정 기록](docs/ux/keyword-copy-2026-11.md)</sub>
 
 ---
 
 ## 무엇을 푸는가
 
-교사 12명, 코디네이터 1명, 한 학기. 문제는 도구가 없는 게 아니라 **있는데 안 쓰는 것**이었다.
+도구 이름을 모르는 교사도 필요한 기능을 찾을 수 있게 첫 화면을 업무별로 나눴습니다.
 
-| 문제 | 이 저장소의 답 |
+| 교사와 운영자의 질문 | 사이트에서 할 수 있는 일 |
 |---|---|
-| 교육청이 이미 준 도구를 찾기 어렵다 | 업무별 안내서 **25장** — 「무엇을 하시려고요?」로 열고, 도구는 카드 안의 한 줄 |
-| 아이모두(교육청 AI 플랫폼)에 무엇이 있는지 아무도 모른다 | 교원 계정으로 46개를 하나씩 열어 본 **도구 사전** |
-| 「토큰」「하네스」 같은 말이 연수를 막는다 | 20초짜리 움직이는 그림 **AI 알기** — 비유 → 진짜 → 다른 점 → 활용 |
-| 연수가 끝나면 화면도 부탁 문장도 사라진다 | 회차별 안내 쪽 — 덱, 그날 쓴 부탁 복사 단추, 인쇄 안내지 |
-| 결과보고서를 학기 끝에 몰아서 써야 한다 | 근무일마다 5분 기록이 그대로 보고서 원천이 되게 |
+| 어떤 도구를 쓸까? | **업무별 안내서 25장**에서 필요한 도구와 순서 확인 |
+| 교육청 AI 플랫폼에는 어떤 기능이 있을까? | 교원 계정으로 하나씩 확인한 **아이모두 도구 46개** 검색 |
+| 토큰이나 하네스는 무슨 뜻일까? | ‘AI 알기’의 20초 애니메이션에서 비유와 사용 예시 확인 |
+| 연수 때 쓴 문장을 다시 볼 수 있을까? | 회차별 자료에서 예문 복사, 발표 자료 열람, 안내지 인쇄 |
+| 학기 말 보고서는 어떻게 준비할까? | 근무일마다 5분씩 정리한 활동 기록을 보고서 작성에 활용 |
 
 ## 숫자로 보기
 
-세어 볼 수 있는 것만 적었다. 기준은 main `fb9a0a4`(2026-11-20). 측정값에는 잰 날을 붙였다.
+자료 기준은 2026년 11월 20일의 main 커밋 `fb9a0a4`입니다. 화면 측정 결과와 교사 이용 실적은 따로 구분합니다.
 
 | 무엇 | 숫자 | 어디서 셌나 |
 |---|---|---|
@@ -44,22 +47,14 @@
 
 ## 설계 원칙
 
-이 저장소에서 봐 주셨으면 하는 건 화면이 아니라 아래 일곱 가지다.
+교실의 인터넷 연결이 불안정해도 안내서를 볼 수 있고, 다음 운영자가 개발 도구 없이 문구를 고칠 수 있게 설계했습니다.
 
-**외부 요청 0건.** CDN·웹폰트·트래킹이 없다. 아이콘은 SVG path 를 저장소에 넣어 쓰고,
-라이브러리(Alpine·three.js·Web Awesome·Open Props 일부)는 `shared/vendor/` 에 라이선스와 함께 들어 있다.
-학교 네트워크가 죽어도 연수가 진행된다. 이건 취향이 아니라 요구사항이었다 —
-강당 와이파이를 믿고 슬라이드를 짤 수 없다. 2회차 덱이 3D 장면과 사진까지 품은 **한 파일 6.8MB** 인 것도 같은 이유다.
+**외부 연결을 줄인 구성.** 아이콘은 SVG로 저장하고 Alpine, three.js, Web Awesome, Open Props 일부를 라이선스와 함께 `shared/vendor/`에 뒀습니다. CDN, 외부 웹폰트, 추적 코드를 쓰지 않습니다. 두 번째 연수의 발표 자료는 사진과 3D 장면을 포함한 6.8MB 파일 하나로 만들었습니다.
 
-> **「외부 요청 0건」의 유일한 예외 — 선택 기능.** 핵심(안내서 카드 · 지시서 복사 · 연수 자료 · 오프라인 설치)은 지금도 앞으로도
-> 외부 요청 없이 돈다. 「이 지시서 도움 됐어요」 같은 **선택 기능**만 Supabase 를 쓸 수 있고,
-> `shared/config.js` 가 비어 있으면(기본값) 꺼져 있어 요청이 0건이다. 켜더라도 anon(공개) 키만 쓰고,
-> 서비스 키는 저장소에 넣지 않으며, 이름·사진·성적은 보내지 않는다. 막히면 한 줄 안내만 보이고 안내서는 그대로 쓴다.
+> **의견 보내기**　`shared/config.js`가 비어 있으면 꺼져 있습니다. 켜면 Supabase에 공개용 키로 연결하고 이름·사진·성적을 보내지 않습니다. 서비스 키는 저장소에 넣지 않습니다. 연결이 끊겨도 안내서는 계속 열립니다. 접근 정책은 `supabase/feedback.sql`과 [설계 기록](docs/ux/ia.md)을 참고하세요.
 > 정책(RLS)은 `supabase/feedback.sql`, 정리는 [`docs/ux/ia.md`](docs/ux/ia.md).
 
-**빌드 도구 없음.** npm run 이 없다. 후임자가 IDE 없이 메모장으로 글자를 고치고 저장하면 반영된다.
-넘겨받을 사람이 개발자가 아니다. `tools/` 의 스크립트는 데이터를 다시 내보내거나 점검할 때만 쓰고,
-돌리지 않아도 사이트는 열린다.
+**빌드 없는 배포.** 기본 화면은 텍스트 편집기로 수정할 수 있습니다. `tools/`의 스크립트는 데이터를 다시 내보내거나 점검할 때 사용합니다.
 
 **데이터는 JSON 한 벌.** `Notion → tools/sync-notion.js → data/*.json → 페이지`.
 토큰은 환경변수로만 읽는다. 저장소에도 브라우저에도 남기지 않는다.
@@ -68,20 +63,13 @@
 그래서 `tools/sync-data.js` 가 JSON 마다 `window.X_DATA` 를 담은 `.js` 를 만든다.
 페이지는 `fetch` 를 먼저 쓰고 막히면 전역 변수로 넘어간다. USB 로 들고 가도 뜬다.
 
-**개인정보 경계를 코드로 지킨다.** 사진·이름·성적은 `private/`(gitignore)와 노션에만.
-sync 스크립트는 내보낼 필드를 **허용 목록**으로 못 박고, 본문에서 사람 이름 같은 문자열이
-잡히면 **아무것도 쓰지 않고 멈춘다.** 사람의 주의력에 기대지 않는다.
-화면 캡처도 같다. 원본은 저장소에 넣지 않고, 가린 사본만 올리고, 가린 곳의 *종류*만 기록에 남긴다.
+**공개할 자료를 제한합니다.** 사진·이름·성적 등은 공개 저장소에서 제외하고 `private/`와 노션에 둡니다. 동기화 스크립트는 허용한 필드만 내보냅니다. 본문에 사람 이름으로 보이는 문자열이 있으면 파일을 쓰기 전에 중단합니다. 캡처는 원본을 제외하고 가린 사본과 가린 정보의 종류만 공개합니다.
 
-**관객을 나눈다.** 선생님(`/`)과 운영(`/ops/`)이 다른 층이다.
-선생님 내비에 「기록」은 없다. `/ops/` 는 링크로만 가고 `noindex` 다.
+**사용자별 동선.** 교사용 첫 화면은 `/`, 운영 메뉴는 `/ops/`입니다. 교사용 메뉴에서 운영 기록으로 연결하지 않습니다. `noindex` 설정은 검색 노출을 제한하므로 비공개 자료는 별도로 보관합니다.
 
-**폰에서 읽히는 것이 먼저다.** 선생님은 쉬는 시간에 폰으로 다시 본다. 그래서 본문 16px, 어떤 글도 14px 밑으로
-내려가지 않고, 누르는 곳은 44px, PC 한 줄은 40em 안쪽이다. 이 규칙은 `shared/readability.css` 한 파일에 모아
-각 쪽의 맨 마지막 스타일시트로 읽는다 — 기존 스타일을 고치지 않고 덮어써서 되돌리기 쉽다.
-글도 같은 생각으로 줄였다. 쪽마다 맨 위에 **「이 페이지에서 할 수 있는 것」 세 줄**, 카드는 **무엇을 · 어디서 · 어떻게 · 주의**
-네 칸, 긴 설명은 **「더 보기」** 안으로. 숫자·단추 이름·날짜는 하나도 바꾸지 않고 말만 덜어 냈다.
-느낌으로 하지 않으려고 `tools/ux-readability.py` 로 18쪽 × 5폭을 재고 고친 뒤 다시 쟀다.
+**휴대전화 가독성.** 본문 16px, 최소 글자 크기 14px, 터치 영역 44px, PC 문단 너비 40em을 목표로 `shared/readability.css`를 각 페이지의 마지막에 적용했습니다. 첫 화면에는 할 수 있는 일을 세 줄로 요약하고, 카드에서는 업무·위치·절차·주의 사항을 먼저 보여 줍니다. 세부 설명은 ‘더 보기’에서 열 수 있습니다.
+
+`tools/ux-readability.py`로 18쪽을 화면 폭 5가지에서 점검했습니다. 전후를 집계한 16쪽에서는 14px 미만 글씨가 **435곳에서 39곳**으로 줄었습니다. 남은 위치는 주로 자료실과 소개 페이지의 작은 표시입니다.
 
 ## 무엇이 들어 있나
 
@@ -100,23 +88,15 @@ sync 스크립트는 내보낼 필드를 **허용 목록**으로 못 박고, 본
 
 ## 어떻게 만들었나 — 교사 스튜디오와 AI
 
-이 사이트는 운영자가 만든 오픈소스 하네스 **[교사 스튜디오(Teacher Studio)](https://github.com/zln02/teacher-studio)** 로 만들고 고쳐 왔다.
-하네스는 AI에게 일하는 순서(레시피)와 도구를 챙겨 주는 틀이다. 2회차 연수에서 선생님들께 설치해 드린 바로 그것이다.
+직접 개발한 오픈소스 수업 자료 제작 도구 **[교사 스튜디오(Teacher Studio)](https://github.com/zln02/teacher-studio)**로 사이트를 만들고 점검했습니다. 두 번째 연수에서는 교사들과 도구 설치를 실습했습니다.
 
-그래서 이 사이트는 하네스의 **실제 시험장**이기도 하다. 고치는 순서는 늘 같았다.
-선생님이나 운영자가 흐릿하게 말한다 — 「가독성 확인 좀 해봐」, 「글이 너무 많지 않게」.
-그 말을 **진단**으로 바꾸고, 고치고, **숫자로 다시 잰다.** 잰 기록은 지우지 않고 `docs/` 에 남긴다.
+- **가독성**　본문 14~15px을 16px로 조정하고 글자 크기·줄 간격·줄 길이·대비·터치 영역을 다시 측정했습니다. [측정 기록](docs/ux/readability-2026-11.md)
+- **안내 문구**　숫자와 버튼 이름, 날짜를 유지하면서 첫 화면에서 읽을 글자 수를 줄였습니다. [문구 비교](docs/ux/keyword-copy-2026-11.md)
+- **화면 캡처**　검토 에이전트 네 개로 캡처 114장을 나눠 점검했습니다. 개인정보가 보이는 부분은 단색으로 덮고, 다른 에이전트가 사본을 재검토했습니다. 판단이 모호한 한 곳도 추가로 가렸습니다. [처리 기록](docs/ux/iamodu-privacy-log.md)
+- **퀴즈 제작**　휴대전화 세로 화면에서 글자가 약 5px인데도 검사를 통과하는 등 15가지 문제를 찾았습니다. [문제와 수정 위치](docs/harness-testbed/2026-11-ai-quiz.md)
+- **추가 검토**　Fable이 처음 방문한 교사의 동선을 검토하고 Opus로 변경안을 다시 확인했습니다. 이 과정에서 위 퀴즈의 반영을 보류했습니다. [검토 기록](docs/ux/fable-review.md)
 
-- **가독성 측정.** 「가독성 확인 좀 해봐」 → `tools/ux-readability.py` 로 글자 크기·줄 간격·한 줄 글자 수·대비·누르는 곳을 18쪽 × 5폭에서 잼 → 본문 14~15px이 원인으로 나옴 → 16px, 14px 미만 435곳 → 39곳. [`docs/ux/readability-2026-11.md`](docs/ux/readability-2026-11.md)
-- **키워드 정리.** 「텍스트를 키워드별로」 → 처음 보이는 글자를 쪽마다 세고, 사실은 그대로 둔 채 말만 덜어 냄. [`docs/ux/keyword-copy-2026-11.md`](docs/ux/keyword-copy-2026-11.md)
-- **개인정보 가리기.** 아이모두 캡처 114장을 검토 에이전트 넷이 나눠 한 장씩 보고 가릴 곳을 정함 → 단색으로 덮은 사본 생성 → 올린 사본을 **다른 에이전트가 다시** 한 장씩 확인(남은 개인정보 0) → 애매한 1곳을 더 가림. [`docs/ux/iamodu-privacy-log.md`](docs/ux/iamodu-privacy-log.md)
-- **하네스 마찰 기록.** 하네스를 「사용자의 AI처럼 그대로」 따라 AI 말 복습 퀴즈를 만들어 보고, 막힌 곳 15개를 심각도와 고칠 위치까지 적음(폰 세로에서 글자 약 5px인데 검사는 PASS 등). 이 기록은 사이트가 아니라 하네스를 고치는 데 쓴다. [`docs/harness-testbed/2026-11-ai-quiz.md`](docs/harness-testbed/2026-11-ai-quiz.md)
-- **검토 패스.** 다른 모델(Fable)이 처음 온 선생님의 길을 따라가며 순위를 매겨 비평하고, Opus가 결정과 최종 검토를 맡았다. 비평이 「합치지 말라」고 하면 합치지 않았다 — 위 퀴즈가 그렇다. [`docs/ux/fable-review.md`](docs/ux/fable-review.md)
-
-**AI 도움에 대해 솔직히 적는다.** 이 저장소의 코드와 글 상당 부분은 운영자의 지시와 검토 아래 AI 에이전트(Claude)가 만들었다.
-커밋 221개 중 180개에 AI 공동 작성 표시가 남아 있다. 무엇을 만들지, 무엇을 버릴지, 무엇이 사실인지는 사람이 정했다 —
-학교에서 실제로 쓰는 화면을 직접 열어 확인하고, 선생님들 반응을 듣고, 결과물을 하나씩 봤다.
-큰 갈림길의 이유는 [`docs/decisions.md`](docs/decisions.md) 에 날짜와 함께 있다.
+Claude가 코드와 문구 작성에 참여했습니다. 운영자는 학교에서 쓰는 화면과 교사 의견을 대조해 반영 범위를 결정했습니다. [주요 결정과 근거](docs/decisions.md)
 
 ## 구조
 
@@ -177,7 +157,7 @@ AI 알기도 같다. `tools/gen-terms.js` 가 `data/terms.json` 의 글로 `term
 
 ## 로컬에서 보기
 
-`index.html` 을 더블클릭한다. 끝이다. 서버도 설치도 필요 없다.
+저장소 전체를 내려받아 압축을 풀고 최상위 폴더의 `index.html`을 브라우저로 여세요. 폴더 구조를 유지하면 별도 서버 없이 안내서를 볼 수 있습니다.
 
 ## 갱신하기
 
@@ -198,9 +178,7 @@ node --test tools/test-portal.js    # 포털 구조 검사
 node tools/check-copy.js            # 1회차 대본이 덱에 남아 있는지
 ```
 
-정직하게 적어 둔다. `test-portal.js` 는 5개 중 3개가 통과하고, 2개(공유 스타일 검사 · `'#' + t.no` 주소 검사)는
-예전부터 실패하던 그대로다. `check-copy.js` 는 24장 시절 대본을 기준으로 해서, 18장으로 줄인 지금 덱에서는
-빠진 문장을 보고한다. 둘 다 새로 생긴 실패가 아니다(2026-11-20 확인).
+**2026년 11월 20일 점검 기록**　`test-portal.js` 5개 중 3개가 통과했습니다. 공유 스타일과 `'#' + t.no` 주소 검사 2개는 실패했습니다. `check-copy.js`는 24장짜리 이전 대본을 기준으로 검사하므로 18장으로 줄인 1회차 자료에서 누락을 보고했습니다.
 
 ## 화면을 고칠 때
 
@@ -216,14 +194,9 @@ PYTHONUTF8=1 py tools/ux-readability.py <출력 폴더>   # 글자 크기 · 줄
 
 ## 결과
 
-*2026-12 결과보고서 작성 시 손으로 채운다. 자동 집계하지 않는다 — 숫자를 자랑하려고
-만든 사이트가 아니라 일을 줄이려고 만든 사이트다.*
+교원 연수를 9월과 11월에 한 차례씩 진행했습니다. 업무별 안내서 25장(A4 가로 인쇄본 28쪽), 아이모두 도구 사전 46개, 도구별 공식 안내 판정 12건을 정리했습니다.
 
-- 연수 __회 · 참석 __명
-- 업무별 안내서 25장 (인쇄본 A4 가로 28쪽)
-- 아이모두 도구 사전 46개
-- 도구별 공식 안내 판정 12건
-- 활동 기록 __건
+교사 12명은 안내 대상입니다. 실제 참석 인원과 활동 기록 건수는 결과보고서에서 별도로 집계하는 항목입니다.
 
 ## 인수인계
 
@@ -244,20 +217,11 @@ PYTHONUTF8=1 py tools/ux-readability.py <출력 폴더>   # 글자 크기 · 줄
 
 ## In English
 
-A public-school operations site built by a single AI-education coordinator at Noan Middle School
-(Naju, Jeonnam, Korea) over one semester. Plain HTML/CSS/JS — **no build step, no CDN, no
-tracking, zero external requests** — because the school's Wi-Fi cannot be trusted during a
-teacher-training session, and the person inheriting this repository is not a developer.
+I built and maintained this site as the AI education coordinator at Noan Middle School in Naju, Korea. Teachers can choose a task, copy an example prompt and print the same guide. Open `index.html` from a local copy of the repository. No build step is required.
 
-Four things are worth a look. **The privacy boundary is enforced in code, not in a policy
-document**: the Notion sync ships an allow-list of exportable fields and halts the whole
-export when a string that looks like a student's name appears in the body text; screenshots
-are masked, re-checked by a second agent, and logged by *kind* of data only.
-**Every JSON file has a generated JS twin** (`window.X_DATA`) so that pages still render from a
-USB stick when Chrome blocks `fetch` on `file://`. **The same JSON produces both the web
-guide and the printed A4 booklet**, so screen and paper cannot drift apart. And **readability
-is measured, not guessed**: a 16px body, a 14px floor, 44px tap targets and ~40em lines, checked
-with a script across 18 pages and 5 viewport widths.
+The default site uses local assets. The optional feedback feature connects to Supabase only when configured. For offline use, open large training files and screenshots in advance. Exports include only approved fields and stop if the sync script detects a possible student name. Screenshots are masked and checked again.
+
+The site and print guide share JSON data. A generated JavaScript copy loads when the browser blocks local `fetch` requests. I checked 18 pages at five viewport widths. Across the 16 pages in the comparison, the number of text elements smaller than 14px fell from 435 to 39. The design targets 16px body text, 44px touch targets and a 40em line width.
 
 The site was built and maintained with the author's open-source agent harness,
 [Teacher Studio](https://github.com/zln02/teacher-studio), and doubles as its live test bed:
