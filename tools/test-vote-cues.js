@@ -42,7 +42,24 @@ read(null);
 assert.equal(tally(0,0,0,0,5), "");
 assert.equal(tally(3,2,0,0,5), "close"); // Five-paper practice
 
+// Music follows the visible state, never the team number or predictions.
+const choose = context.musicFor;
+const counting = (a,b,prior,hold=0) =>
+  choose("counting", {a,b,total:a+b+hold,expected:63,hold}, prior);
+assert.equal(choose("ready"), "ready");
+assert.equal(counting(15,16), "count");
+assert.equal(counting(16,16), "race");
+assert.equal(counting(17,16,"race",1), "count");
+assert.equal(counting(19,16,"race"), "race");
+assert.equal(counting(21,16,"race"), "count");
+assert.equal(counting(22,20,"count"), "race");
+assert.equal(counting(31,32,"race"), "review");
+assert.equal(choose("review"), "review");
+assert.equal(choose("quiet"), "");
+assert.equal(choose("win1"), "victory");
+assert.equal(choose("win2"), "victory");
 const assets = fs.readFileSync(path.join(base, "sw.js"), "utf8");
+assert.doesNotMatch(assets, /vote\/audio\/(?:winter-)?(?:count|finale)\.mp3/);
 for (const file of fs.readdirSync(path.join(base,"vote/audio"))) {
   if(file.endsWith(".mp3")) assert.ok(assets.includes("vote/audio/"+file), "Uncached: "+file);
 }
