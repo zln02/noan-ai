@@ -27,7 +27,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
   const link = target => base+"#"+target+"="+id+"."+(target==="screen"?viewKey():target==="scan"?joinKey():secret);
   const button = (act,text,style="",more="") => '<button type="button" data-act="'+act+'" class="'+style+'" '+more+'>'+text+'</button>';
   const input = (name,title,value="",attrs="") => '<label>'+title+'<input name="'+name+'" value="'+esc(value)+'" required '+attrs+'></label>';
-  const pinField = (label="선관위 번호") => input("pin",label,"",'type="password" autocomplete="off" inputmode="numeric" maxlength="8" pattern="[0-9]{6,8}" placeholder="숫자 6~8자리"');
+  const pinField = (label="선관위 번호") => input("pin",label,"",'type="password" autocomplete="off" inputmode="numeric" pattern="[0-9]{4,}" title="숫자만 4자리 이상 입력하세요." placeholder="숫자 4자리 이상"');
   const num = 'type="number" inputmode="numeric" min="1" max="99999" step="1"';
   const submit = title => '<button class="primary wide" type="submit">'+title+'</button>';
   const field = (heading,copy) => '<h2>'+heading+'</h2><p>'+copy+'</p>';
@@ -101,7 +101,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       <details ${!practice?"open":""}><summary>기호와 후보 이름</summary>
       ${button("import","명단 파일 불러오기","quiet")}<input id="roster" type="file" hidden accept=".json">
       <div class="pair">${team.map((t,i)=>'<section class="team t'+i+'">'+input('no'+i,'기호',t.no,num.replace('99999','99'))+roles.map((r,j)=>input("name"+i+j,r,edit||practice||copied?t.names[j]:"",'type="text" maxlength="12" placeholder="이름"')).join("")+'</section>').join("")}</div></details>`}
-      ${edit?"":pinField("선관위 번호 정하기")+'<p>휴대폰 연결과 당선 발표에 이 번호를 써요. 숫자 6~8자리로 정하고 따로 적어 두세요.</p>'}
+      ${edit?"":pinField("선관위 번호 정하기")+'<p>휴대폰 연결과 당선 발표에 이 번호를 써요. 숫자 4자리 이상으로 정하고 선관위만 보관하세요.</p>'}
       ${submit(edit?"수정한 내용 저장":trial?"연습 시작":"채널 만들기")}${button("cancel","돌아가기","wide quiet")}</form>`,trial?"small":"narrow");
     window.scrollTo(0,0);
     const f=$("#setup");
@@ -124,7 +124,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       if (val.title.length>36 || val.school.length>30 || teams.some(t=>t.names.some(n=>n.length>12)))
         return message("선거 이름은 36자, 학교 이름은 30자, 후보 이름은 12자까지 적어 주세요.");
       if(!edit){
-        if(!validElectionPin(val.pin))return message("같은 숫자 반복이나 123456 같은 번호는 피하세요.");
+        if(!validElectionPin(val.pin))return message("숫자만 4자리 이상 입력하세요.");
         mode="chair"; id=rand(); secret=makeKey(); device=makeKey();
         await deviceFor(val.pin,true); save(key()+".active",device,sessionStorage);
       }

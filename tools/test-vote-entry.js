@@ -30,9 +30,13 @@ async function paper(page) {
   await page.click(".vs-exit");
   await page.click('[data-act="try"]');
   assert.equal(await page.locator("#setup input").count(), 1);
-  await page.fill("#setup input", "123456");
+  for (const value of ["0123", "0000", "123456", "123456789012", "123", "123a", "12 34"]) {
+    await page.fill("#setup input", value);
+    assert.equal(await page.inputValue("#setup input"),value);
+    assert.equal(await page.locator("#setup input").evaluate(n=>n.checkValidity()), /^\d{4,}$/.test(value));
+  }
   await page.click("#setup button[type=submit]");
-  await page.waitForSelector("#paper-note:visible");
+  assert.equal(await page.locator("#setup input:invalid").count(), 1);
   await page.click('[data-act="cancel"]');
   await page.click('[data-act="new"]');
   assert.equal(await page.locator('#setup input[type=password]').count(), 1);
@@ -46,7 +50,7 @@ async function paper(page) {
 }
 
 async function booth(page) {
-  const pin = "728405"; // throwaway, local browser only
+  const pin = page.viewportSize().width < 400 ? "0000" : "012345678901"; // throwaway, local browser only
   await page.click("#h-elect");
   await page.click("#i-skip");
   await page.fill("#s-title", "기표소 동작 확인");

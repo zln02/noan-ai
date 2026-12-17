@@ -18,7 +18,7 @@ LIVE = run_path(str(Path(__file__).with_name("test-vote-live.py")))
 MIGRATION = LIVE["MIGRATIONS"] / "20261217190000_vote_room.sql"
 ID = "1" * 32
 ADMIN, JOIN, OWNER, OTHER_ADMIN, A, B, UNKNOWN = (c * 64 for c in "abcdef0")
-PIN, WRONG = "625319", "625318"
+PIN, WRONG = "0123", "0124"
 LABELS, EDITED = "Ab_9-" * 16, "X7_z-" * 16
 EMPTY = [0, 0, 0, 0]
 
@@ -208,11 +208,39 @@ def check_removal(db, uri):
     print("PASS paused chair correction, concurrent double removal, audit and stale undo")
 
 
+def check_pin_upgrade(db):
+    fields = dict(admin=ADMIN, join=JOIN, labels=LABELS, practice=True, eligible=5)
+    db.execute("set role anon")
+    old = "625319"
+    version = ok(rpc(db, "create", OWNER, pin=old, **fields), "ready")
+    db.execute("reset role")
+    db.execute((MIGRATION.parent / "20261218031500_vote_room_pin.sql").read_text())
+    db.execute("set role anon")
+    ok(rpc(db, "join", A, join=JOIN, pin=old), "ready")
+    assert rpc(db, "close", OWNER, version=version, pin=old)["ok"]
+    for invalid in (None, 1234, "", "123", "음악", "1a23", "1234 ", "1234\n"):
+        reject(rpc(db, "create", OWNER, pin=invalid, **fields))
+    for valid in ("0000", "123456", "987654321012", "1"*80):
+        v = ok(rpc(db, "create", OWNER, pin=valid, **fields), "ready")
+        reject(rpc(db, "join", A, join=JOIN, pin=valid[:-1]+"9"))
+        ok(rpc(db, "join", A, join=JOIN, pin=valid), "ready")
+        reject(rpc(db, "close", OWNER, version=v, pin="0999"))
+        assert rpc(db, "close", OWNER, version=v, pin=valid)["ok"]
+    ok(rpc(db, "create", OWNER, pin=PIN, **fields), "ready")
+    for _ in range(5):
+        assert rpc(db, "join", A, join=JOIN, pin=WRONG)["reason"] == "pin"
+    assert rpc(db, "join", A, join=JOIN, pin=PIN)["reason"] == "locked"
+    db.execute("reset role")
+    db.execute("truncate private.vote_room cascade")
+    print("PASS existing channel, four or more digits, leading zero, long PIN, malformed PIN, lockout")
+
+
 def check(uri):
     with connect(uri) as db:
         LIVE["install"](db)
         db.execute(MIGRATION.read_text())
         db.execute((MIGRATION.parent / "20261217201000_vote_room_remove.sql").read_text())
+        check_pin_upgrade(db)
         db.execute("set role anon")
         check_ready(db)
         check_counts(db, uri)

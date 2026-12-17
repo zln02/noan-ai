@@ -923,13 +923,13 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
     ov.innerHTML = "";
     var box = el('<div class="pad"><h3>' + esc(title) + '</h3><div class="hint">' + esc(hint || "") + '</div><div class="dots"></div><div class="keys"></div></div>');
     var dots = box.querySelector(".dots"), keys = box.querySelector(".keys"), hintEl = box.querySelector(".hint");
-    function paint() { dots.textContent = val.replace(/./g, "●"); }
+    function paint() { dots.textContent = val.length > 6 ? "●●●● · " + val.length + "자리" : "●".repeat(val.length); }
     ["1", "2", "3", "4", "5", "6", "7", "8", "9", "취소", "0", "지움"].forEach(function (k) {
       var b = document.createElement("button"); b.type = "button"; b.textContent = k; if (isNaN(+k)) b.className = "fn";
       b.addEventListener("click", function () {
         if (k === "취소") { close(); if (opts.onCancel) opts.onCancel(); return; }
         if (k === "지움") { val = val.slice(0, -1); paint(); return; }
-        if (val.length < (opts.max || 8)) { val += k; paint(); }
+        if (!opts.max || val.length < opts.max) { val += k; paint(); }
       });
       keys.appendChild(b);
     });
@@ -1165,7 +1165,7 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
       '<section class="card wz" data-step="1"><h2>2. 투표 내용</h2><div class="note">회장·부회장을 따로 뽑으면 「투표 추가」로 두 개를 만드세요. 한 팀으로 나오면 후보자 이름에 두 사람을 같이 적으세요. 후보자가 한 명이면 투표 방식을 「찬성·반대」로 바꾸세요.</div>' + racesHtml +
       '<div class="row" style="justify-content:flex-start"><button type="button" class="mini" id="s-addr">＋ 투표 추가</button></div></section>' +
       '<section class="card wz" data-step="2"><h2>3. 선관위 번호</h2><div class="note">선관위만 아는 번호 하나를 정하세요. 학생에게 알려 주지 마세요.</div>' +
-      '<div class="two"><div><label for="s-pin">선관위 번호 (숫자 6~8자리)</label><input type="password" inputmode="numeric" id="s-pin" autocomplete="off" value="' + esc(draft.pin) + '"></div>' +
+      '<div class="two"><div><label for="s-pin">선관위 번호 (숫자 4자리 이상)</label><input type="password" inputmode="numeric" id="s-pin" autocomplete="off" value="' + esc(draft.pin) + '"></div>' +
       '<div><label for="s-pin2">같은 번호 한 번 더</label><input type="password" inputmode="numeric" id="s-pin2" autocomplete="off" value="' + esc(draft.pin2) + '"></div></div>' +
       '<details class="more"' + (draft.staffOn ? " open" : "") + '><summary>학생 한 명씩 투표 열기 (선택)</summary>' +
       '<label style="display:flex;align-items:flex-start;gap:10px;margin-top:0"><input type="checkbox" id="s-staffon"' + (draft.staffOn ? " checked" : "") + ' style="width:22px;height:22px;flex:none;margin-top:2px"><span>다음 학생이 투표하기 전에 선관위가 같은 번호로 열어 줍니다. 번호가 보이지 않게 가리고 입력하세요.</span></label>' +
@@ -1212,7 +1212,7 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
       return "";
     }
     function checkPins() {
-      if (!validElectionPin(draft.pin)) return "선관위 번호는 숫자 6~8자리로 정하세요. 반복되는 숫자나 123456 같은 번호는 쓸 수 없어요.";
+      if (!validElectionPin(draft.pin)) return "선관위 번호는 숫자만 4자리 이상 입력하세요.";
       if (draft.pin !== draft.pin2) return "선관위 번호 두 칸이 서로 달라요.";
       return "";
     }
@@ -1594,7 +1594,7 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
         var m = parseInt(v, 10), same = m === st.ballots;
         function close() { if (blocked()) return; st.roster = m; st.phase = "closed"; logEvent("roster", "투표용지 " + st.ballots + "장 · 서명 " + m + "명 · " + (same ? "같음" : "다름")); logEvent("close"); if (saveState()) viewResults(); }
         if (same) close(); else confirmBox("투표용지는 " + st.ballots + "장인데 명부 서명은 " + m + "명입니다. 마감 전에 명부와 표를 대조하세요. 다시 확인해 보시겠어요?", "그대로 마감", close, "다시 확인");
-      });
+      }, {max:8});
     }
     draw();
   }
@@ -2972,7 +2972,7 @@ function createVoteScreen(host, onQuit) {
     const root = show('<h1>개표 이어받기</h1><p class="lead">앞 기기에서 전송이 끝났는지 먼저 확인해 주세요.<br>인계하면 이 기기 한 대만 입력할 수 있어요.</p>' +
       '<div class="row"><button id="resume-pin" class="btn">선관위 번호 입력</button><button id="resume-back" class="btn ghost">선거 목록으로</button></div>');
     function ask() {
-      askCode("선관위 번호","기존 선거를 만들 때 정한 4~8자리 번호",pin=>{
+      askCode("선관위 번호","기존 선거를 만들 때 정한 선관위 번호",pin=>{
         if (pin.length < 4) return false;
         busyBox("마지막 집계를 확인하고 있어요…");
         receive(id,admin,sha256(salt+"|admin|"+pin)).catch(()=>alertBox("개표 백업을 확인하지 못했습니다. 원래 기기와 링크를 확인해 주세요."));
@@ -3115,7 +3115,7 @@ function createVoteScreen(host, onQuit) {
   document.addEventListener("contextmenu", function (e) { if (!document.body.classList.contains("paper-room")) e.preventDefault(); });
   migrate();
   function validElectionPin(pin) {
-    return /^\d{6,8}$/.test(pin) && !/^(123456|654321|12345678|87654321|([0-9])\2+)$/.test(pin);
+    return typeof pin === "string" && /^\d{4,}$/.test(pin);
   }
   function roomRoute() { return !location.hash || /^#(new|try)$|^#(chair|screen|scan)=/.test(location.hash); }
   function openRoom(roster) {
