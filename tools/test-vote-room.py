@@ -30,7 +30,8 @@ def rpc(db, op, device=None, **fields):
         request.setdefault("epoch",0)
     if device is not None:
         request["device"] = device
-    result = db.execute("select public.vote_room(%s)", (Jsonb(request),)).fetchone()[0]
+    query = "select public.vote_room_remove(%s)" if op == "remove" else "select public.vote_room(%s)"
+    result = db.execute(query, (Jsonb(request),)).fetchone()[0]
     assert isinstance(result, dict), (op, result)
     return result
 
@@ -183,14 +184,45 @@ def check_announcement(db):
     print("PASS announcement PIN, final result and write lock")
 
 
+def check_removal(db, uri):
+    v = board(db, "counting", EMPTY)
+    reject(rpc(db, "remove", OWNER, kind="a", version=v))
+    v = ok(rpc(db, "count", A, seq=1, kind="a"), "counting", [1,0,0,0])
+    reject(rpc(db, "remove", OWNER, kind="a", version=v))
+    v = ok(rpc(db, "pause", OWNER, version=v), "counting")
+    for device in [B, A, None, UNKNOWN]:
+        reject(rpc(db, "remove", device, kind="a", version=v))
+    for kind in ["invalid", "hold", "b", "undo", None]:
+        reject(rpc(db, "remove", OWNER, kind=kind, version=v))
+    job = dict(op="remove", device=OWNER, kind="a", version=v)
+    results = race(uri, job, dict(job,device=OTHER_ADMIN))
+    assert sorted(x["ok"] for x in results) == [False, True]
+    reject(rpc(db, **job))
+    v = board(db, "counting", EMPTY)
+    log = rpc(db,"read",OWNER,log=True)["log"]
+    assert [x[2] for x in log].count("remove/a") == 1
+    assert rpc(db, "read", A)["mine"]["undo"] is None
+    ok(rpc(db, "resume", OWNER, version=v), "counting")
+    reject(rpc(db, "count", A, seq=2, kind="undo", epoch=2))
+    reject(rpc(db, "count", A, seq=2, kind="invalid", epoch=0))
+    print("PASS paused chair correction, concurrent double removal, audit and stale undo")
+
+
 def check(uri):
     with connect(uri) as db:
         LIVE["install"](db)
         db.execute(MIGRATION.read_text())
+        db.execute((MIGRATION.parent / "20261217201000_vote_room_remove.sql").read_text())
         db.execute("set role anon")
         check_ready(db)
         check_counts(db, uri)
         check_announcement(db)
+        reject(rpc(db, "remove", OWNER, version=board(db,"announced",[3,1,1,0]),kind="a"))
+        db.execute("reset role")
+        db.execute("truncate private.vote_room cascade")
+        db.execute("set role anon")
+        check_ready(db)
+        check_removal(db,uri)
 
 
 if __name__ == "__main__":

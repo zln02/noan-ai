@@ -2303,7 +2303,7 @@ body:has(.launch) #top{display:none}
   }
 
 function createVoteScreen(host, onQuit) {
-  let state, labels, race = 0, page = 0, timer, dead = false;
+  let state, labels, lastVisible, race = 0, page = 0, timer, dead = false;
   host.classList.add('vscreen');
   // Only fixed artwork and controls go through the HTML parser.
   host.innerHTML = `
@@ -2479,6 +2479,23 @@ function createVoteScreen(host, onQuit) {
           score.animate([{transform:'scale(.95)'},{transform:'scale(1.07)'},{transform:'scale(1)'}],{duration:280});
       });
     }
+    // Compare visible totals only. Never reveal a score during a pause or review.
+    if(changed) lastVisible=null;
+    if(next.phase==="counting" && names?.teams && next.races[race].counts && !next.delayed){
+      const totals=next.races[race].counts;
+      board.querySelectorAll(".tv-heading").forEach((heading,i)=>{
+        const diff=totals[i]-(lastVisible?.[i]??totals[i]);
+        if(!diff)return;
+        const tag=document.createElement("span");
+        tag.className="tv-delta"+(diff<0?" minus":"");
+        tag.textContent=(diff>0?"+":"−")+fmt(Math.abs(diff));
+        heading.append(tag);
+        if(tag.getBoundingClientRect().left-heading.querySelector(".vs-score").getBoundingClientRect().right<12)
+          tag.classList.add("tight");
+        setTimeout(()=>tag.remove(),1700);
+      });
+      lastVisible=totals.slice();
+    }else if(!next.paused) lastVisible=null;
     if (changed || wasSingle !== get('page').hidden) rotate();
   }
   function status(text, offline) {

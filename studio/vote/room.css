@@ -170,3 +170,54 @@ body.paper-room{background:#f3f6fb;color:#122341;display:block;font-family:-appl
 .pr .tally #mine{font-size:15px}
 .pr .sheet p:last-child{margin-bottom:0}
 @media(max-width:360px){.pr .tally #mine{font-size:13px}.pr .barline .quiet{font-size:14px}}
+
+/* Stable touch targets during saves, separate feedback for counts and corrections. */
+.pr .tally .tap-track{height:4px;margin:9px 1px 2px;overflow:hidden;border-radius:4px}
+.pr .cooling .tap-track:before{content:"";display:block;height:100%;background:#1b70cc;transform-origin:left}
+.pr .tally .ack{gap:6px;min-height:54px;margin:0 0 10px}
+.pr .ack button{padding:8px 12px;border-radius:12px}
+.pr .ack button:enabled{background:#eaf1ff}
+.pr .ack button:enabled:before{content:"";width:17px;height:17px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23174fc7' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4 3 9l5 5M3 9h11a6 6 0 0 1 0 12h-4'/%3E%3C/svg%3E")}
+.pr .ack.saved #ack:before{content:"✓";margin-right:.35em}
+.pr .ack.saved #ack{color:#09654b}
+.pr .tally.freeze #ack,.pr .tally.saving #ack{color:#814314}
+.pr .tally:is(.saving,.cooling):not(.freeze) .keys-paper button{filter:none;opacity:1}
+.pr #deduct[open]{border-bottom:1px solid var(--rule);padding-bottom:16px}
+.pr #deduct[open]+details{margin-top:0;border:0}
+.pr #deduct[open] summary,.pr #deduct #removed{color:#873a0c;font-weight:750}
+.pr #deduct .deduct-btn:enabled{color:white;background:#9f350d}
+.pr #deduct #removed:not(:empty){background:#fff2da;padding:12px;border-radius:12px}
+.pr .manage [data-act="pause"]:enabled{box-shadow:inset 0 0 0 1px #bfd5ff}
+.pr .panels:has(.freeze) .manage [data-act="pause"]:enabled{color:white;background:var(--blue)}
+@media(max-width:365px){.pr .tally .ack{display:grid;grid-template-columns:1fr auto}.pr .ack button{padding:8px;gap:3px}.pr .ack.saved #ack:before{content:none;margin:0}}
+.tv .tv-heading{position:relative}
+.tv .tv-delta{position:absolute;right:0;line-height:1.3;letter-spacing:0;border-radius:100px;background:var(--team);color:#06142b;padding:.12em .42em;font-weight:850;font-size:.8em;font-variant-numeric:tabular-nums}
+.tv .tv-delta.minus{background:#111d38;color:var(--cream);box-shadow:inset 0 0 0 2px #fff9}
+@media(prefers-reduced-motion:no-preference){
+ .tv-delta{animation:tally-bump 1.7s ease-out both;--dir:.5em}
+ .tv-delta.minus{--dir:-.5em}
+ @keyframes tally-bump{0%{opacity:0;transform:translateY(var(--dir)) scale(.85)}15%,74%{opacity:1;transform:none}100%{opacity:0;transform:translateY(calc(-1 * var(--dir)))}}
+ .pr .cooling .tap-track:before{animation:tap-wait var(--tap-delay) linear both}
+ @keyframes tap-wait{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+ .pr .ack.saved #ack,.pr #removed:not(:empty),.pr details[open]>div,.pr .progress [aria-current]{animation:pr-confirm .25s ease-out}
+ @keyframes pr-confirm{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:none}}
+ .pr progress::-webkit-progress-value{transition:width .24s ease-out}
+}
+.pr .tally p,.pr #deduct p{word-break:keep-all}
+.pr .tally.cooling:not(.freeze) :is(.keys-paper,.minor) button:disabled{opacity:.72}
+.pr .tally .tap-track{background:transparent}
+.pr .tally.cooling .tap-track{background:#e2eafa}
+.pr .tally #ack{font-variant-numeric:tabular-nums}
+.tv .tv-figure strong{letter-spacing:-.012em;font-variant-numeric:tabular-nums}
+.tv .tv-heading{white-space:nowrap}
+.tv .tv-heading .tv-delta.tight{position:static;font-size:.7em}
+.tv .tv-heading:has(.tight){font-size:1.22em;gap:.25em}
+.tv .tv-heading:has(.tight) .vs-score{padding-left:.25em}
+.tv .tv-victory h1 em{margin-left:.16em}
+.tv .tv-confetti{mask-image:linear-gradient(90deg,black 10%,transparent 34% 66%,black 90%)}
+@media(prefers-reduced-motion:no-preference){
+ .tv .tv-gain .vs-score{animation:pr-score .65s ease-out}
+ @keyframes pr-score{25%{color:var(--team)}}
+ .tv .tv-legend strong{animation:pr-gap .38s ease-out}
+ @keyframes pr-gap{from{opacity:.6}to{opacity:1}}
+}
