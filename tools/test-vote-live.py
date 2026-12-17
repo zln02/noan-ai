@@ -200,12 +200,14 @@ def check_inputs(db):
 
 def check_state(db):
     invalid = [None, "x", [], {}, True, dict(COUNT, log=[]), dict(COUNT, password="x"),
-               dict(COUNT, phase="ready"), dict(COUNT, phase="checking")]
+               dict(COUNT, phase="ready"), dict(COUNT, phase="checking"), dict(COUNT, phase="review")]
     for key in COUNT:
         invalid.append({k: v for k, v in COUNT.items() if k != key})
     for key, values in {
         "phase": [None, 1, "open"], "practice": [None, "true", 0],
         "voters": [None, -1, 0.5, "1", True, 1000001, 10**100],
+        "expected": [None, -1, 0.5, "1", True, 1000001, 10**100],
+        "delayed": [None, 0, 1, "true", "false", [], {}],
         "focus": [None, -1, 2, 0.1, "0", False],
         "races": [None, {}, [], [None], [1], [PICK] * 21],
     }.items():
@@ -237,6 +239,65 @@ def check_state(db):
     print(f"PASS {len(invalid)} invalid states, seq, backup and key validation")
 
 
+def check_announcement(db):
+    result = dict(PICK, numbers=[2, 9], total=9, counts=[3, 5, 1])
+    final = dict(READY, phase="announced", voters=9, expected=9, races=[result])
+    hidden = dict(final, phase="counting", delayed=True, races=[dict(result, counts=None)])
+    review = dict(hidden, phase="review")
+    ready = dict(READY, delayed=True, expected=0, races=[dict(PICK, numbers=[2, 9])])
+
+    written(start(db, state=dict(ready, delayed=False, expected=1000000)), 0)
+    for invalid in [
+        {k: v for k, v in final.items() if k != "expected"},
+        dict(final, expected=8), dict(final, expected=10), dict(final, voters=8),
+        dict(final, races=[result, result]),
+        dict(final, expected=0, races=[dict(result, total=0, counts=[0, 0, 0])]),
+        dict(final, races=[dict(YES, total=9, counts=[3, 5, 1])]),
+        dict(final, races=[COUNT["races"][0]]),
+        dict(final, races=[dict(result, numbers=[2], counts=[8, 1])]),
+    ]:
+        reject(send(db, 1, invalid), "bad_input")
+    for counts in (None, [4, 4, 1], [3, 5, 0], [3, 6], [3, 5, 1, 0],
+                   [3, "5", 1], [3.5, 4.5, 1], [-1, 9, 1]):
+        reject(send(db, 1, dict(final, races=[dict(result, counts=counts)])), "bad_input")
+
+    reject(send(db, 1, hidden), "bad_input")
+    written(send(db, 1, ready), 1)
+    for phase in ("counting", "closed", "review"):
+        reject(send(db, 2, dict(final, delayed=True, phase=phase)), "bad_input")
+    written(send(db, 2, hidden), 2)
+    assert read(db)["state"] == hidden
+    reject(send(db, 3, dict(hidden, delayed=False)), "bad_input")
+    reject(send(db, 3, dict(final, phase="counting")), "bad_input")
+    written(send(db, 3, ready), 3)
+    reject(send(db, 4, dict(ready, delayed=False)), "bad_input")
+    written(send(db, 4, review), 4)
+    assert read(db)["state"] == review
+    reject(send(db, 5, final), "bad_input")
+    announced = dict(final, delayed=True)
+    published = send(db, 5, announced)
+    written(published, 5)
+    assert send(db, 5, announced) == published
+    for changed in (review, dict(announced, voters=10),
+                    dict(announced, races=[dict(result, counts=[5, 3, 1])])):
+        reject(send(db, 6, changed, next_owner="d" * 64), "bad_input")
+    assert read(db) == dict(published, state=announced, labels=LABELS)
+    new_owner = "e" * 64
+    written(send(db, 6, announced, BACKUP + "x", next_owner=new_owner), 6)
+    assert resume(db) == dict(ok=True, seq=6, state=announced, labels=LABELS, backup=BACKUP + "x")
+    reject(send(db, 7, review, owner=new_owner), "bad_input")
+    assert stop(db, new_owner) == {"ok": True}
+
+    # An existing broadcast may start in counting with the default delayed=false.
+    written(start(db, state=COUNT), 0)
+    written(send(db, 1, dict(COUNT, delayed=False)), 1)
+    reject(send(db, 2, hidden), "bad_input")
+    written(send(db, 2, dict(review, delayed=False)), 2)
+    written(send(db, 3, dict(final, voters=0)), 3)
+    assert stop(db) == {"ok": True}
+    print("PASS delayed counting, review, announcement validation, final state lock and handoff")
+
+
 def check(uri):
     def connect():
         return psycopg.connect(uri, autocommit=True, options="-c statement_timeout=10000")
@@ -258,6 +319,7 @@ def check(uri):
         check_access(admin, db)
         check_code(admin, db)
         check_inputs(db)
+        check_announcement(db)
 
         first = start(db)
         created = written(first, 0)

@@ -17,6 +17,7 @@ create table if not exists private.vote_live (
   backup     text not null,
   seq        integer not null default 0 check (seq >= 0),
   state      jsonb not null,
+  delayed_locked boolean not null default false,
   updated_at timestamptz not null,
   expires_at timestamptz not null
 );
@@ -32,20 +33,23 @@ language plpgsql immutable set search_path = ''
 as $$
 declare
   uint_pattern constant text := '^(0|[1-9][0-9]{0,5}|1000000)$';
+  phase text := p_state ->> 'phase';
   races jsonb := p_state -> 'races';
   race jsonb;
   item jsonb;
   numbers integer[];
-  expected integer;
+  count_length integer;
   tally integer;
 begin
   if jsonb_typeof(p_state) is distinct from 'object' or pg_column_size(p_state) > 32768 then
     return false;
   end if;
-  if (p_state - array['phase','practice','voters','focus','races'] = '{}'::jsonb
-      and p_state ->> 'phase' in ('ready','counting','checking','closed')
+  if (p_state - array['phase','practice','voters','expected','delayed','focus','races'] = '{}'::jsonb
+      and phase in ('ready','counting','checking','review','announced','closed')
       and jsonb_typeof(p_state -> 'practice') = 'boolean'
       and (p_state -> 'voters')::text ~ uint_pattern
+      and (not (p_state ? 'expected') or (p_state -> 'expected')::text ~ uint_pattern)
+      and (not (p_state ? 'delayed') or jsonb_typeof(p_state -> 'delayed') = 'boolean')
       and (p_state -> 'focus')::text ~ '^(0|[1-9]|1[0-9])$'
       and jsonb_typeof(races) = 'array') is not true then
     return false;
@@ -81,21 +85,32 @@ begin
         end if;
         numbers := array_append(numbers, item::integer);
       end loop;
-      expected := cardinality(numbers) + 1;  -- 기호 순서대로, 마지막은 무효표
+      count_length := cardinality(numbers) + 1;  -- 기호 순서대로, 마지막은 무효표
     else
       if race -> 'numbers' <> '[]'::jsonb then
         return false;
       end if;
-      expected := 3;  -- 찬성, 반대, 무효
+      count_length := 3;  -- 찬성, 반대, 무효
     end if;
 
-    if race -> 'counts' = 'null'::jsonb then
+    if phase = 'announced' then
+      if jsonb_array_length(races) <> 1 or race ->> 'kind' <> 'pick' or count_length <> 3
+         or race -> 'total' is distinct from p_state -> 'expected'
+         or (race ->> 'total')::integer = 0
+         or ((p_state ->> 'voters')::integer > 0
+             and (race ->> 'total')::integer > (p_state ->> 'voters')::integer)
+         or race -> 'counts' = 'null'::jsonb then
+        return false;
+      end if;
+    elsif race -> 'counts' = 'null'::jsonb then
       continue;
-    end if;
-    if p_state ->> 'phase' in ('ready','checking') or jsonb_typeof(race -> 'counts') <> 'array' then
+    elsif phase in ('ready','checking','review') or p_state -> 'delayed' = 'true'::jsonb then
       return false;
     end if;
-    if jsonb_array_length(race -> 'counts') <> expected then
+    if jsonb_typeof(race -> 'counts') <> 'array' then
+      return false;
+    end if;
+    if jsonb_array_length(race -> 'counts') <> count_length then
       return false;
     end if;
     tally := 0;
@@ -105,7 +120,8 @@ begin
       end if;
       tally := tally + item::integer;
     end loop;
-    if tally <> (race ->> 'total')::integer then
+    if tally <> (race ->> 'total')::integer
+       or (phase = 'announced' and race -> 'counts' -> 0 = race -> 'counts' -> 1) then
       return false;
     end if;
   end loop;
@@ -175,9 +191,10 @@ begin
     if (select count(*) from private.vote_live) >= 200 then
       return jsonb_build_object('ok', false, 'reason', 'full');
     end if;
-    insert into private.vote_live(id, owner_hash, admin_hash, secret_hash, state, backup, labels, updated_at, expires_at)
+    insert into private.vote_live(id, owner_hash, admin_hash, secret_hash, state, delayed_locked,
+                                  backup, labels, updated_at, expires_at)
       values (p_id, owner_digest, extensions.digest(left(p_secret, 32), 'sha256'), secret_digest,
-              p_state, p_backup, p_labels, stamp, stamp + interval '24 hours')
+              p_state, p_state ->> 'phase' <> 'ready', p_backup, p_labels, stamp, stamp + interval '24 hours')
       returning * into live;
   end if;
   return jsonb_build_object('ok', true, 'seq', live.seq, 'updated_at', live.updated_at);
@@ -216,7 +233,15 @@ begin
   -- 기기 전환은 집계·백업과 함께 한 번만 반영한다. 이전 키는 즉시 만료한다.
   -- 전환 응답 유실 시에는 관리자 연결키로 resume을 호출해 새 백업을 확인한다.
   if p_seq - 1 = live.seq then
+    -- 준비 화면으로 돌아와도 공개 방식은 잠긴다. 발표 후에는 같은 상태로 인계할 수 있다.
+    if (live.state ->> 'phase' = 'announced' and p_state <> live.state)
+       or ((live.delayed_locked or p_state ->> 'phase' <> 'ready')
+           and coalesce(live.state -> 'delayed', 'false'::jsonb)
+               <> coalesce(p_state -> 'delayed', 'false'::jsonb)) then
+      return jsonb_build_object('ok', false, 'reason', 'bad_input');
+    end if;
     update private.vote_live set seq = p_seq, state = p_state, backup = p_backup,
+        delayed_locked = live.delayed_locked or p_state ->> 'phase' <> 'ready',
         owner_hash = next_hash, updated_at = clock_timestamp()
       where id = p_id returning * into live;
   elsif p_seq <> live.seq or p_state <> live.state or p_backup <> live.backup or next_hash <> live.owner_hash then

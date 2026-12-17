@@ -1,6 +1,6 @@
 /* Offline bundle for the five tools that can run without a server.
    Bump CACHE_VERSION whenever the bundled pages or assets change. */
-var CACHE_VERSION = 'noan-studio-v39';
+var CACHE_VERSION = 'noan-studio-v40';
 var CACHE_PREFIX = 'noan-studio-';
 var FILES = [
   'index.html',
@@ -26,6 +26,8 @@ var FILES = [
   'dokdo-merge/index.html',
   'math/index.html',
   'vote/index.html',
+  'vote/field.jpg',
+  'vote/night.jpg',
   'thumbs/art-motion.webp',
   'thumbs/dokdo-merge.webp',
   'thumbs/dokdo-ox.webp',

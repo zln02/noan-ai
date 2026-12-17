@@ -423,6 +423,381 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
   .vscreen .vs-role{font-size:.5em;text-align:left}
   .vscreen .vs-person{font-size:.8em}
 }
+.air-settings,.air-decision{max-width:860px;margin:18px auto;border-radius:18px;background:white;color:#152638;padding:clamp(16px,2vw,28px);text-align:left;border:1px solid #d4deea}
+.air-settings h2,.air-decision h2{font-size:22px;line-height:1.3;color:#152638;margin:0 0 14px}
+.air-options,.air-fields,.air-actions{display:flex;gap:10px}
+.air-options label{display:flex;align-items:center;gap:10px;flex:1;border:1px solid #ccd6e5;padding:14px;border-radius:12px;cursor:pointer;margin:0}
+.air-options label:has(:checked){border-color:#2454a4;background:#eef5ff;color:#143f8e}
+.air-options input{width:20px;height:20px;margin:0;accent-color:#2454a4}
+.air-options small,.air-options strong{display:block;font-size:17px}
+.air-options small,.air-settings p,.air-decision p{font-size:15px;line-height:1.55;margin:4px 0 0;color:#485f7c}
+.air-settings p,.air-decision p{margin:12px 0 16px}
+.air-fields label{font-size:15px;flex:1;min-width:0}
+.air-fields input{font-size:16px;width:100%;min-width:0;height:46px;margin-top:6px}
+.air-actions button{flex:1}
+#x-print[hidden]{display:none}
+@media(max-width:650px){.air-options,.air-fields,.air-actions{flex-direction:column}.air-options label{padding:10px}.air-options small{margin-top:1px}}
+/* Operator controls use a brighter surface than the projector. */
+@media screen{
+  body:has(.launch,.team-form,.air-settings,.count-mode,.air-decision){
+    --line:#d4deea;--bg:#f4f7fb;--sub:#50617a;--ink:#14233e;--gold:#2454a4;--paper:white;--navy:#122441;--navy-2:#2454a4
+  }
+  body:has(.launch,.air-settings,.air-decision,.team-form,.count-mode) #top{border:none;padding:15px 5vw}
+  .wrap:has(.launch)>h1{text-align:left;letter-spacing:-.055em}
+  .air-fields input,.air-fields input[type]{appearance:none;border:1px solid #aebed7;border-radius:9px;padding:8px 10px;color:#14233e;background:#f9fbff;font:inherit;font-size:16px}
+  .air-settings,.air-decision,.wrap:has(.air-settings) .live-bar{max-width:none}
+  .air-settings+.main{width:100%;background:#184eab;color:white;border:0}
+  .air-settings+.main span{color:#e8f1ff}
+  .air-settings+.main+.hub{grid-template-columns:1fr 1fr}
+  .wrap:has(.air-settings) .hubb b{font-size:20px}
+  .wrap:has(.air-settings) .hubb{padding:16px}
+  .wrap:has(.air-settings) .lead{font-size:16px}
+  .wrap:has(.air-decision) .res .bar:first-child i{background:#1c63c0}
+  .wrap:has(.air-decision) .res .bar:nth-child(2) i{background:#ba4832}
+  .air-count-state{display:block;color:#315998;font-size:15px;font-weight:700}
+  .count-mode .kicker,.wrap:has(.air-settings) .kicker{letter-spacing:0}
+  .count-mode .cbtn{background-color:#fff}
+ }
+@media(max-width:800px){
+  .air-settings+.main+.hub span,.air-settings+.main span{display:none}
+  .wrap:has(.air-settings) .hubb{align-items:center;padding:14px 6px}
+  .wrap:has(.air-settings) .hubb b{font-size:17px}
+  .air-settings{padding:14px;margin:12px 0}
+  .air-options label{padding:8px 10px}
+  .air-settings h2{font-size:19px;margin-bottom:10px}
+  .air-settings p{font-size:14px;margin:10px 0}
+  .air-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .air-fields label:first-child{grid-column:1/-1}
+  .air-fields input[type]{min-width:0;padding:6px}
+  .air-settings+.main+.hub{margin-top:10px}
+}
+@media(prefers-reduced-motion:reduce){.wrap,.bar .g i,.pulse:before,.count-mode .cbtn,.btn{animation:none;transition:none}}
+
+/* One stage from the opening poster through the count and the announcement. */
+body:has(.launch){background:#f6f7f9}
+#app:has(.launch){overflow-x:clip;padding:0 0 48px;justify-content:flex-start}
+#app .wrap:has(.launch){max-width:1100px;width:92vw}
+body:has(.launch) #top{display:none}
+.wrap:has(.launch) .backlink{position:absolute;top:26px;right:0;color:#fff7e5;z-index:2;white-space:nowrap;margin:0}
+
+.wrap:has(.launch){position:relative}
+.wrap .launch{--sun:#ffb264;--cream:#fff8e7;position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;min-height:365px;height:clamp(410px,42vw,650px);margin:0;color:var(--cream);padding:24px 0 40px}
+.launch:before{content:"";position:absolute;z-index:-1;inset:0 calc((100% - 100vw)/2);background:linear-gradient(90deg,#020d25ac,transparent 65%),linear-gradient(0deg,#02091dcc,transparent 38%),url("field.jpg") center 64%/cover no-repeat,#101b39}
+.air-credit,.air-nav,.launch .air-nav button,.tv .vs-logo{display:flex;align-items:center;gap:.6em}
+.air-credit{font-size:18px;font-weight:850;letter-spacing:-.05em}
+.air-credit svg,.tv .vs-logo svg{width:1.58em;color:var(--sun);transform:rotate(-5deg)}
+.air-credit span{font-size:.86em;font-weight:550;color:#fff8e7;border-left:1px solid #fff6;padding-left:.75em}
+.air-cover{position:relative;padding-bottom:2.8vw}
+.air-caption{font:700 clamp(11px,1vw,15px) ui-monospace,monospace;letter-spacing:.12em;color:#ffcf89}
+.launch h1{font-size:clamp(62px,7.7vw,118px);line-height:1.17;letter-spacing:-.075em;text-align:left;color:var(--cream);-webkit-text-stroke:.017em}
+.air-script,.tv-script{color:#ff934f;font:italic 500 clamp(48px,6vw,92px)/1 Georgia,serif;letter-spacing:-.085em;transform:rotate(-9deg);text-shadow:0 2px 16px #23274455}
+.air-script{position:absolute;top:62%;right:-7%}
+.launch .air-nav{gap:28px}
+.launch .air-nav button{padding:0 0;background:transparent;font-size:18px;letter-spacing:-.045em;line-height:1.2;color:var(--cream);font-weight:800;border-radius:0;min-height:50px}
+.launch .air-nav #h-team{background:#fff7e3;padding:0 22px;border-radius:30px;color:#0c1c35}
+.air-nav #h-team span{color:#132542;font-size:21px}
+.air-nav i{width:32px;height:32px;display:grid;place-items:center;border:1.5px solid currentColor;border-radius:50%;font-size:13px;font-style:normal}
+.air-nav button:focus-visible{outline:3px solid #ffbd72;outline-offset:4px}
+.wrap:has(.launch) .more-ways{gap:0;display:grid;grid-template-columns:repeat(4,1fr);margin:22px auto 16px}
+.more-ways .mini{padding:12px 8px;border-radius:0;border:0;border-right:1px solid #cad5e5;background:none;color:#152847;font-size:18px;letter-spacing:-.04em}
+.more-ways .mini:last-child{border:none}
+.more-ways .mini:hover{background:#e5ebf5}
+@media(max-width:660px){
+ .wrap .launch{height:clamp(340px,47dvh,490px);min-height:340px;padding:20px 1vw 25px}
+ .launch:before{background-position:56% center}
+ .wrap:has(.launch) .backlink{font-size:14px;top:23px}
+ .air-credit{font-size:16px}
+ .air-credit span{display:none}
+ .air-cover{margin-bottom:17vw}
+ .launch h1{font-size:15vw}
+ .air-script{font-size:13vw;top:70%}
+ .launch .air-nav{gap:2.8vw;width:100%;justify-content:space-between}
+ .launch .air-nav button{font-size:clamp(13px,3.9vw,18px);min-height:46px;gap:.36em}
+ .launch .air-nav #h-team{padding:0 3vw}
+ .air-nav i{width:1.7em;height:1.7em;font-size:12px}
+ .wrap:has(.launch) .more-ways{grid-template-columns:1fr 1fr;row-gap:8px}
+ .more-ways .mini:nth-child(2){border:0}
+ .more-ways .mini{font-size:16px;padding:10px 0}
+}
+.vscreen.tv{--sun:#ffb264;--cream:#fff8e7;--u:min(1vw,1.75dvh);--vs-lime:#ffc57c;--vs-ink:#08152f;--fog:#d6dfed;background:#0a1430;color:var(--cream);padding:0 5vw env(safe-area-inset-bottom);font-size:calc(1.5 * var(--u));font-weight:700;letter-spacing:-.04em}
+.vscreen.tv:before,.vscreen.tv:after{inset:0;transform:none;mask-image:none;width:100%;height:100%;background:linear-gradient(0deg,#04091afc 0%,#040e21bf 15%,transparent 32%),linear-gradient(#06102745 0%,#0a163255 46%,transparent 66%),url("field.jpg") center/100% 100% no-repeat}
+.vscreen.tv:after{opacity:0;background:linear-gradient(#000d25b0 0%,#000d2599 17%,transparent 33%,transparent 71%,#03091bcd 86%,#04091afb),url("night.jpg") center/100% 100% no-repeat}
+.tv.tv-final:after{opacity:1}
+.tv .vs-bunny{display:none}
+.vscreen.tv .vs-head{height:11%;border-bottom:1px solid #f2e8d440;display:flex;gap:1.5vw}
+.tv .vs-logo{gap:0;font-size:1.45em;font-weight:900;text-shadow:none;transform:skew(-7deg)}
+.tv .vs-logo svg{margin-right:.42em;width:1.4em}
+.tv .vs-title{flex:1;text-align:left;border-left:1px solid #fff6;padding-left:1.5vw;font-size:1.12em;line-height:1.35;white-space:nowrap}
+.tv .vs-status,.tv .vs-demo{background:transparent;color:#fff8e7;padding:.35em 0;font-size:.91em}
+.tv .vs-status:before{background:#8be8c4;box-shadow:none}
+.tv .vs-demo{color:#ffcd92}
+.tv.vs-offline .vs-status{background:#a72b24;padding:.3em}
+.tv .vs-board{display:grid;grid-template-rows:14% 64% 22%;grid-template-columns:100%;font-size:calc(1.8 * var(--u));align-items:stretch}
+.tv-top,.tv-meter,.tv-heading,.tv-match,.tv-members,.tv-result,.tv-legend{display:flex;align-items:center;justify-content:space-between}
+.tv .vs-phase{padding:0;background:none;color:var(--cream);font-size:1.35em;transform:none;border-radius:0}
+.tv-meter{gap:1.3vw;font-size:.95em;white-space:nowrap}
+.tv-meter strong{color:#ffce8c}
+.tv .vs-digits{font-size:1.12em;color:var(--cream)}
+.tv-track{width:15vw;height:.38em;background:#f4f7ff33}
+.tv-track i{height:100%;display:block;background:#ffbc69}
+.team-0{--team:#80ddff}
+.team-1{--team:#ffa579}
+.tv-match{align-items:flex-start;margin:1.4dvh 0 0;justify-content:space-between}
+.tv-side{display:flex;width:39%;height:81%;flex-direction:column;justify-content:space-evenly;position:relative;isolation:isolate}
+.tv-side:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 57%,#07102480,transparent 69%);z-index:-1}
+.tv-heading{justify-content:center;gap:.55em;font-size:1.57em;color:var(--team)}
+.tv-heading b{font-weight:900}
+.tv .vs-score{height:auto;width:auto;color:var(--cream);font-size:.92em;display:inline-flex;line-height:1;align-items:baseline;letter-spacing:-.035em}
+.tv-heading .vs-score{padding-left:.55em;border-left:1px solid #fff6}
+.tv .vs-score small{font-size:.7em}
+.tv-figure{padding-bottom:.42em}
+.tv-figure strong{font:800 calc(11 * var(--u))/1.06 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.045em;display:block;white-space:nowrap;transform:scaleX(.94)}
+.tv-figure small{font-size:.45em;vertical-align:.02em;color:var(--team);margin-left:.1em}
+.tv-members{margin-top:.45em;gap:.3em;text-shadow:0 2px 12px #030917cc}
+.tv-members>div{flex:1}
+.tv .vs-role{text-align:center;font-size:.86em;color:#e6ebfb;line-height:1.25;font-weight:650;white-space:nowrap}
+.tv .vs-person{font-size:1.72em;line-height:1.25;letter-spacing:-.04em;font-weight:900;white-space:nowrap;margin-top:.08em}
+.tv-strip{align-self:end;padding-bottom:1.5dvh;display:grid;gap:1.5dvh}
+.tv-split{display:flex;height:1.7dvh;overflow:hidden;background:#ffffff33;clip-path:polygon(.3% 0,100% 0,99.7% 100%,0% 100%)}
+.tv .tv-split i{display:block;background:var(--team);height:100%;border-radius:0;box-shadow:none;flex:none}
+.tv .tv-split i+i{box-shadow:inset .24em 0 #09142a}
+.tv-legend{color:var(--fog);font-size:1.02em}
+.tv-legend b{color:var(--cream)}
+.tv-legend strong{font-size:1.42em;color:#ffca81;position:absolute;left:50%;transform:translateX(-50%)}
+.tv .vs-wait{align-self:end;display:flex;gap:.8em;justify-content:center;align-items:center;font-size:1.4em;padding-bottom:2dvh;color:var(--cream)}
+.tv-levels{display:flex;gap:.12em;height:1em;align-items:center}
+.tv-levels i{width:.12em;height:40%;background:var(--sun)}
+.tv-levels i:nth-child(even){height:70%;animation-delay:-.5s}
+.tv-levels i:nth-child(3){height:100%;animation-delay:-.3s}
+.tv .vs-foot{height:9%;font-size:max(12px,calc(1.25 * var(--u)));color:#c7d1e6;gap:1.1vw}
+.tv .vs-foot button{background:transparent;padding:.42em .85em;min-height:min(44px,8dvh);border:1px solid #fff6;border-radius:2em}
+.tv .vs-foot .tv-trigger{background:var(--cream);color:#101832}
+.tv .vs-foot button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.tv-hold .tv-side{height:60%}
+.tv-hold .tv-heading{font-size:2.25em}
+.tv-victory{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:1.75dvh;padding-bottom:3dvh;text-shadow:0 2px 13px #000c23}
+.tv-script{font-size:1.7em;transform:rotate(-5deg);color:#ffd48b;letter-spacing:-.055em}
+.tv .tv-victory h1{font-size:4.5em;line-height:1.08;letter-spacing:-.05em;word-spacing:.05em;color:var(--cream);font-weight:900}
+.tv-victory em{font-style:normal;color:#ffcb79}
+.tv-victory .tv-members{width:64%;font-size:1.28em;margin:.15em 0}
+.tv-victory .vs-role{color:#ffda98}
+.tv-result{gap:4vw;font-size:1.1em}
+.tv-result .vs-score{font-weight:850;color:var(--team);margin-left:.14em}
+.tv-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.tv-confetti i{position:absolute;top:-4%;background:#ffcf72;width:.4vw;height:.8vw}
+.tv-confetti i:nth-child(even){background:#fff4dc}
+@media(prefers-reduced-motion:no-preference){
+  .tv-confetti i{animation:tv-fall 3.6s linear both}
+  .vscreen.tv:after{transition:opacity .85s ease}
+  .tv-levels i{animation:tv-level 1s ease-in-out 4}
+  .air-cover,.tv-victory h1,.tv-victory .tv-members,.tv-result{animation:tv-enter .6s cubic-bezier(.18,.76,.2,1) both}
+  .tv-victory .tv-members{animation-delay:.18s}
+  .tv-result{animation-delay:.36s}
+  .air-nav button:hover{transform:translateY(-2px)}
+  .air-nav button{transition:transform .25s}
+}
+@keyframes tv-level{50%{transform:scaleY(.4)}}
+@keyframes tv-enter{from{opacity:0;transform:translateY(1.5vh) scale(.96)}}
+@keyframes tv-fall{to{transform:translate(var(--drift),111dvh) rotateX(960deg) rotateZ(620deg)}}
+@media(max-aspect-ratio:1/1){
+  .vscreen.tv{--u:min(2vw,1dvh);font-size:calc(2.15 * var(--u))}
+  .vscreen.tv:before,.vscreen.tv:after{background-size:100% 100%,100% 100%,auto 100%;background-position:center,center,54% center}
+  .vscreen.tv:before{background-image:linear-gradient(0deg,#04091afa,#0b1738c9 22%,transparent 55%),linear-gradient(#07132644 38%,#0a1832a3 62%,transparent 74%),url("field.jpg")}
+  .vscreen.tv:after{background:linear-gradient(#02091dc4,#030c2388 17%,transparent 35%,transparent 58%,#03091b94 77%,#03091bf7),url("night.jpg") center bottom / auto 88% no-repeat,#031338}
+  .vscreen.tv .vs-head{display:grid;grid-template-columns:1fr auto auto;grid-template-rows:1fr 1fr;height:12%;gap:0 1.5vw}
+  .tv .vs-title{grid-area:2/1/3/4;border:0;padding:0;font-size:1.1em}
+  .tv .vs-status,.tv .vs-demo{grid-area:auto;max-width:36vw;font-size:.82em}
+  .tv .vs-board{grid-template-rows:10% 73% 17%;font-size:calc(2.1 * var(--u))}
+  .tv .vs-phase{font-size:1.12em}
+  .tv-track{display:none}
+  .tv-meter{font-size:.92em;gap:2vw}
+  .tv-match{flex-direction:column;align-items:stretch;margin:0}
+  .tv-side,.tv-hold .tv-side{width:100%;height:45%}
+  .tv-figure strong{font-size:calc(8.1 * var(--u))}
+  .tv .vs-role{font-size:.87em}
+  .tv .vs-person{font-size:1.48em}
+  .tv-members{margin:0}
+  .tv-heading{font-size:1.34em}
+  .tv-legend{font-size:.9em}
+  .tv-strip{padding-bottom:1dvh}
+  .tv-split{height:1.2dvh}
+  .tv .vs-wait{font-size:1em}
+  .tv .vs-foot{height:9%;font-size:max(13px,calc(1.86 * var(--u)));gap:1.5vw;flex-wrap:nowrap;justify-content:flex-end}
+  .tv .vs-index{display:none}
+  .tv .vs-time{order:0;width:auto;margin:0 auto 0 0}
+  .tv .vs-foot:has(.tv-trigger) .vs-time{display:none}
+  .tv .vs-foot .tv-trigger{margin-right:auto}
+  .tv .vs-foot button{padding:0 .7em;min-height:min(44px,7dvh)}
+  .tv .vs-foot .vs-full{margin-left:0}
+  .tv-final .vs-board{position:relative;isolation:isolate}
+  .tv-final .vs-board:before,.tv-final .vs-board:after{content:"";position:absolute;z-index:-1;pointer-events:none;top:19%;left:0;width:29vw;height:50%;background:url("night.jpg") left center / auto 100% no-repeat;mask-image:linear-gradient(to right,transparent,#000 18%,transparent),linear-gradient(transparent,#000 20% 45%,transparent 68%);mask-composite:intersect}
+  .tv-final .vs-board:after{left:auto;right:0;background-position:right center;transform:scaleY(.85);mask-image:linear-gradient(to left,transparent,#000 18%,transparent),linear-gradient(transparent,#000 20% 45%,transparent 68%)}
+  .tv .tv-victory h1{font-size:2.35em}
+  .tv-script{font-size:1.4em}
+  .tv-victory .tv-members{flex-direction:column;gap:2dvh;font-size:1.1em}
+  .tv-victory .tv-members>div{width:100%}
+  .tv-result{font-size:.88em}
+  .tv-victory{padding:0}
+}
+/* The host's A4 page has 8 mm margins. Leave 2 mm for print rounding. */
+#election-print-v2 { display: none; }
+@media print {
+  body.ep-printing > :not(#election-print-v2) { display: none !important; }
+  body.ep-printing > #election-print-v2 {
+    display: block;
+    --ep-ink: #162842;
+    --ep-brass: #926d32;
+    --ep-rule: #8893a0;
+    --ep-serif: "KoPub Batang", "Nanum Myeongjo", "AppleMyungjo", "Batang", "Noto Serif CJK KR", serif;
+    background: white;
+    color: var(--ep-ink);
+    font: 11pt/1.45 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  #election-print-v2 .ep-page {
+    width: 100%;
+    height: 279mm;
+    box-sizing: border-box;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  #election-print-v2 .ep-page + .ep-page {
+    page-break-before: always;
+    break-before: page;
+  }
+
+  /* 개표보고서 */
+  .ep-report {
+    padding: 5mm 7mm 7mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .ep-report .ep-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 5mm;
+    padding: 2.5mm 0;
+    font-size: 10pt;
+    border-bottom: .35mm solid var(--ep-rule);
+  }
+  .ep-report .ep-line span:last-child { white-space: nowrap; }
+  .ep-report header .ep-line:first-child { border-bottom: .7mm solid var(--ep-ink); }
+  .ep-report .ep-heading {
+    font: bold 27pt/1.3 var(--ep-serif);
+    text-align: center;
+    padding: 7mm 0 2mm .22em;
+    letter-spacing: .22em;
+  }
+  .ep-report .ep-title { text-align: center; font-size: 13pt; font-weight: 600; margin-bottom: 4mm; }
+  .ep-report .ep-label { margin-bottom: 3mm; font-weight: 800; font-size: 13pt; }
+  .ep-report table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    border-top: .5mm solid var(--ep-ink);
+  }
+  .ep-report th, .ep-report td {
+    height: 11mm;
+    padding: 1.5mm 1mm;
+    text-align: center;
+    border: .2mm solid var(--ep-rule);
+    border-top: 0;
+    line-height: 1.35;
+  }
+  .ep-report th { font-size: 10pt; background: #f0f3f6; }
+  .ep-report thead + tbody td { height: 16mm; }
+  .ep-report .ep-totals {
+    display: flex;
+    justify-content: space-around;
+    padding: 3.5mm 0;
+    border-bottom: .5mm solid var(--ep-ink);
+  }
+  .ep-report .ep-note { margin-top: 2mm; font-size: 9pt; color: #425066; }
+  .ep-report .ep-check th { width: 25%; }
+  .ep-report .ep-check td:nth-child(2) { padding-left: 5mm; text-align: left; }
+  .ep-report .ep-check td:nth-child(3) { width: 19%; font-weight: 700; }
+  .ep-report .ep-result {
+    padding: 4mm 2mm;
+    font-size: 11pt;
+    border-bottom: .6mm solid var(--ep-ink);
+  }
+  .ep-report .ep-result b { font-size: 13pt; }
+  .ep-report .ep-signatures {
+    display: flex;
+    border: .25mm solid var(--ep-rule);
+    border-top: .5mm solid var(--ep-ink);
+  }
+  .ep-report .ep-signatures div { flex: 1; padding: 3mm 4mm; font-size: 10pt; }
+  .ep-report .ep-signatures div + div { border-left: .25mm solid var(--ep-rule); }
+  .ep-report .ep-signatures span { display: block; text-align: right; margin-top: 9mm; color: #586475; }
+
+  /* 당선증 */
+  .ep-certificate {
+    border: .85mm double var(--ep-ink);
+    padding: 2.5mm;
+    font-family: var(--ep-serif);
+    text-align: center;
+  }
+  .ep-certificate .ep-frame {
+    position: relative;
+    height: 100%;
+    border: .35mm solid var(--ep-brass);
+    padding: 15mm 13mm 17mm;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .ep-certificate .ep-frame::before, .ep-certificate .ep-frame::after {
+    content: "";
+    position: absolute;
+    inset: 1.2mm;
+    border: solid var(--ep-brass);
+    border-width: .5mm 0 0 .5mm;
+    clip-path: polygon(0 0, 19mm 0, 0 19mm);
+  }
+  .ep-certificate .ep-frame::after { transform: rotate(180deg); }
+  .ep-certificate .ep-branch { display: block; width: 51mm; margin: 0 auto 6mm; color: var(--ep-brass); }
+  .ep-certificate .ep-heading { font-size: 40pt; line-height: 1.35; font-weight: 700; letter-spacing: .55em; padding-left: .55em; }
+  .ep-certificate .ep-role { font-size: 15pt; font-weight: 600; letter-spacing: .09em; }
+  .ep-certificate .ep-name {
+    display: inline-block;
+    min-width: 76mm;
+    margin-top: 4mm;
+    padding: 0 3mm 3mm calc(3mm + .24em);
+    border-bottom: .35mm solid var(--ep-brass);
+    font-size: 29pt;
+    font-weight: 700;
+    letter-spacing: .24em;
+  }
+  .ep-certificate .ep-long { font-size: 23pt; letter-spacing: .04em; padding-left: calc(3mm + .04em); }
+  .ep-certificate .ep-text { font-size: 16pt; line-height: 2.1; text-wrap: balance; }
+  .ep-certificate .ep-date { font-size: 14pt; letter-spacing: .12em; margin-bottom: 13mm; }
+  .ep-certificate .ep-school { font-size: 16pt; font-weight: 700; letter-spacing: .1em; }
+  .ep-certificate .ep-issuer {
+    display: inline-block;
+    position: relative;
+    font-size: 18pt;
+    font-weight: 700;
+    line-height: 18mm;
+    letter-spacing: .1em;
+  }
+  .ep-certificate .ep-issuer span {
+    position: absolute;
+    left: calc(100% + 3mm);
+    width: 18mm;
+    font-size: 11pt;
+    font-weight: 400;
+    letter-spacing: normal;
+    color: #766358;
+  }
+}
 </style>
 </head>
 <body>
@@ -480,7 +855,7 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
   function logEvent(code, extra) {
     if (!st) return;
     if (!st.log) { st.log = []; st.logN = 0; }
-    if (st.log.length >= 300 && code !== "close") return;
+    if (st.log.length >= 300 && code !== "close" && code !== "approve") return;
     if (sessionKey && st.logN > 0 && st.logSeal !== logSealOf(sessionKey, st.log, st.logN)) st.logBroken = true;
     var d = new Date(), e = { t: d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) + " " + two(d.getHours()) + ":" + two(d.getMinutes()), e: code, n: st.ballots };
     if (extra) e.x = extra;
@@ -615,8 +990,8 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
         '<button type="button" class="el-del" data-del="' + e.id + '" aria-label="' + esc(c.title) + ' 지우기">지우기</button></div>';
     }).join("");
     var root = show((location.protocol.indexOf("http") === 0 ? '<a class="backlink" href="../index.html">← 수업 도구로</a>' : "") +
-      '<div class="kicker">학 생 자 치</div><h1>학생 선거</h1>' +
-      (items ? '<div class="el-list">' + items + '</div>' : '') + launchHtml() +
+      '' +
+      launchHtml() + (items ? '<div class="el-list">' + items + '</div>' : '') +
       '<details class="more home-more"><summary>다른 기기에서 가져오기 · 사용법</summary><div class="row"><button type="button" class="btn ghost" id="s-import">설정 파일 불러오기</button><button type="button" class="btn ghost" id="h-result">개표 결과 파일 열기</button><button type="button" class="btn ghost" id="h-help">사용법 보기</button></div></details>' +
       '<div id="h-board"></div>' +
       '<p class="note" style="text-align:center">기본은 이 기기에 저장합니다. 전광판을 연결하면 집계와 암호화한 명단·백업을 서버에 보냅니다.<br>다른 휴대폰에서 이어받으려면 선관위 전용 링크와 번호가 필요합니다.</p>' +
@@ -639,6 +1014,7 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
           cfg.races.forEach(function (r) { optionKeys(r).forEach(function (k) { clean[r.id][k] = +((d.tallies || {})[r.id] || {})[k] || 0; }); });
           sessionKey = key; slot = null;
           st = { phase: "closed", ballots: +d.ballots || 0, tallies: clean, merged: Array.isArray(d.merged) ? d.merged : [], seal: d.seal, sealBroken: !!d.sealBroken, log: Array.isArray(d.log) ? d.log : [], logN: +d.logN || 0, logSeal: d.logSeal || "", logBroken: !!d.logBroken, twice: !!d.twice, roster: d.roster == null ? null : +d.roster };
+          if (isTeam(cfg)) for (const k of ["first","approvedAt","approvalSeal","expected","delayed","school","electionDate"]) st[k]=d[k];
           viewResults();
         }, { onCancel: function () { cfg = null; } });
       };
@@ -1051,20 +1427,22 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
   function viewPaper() {
     status = "종이 투표 · 선거관리";
     var started = !!st.round;
-    var root = show('<div class="kicker">종 이 투 표</div><h1>' + esc(cfg.title) + '</h1><p class="lead">투표는 종이로 하고, 이 프로그램은 투표용지 인쇄와 개표를 맡습니다.</p>' +
+    var root = show('<div class="kicker">종이 투표</div><h1>' + esc(cfg.title) + '</h1><p class="lead">투표용지를 인쇄하거나 전광판을 연결한 뒤 개표하세요.</p>' +
       '<div class="hub"><button type="button" class="hubb" id="p-ballots"><b>1. 투표용지 인쇄</b><span>기호, 후보자, 기표란이 들어간 용지를 A4에 뽑습니다.</span></button>' +
       '<button type="button" class="hubb" id="p-roster"><b>2. 선거인 명부 양식 인쇄</b><span>이름과 서명을 손으로 적는 빈 양식입니다. 학생 이름은 프로그램에 넣지 않습니다.</span></button>' +
       '<button type="button" class="hubb main" id="p-count"><b>3. ' + (started ? "개표 계속하기" : "개표 시작") + "</b><span>" + (started ? "지금까지 " + st.ballots + "장 셌습니다." : "투표가 끝난 뒤, 참관 위원 앞에서 표를 한 장씩 읽어 집계합니다.") + "</span></button></div>" +
       '<div class="row">' + shareButton() + boardButton() + "</div>" +
       '<div class="row"><button type="button" class="btn ghost" id="p-list">선거 목록으로</button></div>');
     mountLive(root);
+    if (isTeam(cfg)) mountBroadcastSettings(root);
     bindShare(root, viewPaper);
     on(root, "#p-ballots", viewPrintBallots);
     on(root, "#p-roster", viewPrintRoster);
     on(root, "#p-list", viewHome);
     on(root, "#p-count", function () {
+      if (blocked() || ![...root.querySelectorAll(".air-fields input")].every(i=>i.reportValidity())) return;
       if (started) return viewCount();
-      function begin(twice) { st.twice = twice; st.round = 1; st.first = null; logEvent("cstart", twice ? "두 번 세기" : "한 번 세기"); if (saveState()) viewCount(); }
+      function begin(twice) { if (isTeam(cfg)) st.visibilityLocked=true; st.twice = twice; st.round = 1; st.first = null; logEvent("cstart", twice ? "두 번 세기" : "한 번 세기"); if (saveState()) viewCount(); }
       confirmBox("두 사람이 따로 한 번씩 세어 비교할까요? 두 결과가 같아야 마감됩니다. (권장)", "두 번 세기", function () { begin(true); }, "한 번만 세기", function () { begin(false); });
     });
   }
@@ -1156,7 +1534,7 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
         return '<div class="crowc' + (k === "invalid" ? " inv" : "") + '"><button type="button" class="cbtn" data-k="' + k + '"><span class="ck">' + (k === "invalid" ? "0" : isTeam(cfg) ? k.slice(1) : i + 1) + '</span><span class="cn">' + countLabel(r,k) + "</span><b>" + (st.tallies[r.id][k] || 0) + "</b></button>" +
           '<button type="button" class="cminus" data-m="' + k + '" aria-label="' + esc(optionLabel(r, k)) + ' 한 표 빼기">−1</button></div>';
       }).join("");
-      var root = show('<div class="kicker">개 표' + (st.twice ? " · " + st.round + "차 집계" : "") + "</div><h1>" + esc(r.title) + ' 개표</h1><p class="lead">지금까지 센 투표용지 <b id="c-total">' + total(r) + "</b>장</p>" + tabs +
+      var root = show('<div class="kicker">개표' + (st.twice ? " · " + st.round + "차 집계" : "") + "</div><h1>" + esc(r.title) + ' 개표</h1><p class="lead">지금까지 센 투표용지 <b id="c-total">' + total(r) + "</b>장" + (isTeam(cfg) ? (st.expected?" / 서명 "+Number(st.expected)+"명":"") + '<span class="air-count-state">' + (st.round===2?"검산 중 · 팀별 득표 비공개":st.delayed?"최종 확인 후 공개":"실시간 공개") + '</span>' : "") + "</p>" + tabs +
         (cfg.practice ? '<div id="c-sample">' + sampleHtml() + "</div>" : "") + '<div class="count-grid">' + rows + "</div>" +
 
         '<div class="row"><button type="button" class="btn ghost" id="c-undo"' + (undo.length ? "" : " disabled") + '>방금 것 되돌리기</button><button type="button" class="btn ghost" id="c-hub">잠금 · 나가기</button>' +
@@ -1272,7 +1650,7 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
         return "<tr><td>" + esc(e.t) + "</td><td>" + esc((cfg.mode === "paper" && PAPERTXT[e.e]) || LOGTXT[e.e] || e.e) + (e.x ? " · " + esc(e.x) : "") + (i >= sealedN ? " <small>(봉인 전)</small>" : "") + "</td><td>" + esc(e.n) + (cfg.mode === "paper" ? "장" : "명") + "</td></tr>";
       }).join("") + '</table><div class="seal ' + (sealed ? "ok" : "bad") + '">' + (sealed ? "🔒 투표록 봉인 이상 없음" : "⚠️ 투표록이 선관위 번호 없이 바뀐 흔적이 있어요") + "</div></div>";
   }
-  var PAPERTXT = { open: "선거 만듦", close: "개표 마감", cstart: "개표 시작", count1: "1차 집계 끝", mismatch: "1·2차 집계 불일치", again: "2차 집계 다시 시작", recount: "처음부터 다시 세기", roster: "선거인 명부 대조" };
+  var PAPERTXT = { approve: "당선 발표", open: "선거 만듦", close: "개표 마감", cstart: "개표 시작", count1: "1차 집계 끝", mismatch: "1·2차 집계 불일치", again: "2차 집계 다시 시작", recount: "처음부터 다시 세기", roster: "선거인 명부 대조" };
   function viewResults() {
     var paper = cfg.mode === "paper";
     status = "개표 결과";
@@ -1282,12 +1660,12 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
       var real = keys.filter(function (k) { return k !== "abstain" && k !== "invalid"; }), best = Math.max.apply(null, real.map(function (k) { return t[k] || 0; }));
       var winners = real.filter(function (k) { return (t[k] || 0) === best && best > 0; });
       var bars = keys.map(function (k) {
-        var n = t[k] || 0, pct = sum ? Math.round(n / sum * 1000) / 10 : 0, win = winners.length === 1 && winners[0] === k;
-        return '<div class="bar' + (win ? " win" : "") + '"><div class="t">' + esc(optionLabel(r, k)) + (win ? '<span class="tag">' + (r.type === "yesno" ? "다수" : "최다 득표") + "</span>" : "") + '</div><div class="g"><i style="width:' + pct + '%"></i></div><div class="n">' + n + "표 · " + pct + "%</div></div>";
+        var n = t[k] || 0, base = isTeam(cfg) && k !== "invalid" ? sum-(t.invalid||0) : sum, pct = base ? (isTeam(cfg) && k===keys[1] ? 1000-Math.round(1000*t[keys[0]]/base) : Math.round(n/base*1000)) / 10 : 0, win = winners.length === 1 && winners[0] === k;
+        return '<div class="bar' + (win && !isTeam(cfg) ? " win" : "") + '"><div class="t">' + esc(optionLabel(r, k)) + (win && !isTeam(cfg) ? '<span class="tag">' + (r.type === "yesno" ? "다수" : "최다 득표") + "</span>" : "") + '</div><div class="g"><i style="width:' + pct + '%"></i></div><div class="n">' + n + "표 · " + pct + "%</div></div>";
       }).join("");
       var note = winners.length > 1 ? '<div class="seal bad">동점입니다. 학교 선거 규정에 따라 결정해 주세요.</div>' : "";
       if (!paper && sum !== all.ballots) note += '<div class="seal bad">표 합계(' + sum + ")와 투표자 수(" + all.ballots + ")가 달라요. 기록을 확인해 주세요.</div>";
-      return '<div class="card"><h2>' + esc(r.title) + (r.type === "yesno" ? " (" + esc(r.candidates[0].name) + " 찬반)" : "") + '</h2><div class="res">' + bars + "</div>" + note + "</div>";
+      return '<div class="card"><h2>' + esc(r.title) + (r.type === "yesno" ? " (" + esc(r.candidates[0].name) + " 찬반)" : "") + '</h2>' + (isTeam(cfg)?'<p class="note">득표율은 유효표 기준, 무효표 비율은 전체 기준입니다.</p>':'') + '<div class="res">' + bars + "</div>" + note + "</div>";
     }).join("");
     var turnout = cfg.voters ? " / " + cfg.voters + "명 · 투표율 " + Math.round(all.ballots / cfg.voters * 1000) / 10 + "%" : "명";
     var devs = all.devices.map(function (d) { return esc(d.device) + " " + d.ballots + "명" + (d.ok ? "" : " ⚠️"); }).join(" · ");
@@ -1311,9 +1689,10 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
       '<div class="row noprint"><button type="button" class="btn ghost" id="x-list">선거 목록으로</button>' + (slot ? '<button type="button" class="btn ghost" id="x-reset" style="color:var(--bad)">이 선거 지우기</button>' : "") + "</div>" +
       '<input type="file" id="x-file" accept=".json,application/json" style="display:none">');
     if (paper && slot) mountLive(root);
+    if (paper && isTeam(cfg)) mountDecision(root);
     on(root, "#x-print", function () { window.print(); });
     on(root, "#x-save", function () { download("개표결과-" + cfg.title + "-" + cfg.device + ".json", { kind: "schoolvote-result", v: 2, electionId: cfg.id, device: cfg.device, ballots: st.ballots, tallies: st.tallies, seal: st.seal, sealBroken: !!st.sealBroken,
-      log: st.log || [], logN: st.logN || 0, logSeal: st.logSeal || "", logBroken: !!st.logBroken, merged: st.merged || [], twice: !!st.twice, roster: st.roster == null ? null : st.roster, config: cfg }); });
+      log: st.log || [], logN: st.logN || 0, logSeal: st.logSeal || "", logBroken: !!st.logBroken, merged: st.merged || [], twice: !!st.twice, roster: st.roster == null ? null : st.roster, config: cfg, ...(isTeam(cfg)?{first:st.first,approvedAt:st.approvedAt,approvalSeal:st.approvalSeal,expected:st.expected,delayed:st.delayed,school:st.school,electionDate:st.electionDate}:{}) }); });
     on(root, "#x-merge", function () { root.querySelector("#x-file").click(); });
     root.querySelector("#x-file").addEventListener("change", function () {
       var f = this.files[0]; if (!f) return; var rd = new FileReader();
@@ -1333,8 +1712,9 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
     });
     on(root, "#x-list", viewHome);
     on(root, "#x-recount", function () {
+      if (st.approvedAt || blocked()) return;
       confirmBox("투표용지를 처음부터 다시 셀까요? 지금 결과는 지워지고, 다시 센 일은 투표록에 남습니다.", "다시 세기", function () {
-        st.phase = "open"; st.tallies = emptyTallies(); st.ballots = 0; st.round = 0; st.first = null; st.roster = null; st.seal = sealOf(sessionKey, st);
+        if (st.approvedAt || blocked()) return; st.phase = "open"; st.tallies = emptyTallies(); st.ballots = 0; st.round = 0; st.first = null; st.roster = null; st.seal = sealOf(sessionKey, st);
         logEvent("recount"); if (saveState()) viewPaper();
       });
     });
@@ -1531,11 +1911,272 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
   // DENSO WAVE INCORPORATED
   var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1})},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});
 
+  // A closed count is still private until the committee approves this exact result.
+  function teamCheck(c,s) {
+    const race = c.races[0], keys = optionKeys(race), counts = keys.map(k=>s.tallies[race.id][k]);
+    if (s.phase !== "closed" || keys.length !== 3 || counts.some(n=>!Number.isSafeInteger(n) || n<0) ||
+        !s.ballots || counts.reduce((a,b)=>a+b,0)!==s.ballots || s.ballots!==s.roster ||
+        (s.expected && s.expected!==s.roster) || (c.voters && s.ballots>c.voters))
+      return "투표용지와 명부 수를 다시 확인하세요. 수가 맞아야 발표할 수 있습니다.";
+    if (s.twice && keys.some(k=>s.first?.[race.id]?.[k]!==s.tallies[race.id][k])) return "1차와 2차 집계를 대조해 주세요.";
+    if (!counts[0] && !counts[1]) return "유효표가 없습니다. 선거 규정을 확인해 주세요.";
+    if (counts[0]===counts[1]) return "동점입니다. 자동으로 당선 팀을 정하지 않습니다. 학교 선거 규정을 확인해 주세요.";
+    return "";
+  }
+  function leadingTeam(c,s) {
+    const r = c.races[0], [a,b] = r.candidates, t = s.tallies[r.id];
+    return t["c"+a.no] > t["c"+b.no] ? a : b;
+  }
+  function approvalMark(c,s,key) {
+    return sha256(key+"|announcement|"+JSON.stringify([c.id,c.title,c.races,s.approvedAt,s.seal,
+      s.roster,s.school||"",s.electionDate||"",!!s.delayed,!!s.twice,s.tallies]));
+  }
+  function approved(c,s,key) {
+    return isTeam(c) && !!s.approvedAt && !s.sealBroken && !s.logBroken && !teamCheck(c,s) && s.approvalSeal===approvalMark(c,s,key);
+  }
+  function pendingBoard() {
+    const job = jobs.get(slot);
+    return !!(blocked() || (job && (job.busy || job.next || job.offline || job.info.pending)));
+  }
+  function mountBroadcastSettings(root) {
+    const panel=el(`<section class="air-settings"><h2>전광판 공개 방식</h2>
+      <div class="air-options">${["실시간 공개","최종 확인 후 공개"].map((name,i)=>
+        `<label><input type="radio" name="visibility" value="${i}" ${!!i===!!st.delayed?"checked":""} ${st.visibilityLocked||st.round?"disabled":""}>
+          <span><strong>${name}</strong><small>${i?"집계 중에는 전체 장수만":"1차 집계 중 팀별 득표 공개"}</small></span></label>`).join("")}</div>
+      <p>개표를 시작하면 공개 방식을 바꿀 수 없습니다. 당선 팀은 선관위가 최종 확인한 뒤에만 나옵니다.</p>
+      <div class="air-fields"><label>명부 서명 수 <input type="number" id="air-expected" min="1" max="${cfg.voters||1000000}" inputmode="numeric" placeholder="입력하면 개표율 표시" value="${st.expected||""}" ${st.round?"disabled":""}></label>
+      <label>인쇄용 학교명<input type="text" id="air-school" maxlength="28" placeholder="선택" value="${esc(st.school)}"></label>
+      <label>선거일<input type="date" id="air-date" value="${esc(st.electionDate)}"></label></div></section>`);
+    const hub=root.querySelector(".hub");
+    hub.before(panel);
+    const count=hub.querySelector("#p-count");
+    panel.after(count);
+    count.querySelector("b").textContent=st.round?"개표 계속하기 →":"개표 시작 →";
+    hub.querySelector("#p-ballots b").textContent="투표용지 인쇄";
+    hub.querySelector("#p-roster b").textContent="선거인 명부 인쇄";
+    panel.addEventListener("change", event=>{
+      if (blocked()) return viewPaper();
+      const input=event.target;
+      if (!input.reportValidity()) return;
+      if (input.name==="visibility" && !st.round && !st.visibilityLocked) st.delayed=input.value==="1";
+      if (input.id==="air-expected" && !st.round) st.expected=Number(input.value);
+      if (input.id==="air-school") st.school=input.value.trim();
+      if (input.id==="air-date") st.electionDate=input.value;
+      saveState();
+    });
+  }
+  function mountDecision(root) {
+    const ok=approved(cfg,st,sessionKey);
+    const problem=(!sealOk() || st.logBroken || st.logSeal!==logSealOf(sessionKey, st.log, st.logN) || (st.approvedAt && !ok)) ?
+      "기록 봉인을 확인할 수 없습니다. 원본 기록과 대조하세요." : teamCheck(cfg,st);
+    const winner=ok && !problem ? leadingTeam(cfg,st) : null;
+    const panel=el(`<section class="air-decision noprint">
+      <h2>${winner?"기호 "+esc(winner.no)+"번 팀 당선 확정":"선관위 최종 확인"}</h2>
+      <p>${esc(problem || (winner ? winner.name : slot ? "서명 수와 두 팀의 득표를 대조하세요. 발표 후에는 다시 셀 수 없습니다." : "저장한 결과는 읽기 전용입니다."))}</p>
+      <div class="air-actions"><button class="btn ghost" id="x-report">개표보고서 인쇄</button>
+      ${winner?'<button class="btn" id="x-cert">당선증 3장 인쇄</button>':slot && !problem?'<button class="btn" id="final-approve">최종 확인 · 당선 발표</button>':""}</div></section>`);
+    const rec=root.querySelector("#x-recount");
+    if (rec && st.approvedAt) rec.remove();
+    root.querySelector(".res").closest(".card").after(panel);
+    root.querySelector("#x-print").hidden=true;
+    on(panel,"#x-report",()=>printElectionDocument("report",cfg,winner?st:{...st,approvedAt:null},winner));
+    on(panel,"#x-cert",()=>{if (!pendingBoard() && approved(cfg,st,sessionKey)) printElectionDocument("certificates",cfg,st,winner);});
+    on(panel,"#final-approve",()=>{
+      if (pendingBoard()) return;
+      askCode("선관위 최종 확인","선관위 번호를 다시 입력하세요.",pin=>{
+        if (deriveKey(pin)!==sessionKey) return false;
+        const team=leadingTeam(cfg,st);
+        confirmBox("기호 "+team.no+"번 "+team.name+" 팀의 당선을 "+(activeLive(slot)?"전광판에 발표":"이 기기에서 확정")+"할까요? 확정 후 변경할 수 없습니다.","당선 확정",()=>{
+          if (pendingBoard() || st.approvedAt || !sealOk() || teamCheck(cfg,st) || !root.isConnected)
+            return alertBox("연결 상태와 최신 집계를 확인한 뒤 다시 시도하세요.");
+          const before=st;
+          st={...st,log:st.log.slice(),approvedAt:new Date().toISOString()};
+          st.approvalSeal=approvalMark(cfg,st,sessionKey);
+          logEvent("approve","기호 "+team.no+"번 팀");
+          if (!saveState()) {st=before;return;}
+          viewResults();
+        },"취소");
+      });
+    });
+    if (slot) paintLive(slot);
+  }
+  // Broadcast graphics are entirely local. Both sides get equal space and motion.
+  const paperMark = '<svg viewBox="0 0 62 48" fill="currentColor" aria-hidden="true"><path d="M0 18 61 1 23 25Z M28 29 61 1 40 46Z M22 29 25 38 29 34Z"/></svg>';
+  function drawBroadcast(host,board,state,labels) {
+    const race=state.races[0], [a,b,invalid]=race.counts||[0,0,0], valid=a+b;
+    const pct=valid?Math.round(1000*a/valid):0;
+    const fmt=n=>n.toLocaleString("ko-KR");
+    const shares=[pct,valid?1000-pct:0].map(n=>(n/10).toFixed(1));
+    const final=state.phase==="announced" && a!==b && race.total===state.expected && valid+invalid===race.total;
+    const show=!!race.counts && (final || (state.phase==="counting" && !state.delayed));
+    const win=a>b?0:1, gap=Math.abs(a-b), total=race.total;
+    const progress=state.expected ? Math.min(total<state.expected?99.9:100,Math.round(1000*total/state.expected)/10) : null;
+    const phase=final?"당선 확정":({ready:"개표 준비",checking:"검산 중",review:"최종 확인 중",counting:"개표 중"})[state.phase]||"집계 확인 중";
+    const recap=total>state.expected && state.expected?"명부 수 확인":progress!=null?"개표율 "+progress+"%":"개표한 표";
+    const hint=({checking:"집계 기록을 대조하고 있습니다",review:"선관위의 최종 확인을 기다려 주세요",ready:"잠시 후 개표를 시작합니다"})[state.phase]||"최종 확인 후 득표수를 공개합니다";
+    host.classList.toggle("tv-final",final);
+    host.classList.toggle("tv-hold",!show);
+    host.querySelector(".vs-index").textContent=final?"선관위 최종 확인":"득표율은 유효표 기준";
+    const members=i=>`<div class="tv-members">${roles.map((role,j)=>`<div><div class="vs-role">${role}</div><div class="vs-person">${esc(labels.races[0].names[i].split(' · ')[j])}</div></div>`).join("")}</div>`;
+    const face=i=>`<section class="tv-side team-${i}">
+      <div class="tv-heading"><b>기호 ${esc(race.numbers[i])}번</b>${show?`<div class="vs-score">${fmt(race.counts[i])}<small>표</small></div>`:""}</div>
+      ${show?`<div class="tv-figure"><strong>${valid?shares[i]:"—"}<small>%</small></strong></div>`:""}${members(i)}</section>`;
+    const strip=`<div class="tv-strip"><div class="tv-split">${[0,1].map(i=>`<i class="vs-fill team-${i}" style="width:${shares[i]}%"></i>`).join("")}</div>
+      <div class="tv-legend"><span>유효표 <b>${fmt(valid)}표</b></span><strong>${!valid?"유효표 대기":gap?fmt(gap)+"표 차":"동점"}</strong><span>무효표 <b>${fmt(invalid)}표</b></span></div></div>`;
+    const stage=final?`<div class="tv-victory team-${win}">
+      <div class="tv-script" aria-hidden="true">Congratulations!</div><h1>기호 ${esc(race.numbers[win])}번 팀 <em>당선</em></h1>${members(win)}
+      <div class="tv-result">${[0,1].map(i=>`<span class="team-${i}">기호 ${esc(race.numbers[i])}번 <b class="vs-score">${fmt(race.counts[i])}표</b> · ${shares[i]}%</span>`).join("")}</div>
+      </div>`:`<div class="tv-match">${face(0)}${face(1)}</div>`;
+    board.innerHTML=`<div class="tv-top"><div class="vs-phase">${phase}</div>
+        <div class="tv-meter"><strong>${recap}</strong>
+        ${progress!=null?`<div class="tv-track"><i style="width:${progress}%"></i></div>`:""}
+        <div><b class="vs-digits">${fmt(total)}</b>${state.expected?" / "+fmt(state.expected):""}장</div></div></div>
+      ${stage}${show?strip:`<div class="vs-wait"><span class="tv-levels" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>${hint}</div>`}`;
+    if (!final) delete host.dataset.celebrated;
+    if (final && !host.dataset.celebrated && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      host.dataset.celebrated="yes";
+      const layer=document.createElement("div");
+      layer.className="tv-confetti";
+      layer.setAttribute("aria-hidden","true");
+      for (let i=0;i<76;i++) {
+        const bit=document.createElement("i");
+        bit.style.cssText="left:"+Math.random()*100+"%;animation-delay:"+Math.random()*1.35+"s;--drift:"+(Math.random()*24-12)+"vw";
+        layer.append(bit);
+      }
+      board.append(layer);
+      setTimeout(()=>layer.remove(),5500);
+    }
+  }
+  function printElectionDocument(kind, config, state, winner) {
+    if (!config || !state || !isTeam(config) || config.races[0].candidates.length !== 2 ||
+        (kind !== "report" && kind !== "certificates")) return;
+
+    const teams = config.races[0].candidates;
+    const elected = winner && teams.find(c => c.no === winner.no && c.name === winner.name);
+    const members = team => team.name.split(" · ").map(name => name.trim());
+    const school = String(state.school || "").trim();
+    const title = esc(config.title || "학생회 임원 선거");
+    const issuer = "학생선거관리위원회";
+    const approved = typeof state.approvedAt === "string" && Number.isFinite(Date.parse(state.approvedAt));
+    const electionDay = /^(\d{4})-(\d{2})-(\d{2})$/.exec(state.electionDate || "");
+    const voteDate = electionDay ? electionDay[1] + "년 " + Number(electionDay[2]) + "월 " + Number(electionDay[3]) + "일" : "";
+
+    function koreanTime(date, withTime) {
+      const options = { timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric" };
+      if (withTime) Object.assign(options, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+      return new Date(date).toLocaleString("ko-KR", options);
+    }
+
+    function report() {
+      const tally = state.tallies.r1;
+      const votes = teams.map(c => Number(tally["c" + c.no] || 0));
+      const valid = votes[0] + votes[1], invalid = Number(tally.invalid || 0);
+      const sum = valid + invalid, ballots = Number(state.ballots);
+      const signed = state.roster == null || state.roster === "" ? null : Number(state.roster);
+      const number = n => n.toLocaleString("ko-KR");
+      const close = (state.log || []).slice().reverse().find(entry => entry.e === "close");
+      const check = (a, b) => a === b ? "일치" : "불일치";
+      const recount = !state.twice ? "미실시" : state.phase === "open" ? "진행 중" : "1차·2차 집계 일치";
+      const outcome = !valid ? "유효표 없음" : votes[0] === votes[1] ? "동표 · 당선팀 미정" :
+        elected ? "기호 " + esc(elected.no) + "번 팀 " + (approved ? "당선" : "최다 득표") : "당선팀 미정";
+
+      return `<section class="ep-page ep-report">
+        <header>
+          <div class="ep-line"><b>${esc(school)} ${issuer}</b><span>출력 일시　${koreanTime(Date.now(), true)}</span></div>
+          <div class="ep-heading">개표보고서</div>
+          <div class="ep-title">${title}</div>
+          <div class="ep-line"><span>선거일　${voteDate || "미기재"}</span>
+            <span>개표 마감　${state.phase !== "open" && close ? esc(close.t) : "기록 없음"}</span></div>
+        </header>
+        <div>
+          <div class="ep-label">팀별 득표 현황</div>
+          <div class="tw"><table>
+            <colgroup><col style="width:10%"><col span="3" style="width:20%"><col span="2" style="width:15%"></colgroup>
+            <thead><tr><th>기호</th>${roles.map(role => `<th>${esc(role)}</th>`).join("")}<th>득표수</th><th>득표율</th></tr></thead>
+            <tbody>${teams.map((team, i) => `<tr>
+              <th scope="row">${esc(team.no)}번</th>
+              ${members(team).map(name => `<td>${esc(name)}</td>`).join("")}
+              <td><b>${number(votes[i])}</b></td><td>${valid ? ((i ? 1000-Math.round(1000*votes[0]/valid) : Math.round(1000*votes[0]/valid))/10).toFixed(1) + "%" : "—"}</td>
+            </tr>`).join("")}</tbody>
+          </table></div>
+          <div class="ep-totals"><span>유효표　<b>${number(valid)}표</b></span><span>무효표　<b>${number(invalid)}표</b></span><span>합계　<b>${number(sum)}표</b></span></div>
+          <div class="ep-note">득표율은 무효표를 제외한 유효표를 기준으로 계산해 소수점 첫째 자리까지 표시합니다.</div>
+        </div>
+        <div>
+          <div class="ep-label">대조 및 검산</div>
+          <div class="tw"><table class="ep-check">
+            <tbody>
+              <tr><th>투표용지 대조</th><td>투표용지 ${number(ballots)}장　/　개표 합계 ${number(sum)}표</td><td>${check(ballots, sum)}</td></tr>
+              <tr><th>선거인 명부 대조</th><td>명부 서명 ${signed === null ? "미기재" : number(signed) + "명"}　/　투표용지 ${number(ballots)}장</td><td>${signed === null ? "미확인" : check(signed, ballots)}</td></tr>
+              <tr><th>2차 검산</th><td colspan="2">${recount}</td></tr>
+            </tbody>
+          </table></div>
+          <div class="ep-line ep-result"><b>${outcome}</b><span>${approved ? "최종 승인　" + koreanTime(state.approvedAt, true) : "최종 승인 전"}</span></div>
+        </div>
+        <footer>
+          <div class="ep-label">개표 확인 서명</div>
+          <div class="ep-signatures">${["개표위원", "참관인", "선거관리위원장"].map(role =>
+            `<div><b>${role}</b><span>(서명)</span></div>`).join("")}</div>
+        </footer>
+      </section>`;
+    }
+
+    function certificates() {
+      // A mirrored pair of engraved branches, independent of background printing.
+      const branch = '<path d="M54 14Q25 17 6 4M43 14Q35 8 29 10Q34 15 43 14ZM33 12Q26 14 21 18Q29 18 33 12ZM24 11Q19 4 13 3Q16 9 24 11ZM17 9Q9 8 3 12Q11 14 17 9Z"/>';
+      const flourish = `<svg class="ep-branch" viewBox="0 0 120 22" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width=".9" stroke-linejoin="round">${branch}
+          <g transform="translate(120 0) scale(-1 1)">${branch}</g>
+          <path d="M60 1L64 9 60 17 56 9Z"/><path d="M60 6L61.5 9 60 12 58.5 9Z" fill="currentColor"/>
+        </g></svg>`;
+      return members(elected).map((name, i) => {
+        const [office, grade] = roles[i].split(" · ");
+        return `<section class="ep-page ep-certificate">
+          <div class="ep-frame">
+            <header>${flourish}<div class="ep-heading">당선증</div></header>
+            <div>
+              <div class="ep-role">학생회 ${esc(office)}　·　${esc(grade)}</div>
+              <div class="ep-name${name.length > 6 ? " ep-long" : ""}">${esc(name)}</div>
+            </div>
+            <div class="ep-text">위 학생은${voteDate ? " " + voteDate + " 실시한" : ""}<br>
+              「${title}」에서<br>학생회 ${esc(office)}으로 당선되었음을 증명합니다.</div>
+            <footer>
+              <div class="ep-date">${koreanTime(state.approvedAt, false)}</div>
+              ${school ? `<div class="ep-school">${esc(school)}</div>` : ""}
+              <div class="ep-issuer">${issuer} 위원장<span>(인)</span></div>
+            </footer>
+          </div>
+        </section>`;
+      }).join("");
+    }
+
+    if (kind === "certificates") {
+      if (!approved) return alertBox("개표 결과를 최종 승인한 뒤 당선증을 인쇄해 주세요.");
+      if (!elected || members(elected).some(name => !name)) return alertBox("당선팀과 세 명의 이름을 확인해 주세요.");
+    }
+
+    const root = document.createElement("div");
+    root.id = "election-print-v2";
+    root.innerHTML = kind === "report" ? report() : certificates();
+    // Some browsers return from print() before the dialog closes.
+    function restore() {
+      window.removeEventListener("afterprint", restore);
+      window.removeEventListener("focus", restore);
+      root.remove();
+      document.body.classList.remove("ep-printing");
+    }
+    document.body.appendChild(root);
+    document.body.classList.add("ep-printing");
+    window.addEventListener("afterprint", restore);
+    window.addEventListener("focus", restore);
+    try { window.print(); }
+    catch (error) { restore(); throw error; }
+  }
   /* 종이 투표. 세 명을 한 기호에 담고 기존 투표지/집계 모델은 그대로 사용한다. */
   const roles = ["회장 · 2학년","부회장 · 2학년","부회장 · 1학년"];
   function isTeam(c) {
     return !!c.teams && c.mode === "paper" && c.races.length === 1 &&
-      c.races[0].type === "pick" && c.races[0].candidates.every(x => x.name.split(" · ").length === 3);
+      c.races[0].type === "pick" && c.races[0].candidates.length === 2 && c.races[0].candidates.every(x => x.name.split(" · ").length === 3);
   }
   function teamSetup() {
     status = "종이 투표";
@@ -1580,8 +2221,13 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
     };
   }
   function launchHtml() {
-    return '<div class="launch"><button id="h-team"><span>학생회 · 종이 투표</span><b>두 팀으로 선거 만들기 →</b><small>회장과 부회장 두 명을 한 팀으로 집계해요.</small></button>' +
-      '<button id="h-demo"><span>체육관 큰 화면</span><b>전광판 미리보기 ↗</b><small>가상 후보로 개표 화면을 확인해요.</small></button></div>' +
+    return `<div class="launch">
+      <div class="air-credit">${paperMark} 학생자치 <span>선거관리위원회</span></div>
+      <div class="air-cover"><div class="air-caption">STUDENT COUNCIL　/　ELECTION</div>
+      <h1>학생회 선거</h1><div class="air-script" aria-hidden="true">On Air</div></div>
+      <div class="air-nav"><button id="h-team">두 팀으로 선거 만들기 <span>↗</span></button>
+      <button id="h-demo"><i aria-hidden="true">▶</i> 전광판 미리보기</button></div>
+    </div>` +
       '<div class="row more-ways"><button class="mini" id="h-paper">일반 종이 투표</button><button class="mini" id="h-elect">전자 투표</button>' +
       '<button class="mini" id="h-practice">모의 투표 해 보기</button><button class="mini" id="h-new">방식 추천받기</button></div>';
   }
@@ -1664,6 +2310,14 @@ function createVoteScreen(host, onQuit) {
   }
   function draw() {
     board.replaceChildren();
+    if (labels?.teams && state.races[0].numbers.length===2) {
+      host.classList.add("tv");
+      get("prev").hidden=get("next").hidden=get("page").hidden=true;
+      get("logo").innerHTML=paperMark+'개표<span>방송</span>';
+      drawBroadcast(host,board,state,labels);
+      fitAll();
+      return;
+    }
     const r = state.races[race], info = labels?.races?.[race];
     const {phase, voters} = state;
     const counts = (phase === 'counting' || phase === 'closed') && r.counts;
@@ -1732,9 +2386,13 @@ function createVoteScreen(host, onQuit) {
   }
   function render(next, names, updatedAt) {
     if (dead) return;
+    // Reopening the counting device updates the audit log without changing the score.
+    if (state?.phase==="announced" && next.phase==="announced" && labels===names &&
+        JSON.stringify(state)===JSON.stringify(next)) return;
     const changed = !state || next.focus !== state.focus || race >= next.races.length;
     if (changed) { race = next.focus; page = 0; }
     const previous = !changed && state.races[race].counts;
+    const oldProgress=board.querySelector(".tv-track i")?.style.width;
     const oldWidths = [...board.querySelectorAll('.vs-fill')].map(bar => bar.style.width);
     state = next;
     labels = names;
@@ -1744,6 +2402,9 @@ function createVoteScreen(host, onQuit) {
     get('time').textContent = updatedAt && !isNaN(date) ? '갱신 ' + date.toTimeString().slice(0,8) : '';
     const wasSingle = get('page').hidden;
     draw();
+    const meter=board.querySelector(".tv-track i");
+    if (meter?.animate && oldProgress && oldProgress!==meter.style.width && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      meter.animate([{width:oldProgress},{width:meter.style.width}],{duration:320,easing:"ease-out"});
     if (previous && next.races[race].counts && !matchMedia('(prefers-reduced-motion: reduce)').matches && board.animate) {
       board.querySelectorAll('.vs-fill').forEach((bar,i) => {
         if (oldWidths[i] && oldWidths[i] !== bar.style.width)
@@ -1834,14 +2495,16 @@ function createVoteScreen(host, onQuit) {
     const buf = await crypto.subtle.decrypt({name:"AES-GCM",iv:bytes.slice(0,12)},await aesKey(hex),bytes.slice(12));
     return JSON.parse(new TextDecoder().decode(buf));
   }
-  function publicState(c,s,focus) {
+  function publicState(c,s,focus,key=sessionKey) {
+    const team=isTeam(c);
     const mismatch = s.phase === "closed" && s.roster != null && s.roster !== s.ballots;
-    const phase = mismatch ? "checking" : s.phase === "closed" ? "closed" : !s.round ? "ready" : s.round === 2 ? "checking" : "counting";
-    return {phase,practice:!!c.practice,voters:c.voters || 0,focus,
+    const phase = team && s.phase==="closed" ?
+      (mismatch ? "checking" : approved(c,s,key) ? "announced" : "review") : mismatch ? "checking" : s.phase === "closed" ? "closed" : !s.round ? "ready" : s.round === 2 ? "checking" : "counting";
+    return {phase,...(team?{delayed:!!s.delayed,expected:s.expected||s.roster||0}:{}),practice:!!c.practice,voters:c.voters || 0,focus,
       races:c.races.map(r => {
         const counts = optionKeys(r).map(k=>s.tallies[r.id][k] || 0);
         return {kind:r.type,numbers:r.type === "pick" ? r.candidates.map(x=>x.no) : [],
-          total:counts.reduce((a,b)=>a+b,0), counts:phase==="ready" || phase==="checking" ? null : counts};
+          total:counts.reduce((a,b)=>a+b,0), counts:phase==="ready" || phase==="checking" || phase==="review" || (team && s.delayed && phase!=="announced") ? null : counts};
       })};
   }
   function publicNames(c) {
@@ -1875,6 +2538,9 @@ function createVoteScreen(host, onQuit) {
       "마지막 반영 " + nowTime(stored.at) + (job && job.offline ? " · 자동 재시도 중" : "")) : "휴대폰에서 입력하고 큰 화면으로 보기";
     bar.querySelector("button").textContent = !stored ? "전광판 연결" : job && job.block ? "연결 확인" : "링크 · 관리";
     bar.querySelector("button").disabled = !!stored && !job;
+    app.querySelectorAll("#final-approve,#x-cert").forEach(b=>b.disabled=pendingBoard());
+    const label=app.querySelector(".air-decision h2");
+    if(label && st?.approvedAt && approved(cfg,st,sessionKey)) label.textContent=pendingBoard()?"기기 확정 · 전광판 반영 확인 중":"기호 "+leadingTeam(cfg,st).no+"번 팀 당선 확정";
     const locked = !!job?.block || (!!stored && !job);
     if (job?.block && !stored) bar.querySelector("strong").textContent = job.block;
     app.querySelectorAll("[data-k],[data-m],#c-done,#p-count,#x-recount").forEach(b=>b.disabled = locked);
@@ -1997,7 +2663,7 @@ function createVoteScreen(host, onQuit) {
     if (!canShare()) return alertBox("전광판 연결은 인터넷이 되는 HTTPS 사이트에서 열어 주세요. 지금은 기기에서 개표할 수 있습니다.");
     if (!cfg.practice && cfg.pinCheck === sha256("check|"+deriveKey("0000"))) return alertBox("0000은 모의 투표용 번호입니다. 다른 번호로 선거를 만들어 주세요.");
     if (!sealOk()) return alertBox("봉인이 맞지 않습니다. 개표 기록부터 확인해 주세요.");
-    confirmBox("전광판 링크가 있는 사람은 후보 이름과 득표 현황을 봅니다. 집계와 암호화한 명단·백업을 서버에 보내며 24시간 후 링크가 만료됩니다. 연결할까요?", "연결하기", () => {
+    confirmBox("전광판 링크를 받은 사람은 후보 이름과 공개한 집계를 봅니다. 집계와 암호화한 명단·백업을 서버에 보내며 24시간 후 링크가 만료됩니다. 연결할까요?", "연결하기", () => {
       askCode("교사용 번호","채널을 처음 열 때만 필요합니다. 선관위 번호와 달라요.",code => {
         if (code.length < 8) return false;
         busyBox("전광판 연결 중…");
@@ -2031,7 +2697,7 @@ function createVoteScreen(host, onQuit) {
       '<input readonly type="text" hidden id="copy-fallback" aria-label="복사할 링크">' +
       '<button class="mini" id="live-stop">전광판 종료</button><button class="mini" id="live-close">닫기</button></div>');
     ov.replaceChildren(box); ov.classList.add("on");
-    box.querySelector("#live-info").textContent = job.block || "QR을 찍거나 노트북에 전광판 링크를 보내세요. 링크가 있는 사람에게 이름과 표 수가 보입니다.";
+    box.querySelector("#live-info").textContent = job.block || "QR을 찍거나 노트북에 전광판 링크를 보내세요. 시청 링크에는 후보 이름과 공개한 집계가 보입니다.";
     box.querySelector("#live-open").href = links[0];
     async function copy(button,text) {
       const input = box.querySelector("#copy-fallback"); input.hidden = true;
@@ -2084,13 +2750,13 @@ function createVoteScreen(host, onQuit) {
     if (c.mode !== "paper" || sha256("check|"+key) !== c.pinCheck) throw Error();
     const local = index.find(e => activeLive(e.id)?.id === id);
     if (local && (activeLive(local.id).pending || (!jobs.get(local.id)?.block && jobs.get(local.id)?.next))) return alertBox("이 기기에 미전송 기록이 있습니다. 선거 목록에서 먼저 전송해 주세요.");
-    const expected = publicState(c,s,data.focus);
-    if (expected.phase !== r.state.phase || expected.focus !== r.state.focus || expected.races.length !== r.state.races.length ||
+    const expected = publicState(c,s,data.focus,key);
+    if ((expected.expected||0)!==(r.state.expected||0) || !!expected.delayed!==!!r.state.delayed || expected.phase !== r.state.phase || expected.focus !== r.state.focus || expected.races.length !== r.state.races.length ||
         r.state.races.some((race,i) => race.total !== expected.races[i].total ||
           JSON.stringify(race.counts) !== JSON.stringify(expected.races[i].counts))) {
       return alertBox("백업과 전광판의 총수가 일치하지 않습니다. 기존 휴대폰을 확인하세요.");
     }
-    const stage = s.phase === "closed" ? "마감" : !s.round ? "개표 전" : s.round+"차";
+    const stage = s.phase === "closed" ? (approved(c,s,key) ? "당선 확정" : "마감") : !s.round ? "개표 전" : s.round+"차";
     confirmBox("「"+c.title+"」 "+stage+" · 서버에 "+s.ballots+"장 저장됨. 앞 기기와 수가 맞으면 이어받으세요.","인계받기",async ()=>{
       busyBox("개표권을 인계하고 있어요…");
       try {
@@ -2146,14 +2812,24 @@ function createVoteScreen(host, onQuit) {
     }
     if (id) return poll();
     const labels = {title:"학생회 임원 선거",teams:true,races:[{title:"회장·부회장",names:["해님 · 별님 · 달님","구름 · 바람 · 하늘"]}]};
-    let i = 0;
-    function demo() {
-      const a = 23+Math.floor(i/2), b = 21+Math.ceil(i/2);
-      screen.render({phase:"counting",practice:true,focus:0,voters:80,
-        races:[{kind:"pick",numbers:[1,2],counts:[a,b,2],total:a+b+2}]},labels,new Date());
+    let i=0, step=0;
+    const trigger=el('<button class="tv-trigger" type="button"></button>');
+    host.querySelector(".vs-time").after(trigger);
+    function demo(){
+      const a=step?40:23+Math.floor(i/2), b=step?38:21+Math.ceil(i/2);
+      const phase=["counting","review","announced"][step];
+      screen.render({phase,practice:true,focus:0,voters:90,expected:80,
+        races:[{kind:"pick",numbers:[1,2],counts:step===1?null:[a,b,2],total:a+b+2}]},labels,new Date());
       screen.status("미리보기",false);
-      if (++i <= 34 && !matchMedia("(prefers-reduced-motion: reduce)").matches) timer = setTimeout(demo,1900);
+      trigger.textContent=["검산 보기","모의 당선 발표","다시 보기"][step];
+      if (!step && ++i<=34 && !matchMedia("(prefers-reduced-motion: reduce)").matches) timer=setTimeout(demo,1900);
     }
+    trigger.onclick=()=>{
+      clearTimeout(timer);
+      step=(step+1)%3;
+      if(!step){ i=0;delete host.dataset.celebrated; }
+      demo();
+    };
     demo();
   }
   function liveRoute() {
