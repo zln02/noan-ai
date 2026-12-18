@@ -1,0 +1,799 @@
+/* The renderer has no storage or network except for its opening film and artwork.
+   Numbers, animation state and timing come from the visible scoreboard. */
+window.createIceTrack = function ($stage) {
+  'use strict';
+  const $ = (q) => $stage.querySelector(q);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const { sin, cos, PI, min, max } = Math;
+  const tints = ['#005aff', '#ff183e'],
+    clamp = (v) => min(1, max(0, v));
+  const fx = $('#fx'),
+    ctx = fx.getContext('2d'),
+    canvas = $('#arena');
+  const enabled = () => !reduce.matches && !disconnected;
+  let score = [0, 0],
+    expected = 0,
+    total = 0,
+    numbers = [],
+    state = 'ready',
+    entered = 0;
+  let disconnected = false,
+    dead = false,
+    gl = null,
+    failed = false,
+    played = false;
+  let raf = 0,
+    last = 0,
+    width = 0,
+    filmTimer,
+    slow = 0,
+    quality = 1,
+    filmRunning = false;
+  const g = $('#ground').getContext('2d'),
+    side = $('#ice'),
+    bank = $('#corner'),
+    introFilm = $('#opener');
+  const smooth = (x) => {
+    x = clamp(x);
+    return x * x * (3 - 2 * x);
+  };
+  const ease = (x) => 1 - (1 - clamp(x)) ** 3;
+  const frac = (x) => x - Math.floor(x);
+  let previousShot = '',
+    stride = 0,
+    lastEvent = 0,
+    runningSince = 0;
+  function direct(t, age, dt, c, mode, paused = false) {
+    const diff = score[0] - score[1],
+      left = expected - c;
+    const leader = diff > 0 ? 0 : diff < 0 ? 1 : -1;
+    let shot = 'wide';
+    if (mode === 'ready') shot = 'front';
+    else if (mode === 'win') shot = 'podium';
+    else if (mode === 'review' || mode === 'pause' || !c) shot = 'front';
+    else if (mode === 'turn' && age < 2.85) shot = 'chase';
+    else if (mode === 'tie' && age < 3.25) shot = 'front';
+    else if (mode === 'half' && age < 2.3) shot = 'overhead';
+    else if ((left === 0 || left === 1 || left === 2) && mode !== 'review') shot = 'overhead';
+    else if ((left === 4 || left === 3) && age < 3) shot = 'approach';
+    else if ((mode === 'five' || left === 5) && age < 2.9) shot = 'chase';
+    else if (c >= expected * 0.7 && c < expected * 0.85 && age < 5.2) shot = 'approach';
+    else if (c === Math.round(expected * 0.24) && age < 2.8 && c > 5) shot = 'chase';
+    else if (c > 0 && left > 0 && runningSince > 0 && t > runningSince + 5) {
+      let cycle = (t - runningSince - 5) % 18;
+      shot = cycle < 3.3 ? 'approach' : cycle < 8.5 ? 'wide' : cycle < 11 ? 'overhead' : 'wide';
+    }
+    if (mode === 'announce') shot = 'reveal';
+    if (paused)
+      shot =
+        mode === 'win' ? 'podium' : mode === 'turn' ? 'chase' : !c || !left || mode === 'tie' ? 'front' : 'wide';
+    const change = shot !== previousShot;
+    if (change) {
+      if (previousShot && !paused && !['win', 'announce', 'pause', 'review'].includes(mode)) {
+        // Preserve the typography and scores through the cut.
+        const backdrop = shot === 'wide' || shot === 'overhead' ? side : bank;
+        anim(backdrop, [{ transform: 'scale(1.065)' }, { transform: 'scale(1)' }], 860);
+        anim($('#ground'), [{ opacity: 0.7 }, { opacity: 1 }], 275);
+      }
+      $stage.dataset.shot = shot;
+      previousShot = shot;
+      lastEvent = t;
+      bank.style.display = ['wide', 'overhead'].includes(shot) ? 'none' : 'block';
+      side.style.display = bank.style.display === 'block' ? 'none' : 'block';
+    }
+    const s = paused ? 1.24 : t - lastEvent;
+    const zoom = smooth(s / 2.4),
+      surge = Math.exp(-s * 2.45);
+    const fast = c > 0 && (c < expected || mode === 'turn') && mode !== 'pause',
+      go = fast ? 1 : 0;
+    const pace = go * (0.8 + surge * 0.13);
+    const rig = {
+      shot,
+      age,
+      pitch: 0.142,
+      yaw: 0.04,
+      roll: 0,
+      face: 0.94,
+      bank: 0,
+      power: 0.87,
+      stride: 0,
+      time: s,
+    };
+    let positions = [];
+    const baseX = (racers[0].x + racers[1].x) / 2;
+    const plan = (x, y, k) => ({ x, y, size: k });
+    if (shot === 'front' || shot === 'reveal') {
+      const hero = shot === 'reveal',
+        ramp = hero ? smooth(s / 1.94) : zoom;
+      rig.face = 0.02;
+      rig.pitch = 0.03 + 0.034 * cos(t * 1.03);
+      rig.yaw = hero ? 0.01 : 0.105 * sin(t * 1.08);
+      rig.power = hero ? 0 : 1;
+      for (let i = 0; i < 2; i++) {
+        const sign = i ? 1 : -1;
+        let k = hero ? 1.93 + ramp * 0.59 : 1.78 + 0.32 * ramp;
+        if (!c && !hero) k = 1.98 + 0.24 * ramp;
+        positions.push(
+          plan(800 + sign * (310 + 55 * ramp) + go * sin(t * 5 + i) * 11, 531 + go * sin(t * 8 + i) * 3, k)
+        );
+      }
+    } else if (shot === 'approach') {
+      rig.yaw = 0.33 - 0.37 * zoom;
+      rig.pitch = 0.031 + 0.056 * zoom;
+      rig.face = 0.3 + 0.23 * zoom;
+      rig.bank = 0.29 * sin(1.2 + t * 1.16) - 0.1;
+      rig.roll = -0.068 + 0.067 * zoom;
+      rig.power = 1.03;
+
+      for (let i = 0; i < 2; i++) {
+        const diff2 = clamp((score[i] - score[1 - i]) * 0.18 + 0.5) - 0.5;
+        const k = 1.63 + zoom * 0.47 + diff2 * 0.41;
+        positions.push(
+          plan(
+            800 + (i ? 1 : -1) * (330 + 33 * zoom) + sin(t * 1.65) * 75 + cos(t * 4.1 + i) * 15,
+            492 + diff2 * 102 + sin(1.4 * t) * 17,
+            k
+          )
+        );
+      }
+    } else if (shot === 'chase') {
+      const fastPass = mode === 'turn',
+        sling = fastPass ? ease((s - 0.025) / 1.31) : 0.83 + 0.09 * sin(s * 2);
+      rig.yaw = 0.34 - 0.53 * zoom;
+      rig.pitch = 0.064 + 0.12 * zoom;
+      rig.face = 1.03 - 0.37 * zoom;
+      rig.bank = 0.32 + 0.12 * sin(t * 2.24);
+      rig.roll = -0.072 + 0.102 * zoom;
+      rig.power = 1.16;
+      for (let i = 0; i < 2; i++) {
+        const ahead = leader === i;
+        let x = ahead ? 755 + 348 * sling : 464 + 43 * sling;
+        if (fastPass && !paused) {
+          // Keep both athletes in frame when the inside skater passes the leader.
+          const u = smooth(s / 1.12);
+          x = ahead ? 540 + 576 * u : 850 - 380 * u;
+        }
+        if (leader === -1) x = i ? 1090 : 500;
+        let y = ahead ? 517 + 10 * zoom : 409;
+        if (fastPass && !paused) {
+          const cross = Math.sin(PI * smooth(s / 1.12)) ** 2;
+          y += ahead ? 12 * cross : -83 * cross;
+        }
+        positions.push(plan(x, y, ahead ? 1.68 + 0.62 * sling : 1.29 + 0.095 * zoom));
+      }
+    } else if (shot === 'overhead') {
+      rig.pitch = 0.97 + 0.15 * sin(s * 1.9);
+      rig.yaw = 0.07 - 0.13 * zoom;
+      rig.face = 1.38;
+      rig.bank = 0.035;
+      rig.power = 1.04;
+      for (let i = 0; i < 2; i++) {
+        const x = max(
+          266,
+          min(
+            1340,
+            left <= 2
+              ? 1200 - (1 - score[i] / max(1, ...score.slice(0, 2))) * 1140 + (2 - left) * 75
+              : 792 + (racers[i].x - baseX) * 1.45 + 83 * sin(s)
+          )
+        );
+        positions.push(plan(x, 298 + 205 * i, 1.28));
+      }
+    } else if (shot === 'podium') {
+      rig.face = 0;
+      rig.pitch = 0.145;
+      rig.yaw = -0.26 + 0.31 * ease(s / 1.63) + 0.05 * sin(s * 1.6);
+      positions = [plan(1900, 530, 0), plan(1900, 530, 0)];
+      positions[leader] = plan(1190 + 22 * surge, 525, 2.25 + 0.25 * ease(s / 1.12));
+    } else {
+      rig.face = 1.06;
+      rig.pitch = 0.192;
+      rig.yaw = 0.09 * cos(t * 0.86);
+      for (let i = 0; i < 2; i++) positions.push(plan(racers[i].x, 346 + 200 * i, 1.125));
+    }
+    stride += dt * (6.54 + 1.27 * go + 1.8 * surge * go + 1.82 * (shot === 'chase'));
+    rig.stride = paused ? 1.1 : stride;
+    rig.positions = positions.map((p, i) => ({
+      ...p,
+      winner: shot === 'podium' && i === leader,
+      pace: paused ? 0 : pace,
+      energy: racers[i].energy,
+    }));
+    return rig;
+  }
+  function pathLine(c, col, thick, coords) {
+    c.beginPath();
+    c.strokeStyle = col;
+    c.lineWidth = thick;
+    c.moveTo(...coords[0]);
+    for (const st of coords.slice(1)) {
+      if (st.length === 6) c.bezierCurveTo(...st);
+      else c.lineTo(...st);
+    }
+    c.stroke();
+  }
+  function viewLayer(rig, t, dt, total) {
+    const { shot, positions: p } = rig;
+    g.clearRect(0, 0, 1600, 900);
+    const stop = total === expected || !total || state === 'pause';
+    const dark = g.createLinearGradient(0, 0, 0, 237);
+    dark.addColorStop(0, 'rgba(0,14,50,.77)');
+    dark.addColorStop(0.6, 'rgba(0,19,48,.26)');
+    dark.addColorStop(1, 'rgba(0,27,54,0)');
+    if (shot === 'overhead') {
+      const b = g.createLinearGradient(0, 18, 0, 594);
+      b.addColorStop(0, '#092856');
+      b.addColorStop(0.4, '#5997bb');
+      b.addColorStop(0.71, '#9be1f7');
+      b.addColorStop(1, '#a0cbee');
+      g.fillStyle = b;
+      g.fillRect(0, 0, 1600, 620);
+      for (let j = 0; j < 140; j++) {
+        const y = 170 + frac(j * 1.243) * 390,
+          x = frac(j * 0.334 - t * 0.112) * 2400 - 660;
+        pathLine(g, '#ffffff2a', 0.58, [
+          [x, y],
+          [x + 368, y + 12, x + 597, y - 43, x + 852, y + sin(j) * 53],
+        ]);
+      }
+      for (let j = 0; j < 13; j++) {
+        let x = frac(j / 13 - t * (stop ? 0 : 0.17)) * 1800 - 100;
+        pathLine(g, '#ffffff4f', 3, [
+          [x + 51, 152],
+          [x - 23, 617],
+        ]);
+      }
+      g.save();
+      g.globalAlpha = 0.34;
+      for (let j = 0; j < 10; j++) {
+        let v = frac(t * 0.4 + j * 0.1) * 1700 - 100,
+          y = 360;
+        g.fillStyle = '#102341';
+        g.beginPath();
+        g.ellipse(v, y, 9, 6, 0, 0, PI * 2);
+        g.fill();
+      }
+      for (let j = 0; j < 12; j++) {
+        let v = frac(t * 0.27 + j * 0.093) * 2100 - 310;
+        for (let k of [154, 567]) {
+          pathLine(g, '#d3fafa', 4, [
+            [v, k],
+            [v + 31, k - 12],
+            [v - 4, k - 24],
+          ]);
+          pathLine(g, '#ecf7ff', 4, [
+            [v + 23, k],
+            [v + 54, k - 12],
+            [v + 19, k - 24],
+          ]);
+        }
+      }
+      g.restore();
+      if (expected - total < 3) {
+        g.save();
+        g.translate(1350, 136);
+        g.fillStyle = '#fff';
+        g.fillRect(0, 0, 48, 472);
+        g.fillStyle = '#092150';
+        for (let j = 0; j < 20; j++) g.fillRect(24 * (j % 2), 24 * j, 24, 24);
+        g.restore();
+      }
+    }
+    if (!stop && enabled() && (shot === 'wide' || shot === 'overhead')) {
+      for (const { x, y, size } of p) {
+        for (let k of [-1, 1]) {
+          g.beginPath();
+          for (let j = 0; j <= 25; j++) {
+            const back = j * 13,
+              r = rig.stride - j * 0.21;
+            const h = y + 7 + k * (7 + 5 * cos(r)) * size + sin(r) * 4;
+            if (j === 0) g.moveTo(x, h);
+            else g.lineTo(x - back, h);
+          }
+          g.strokeStyle = '#ffffff85';
+          g.lineWidth = 1.25;
+          g.stroke();
+        }
+      }
+    }
+    if (shot === 'wide' || shot === 'overhead') {
+      for (let i = 0; i < 2; i++) {
+        const { x, y } = p[i],
+          c = tints[i];
+        pathLine(g, '#ffffffb0', 3, [
+          [0, y + 34],
+          [1600, y + 34],
+        ]);
+        const trail = g.createLinearGradient(0, 0, x, 0);
+        trail.addColorStop(0, c + '55');
+        trail.addColorStop(0.83, c);
+        trail.addColorStop(1, c + '11');
+        g.fillStyle = trail;
+        g.beginPath();
+        g.moveTo(0, y - 26);
+        g.lineTo(x, y);
+        g.lineTo(0, y + 10);
+        g.fill();
+        g.fillStyle = c;
+        g.fillRect(0, y + 12, x, 5);
+        g.save();
+        g.translate(62, y - 84);
+        g.transform(1, 0, -0.16, 1, 0, 0);
+        g.fillStyle = '#fff';
+        g.fillRect(-4, -4, 80, 71);
+        g.fillStyle = c;
+        g.fillRect(0, 0, 72, 63);
+        g.fillStyle = 'white';
+        g.textAlign = 'center';
+        g.font = '800 57px Scoring,Arial';
+        g.fillText(numbers[i], 35, 51, 60);
+        g.restore();
+      }
+    } else if (shot === 'front' || shot === 'approach' || shot === 'chase') {
+      for (let i = 0; i < 2; i++) {
+        const { x, y } = p[i],
+          edge = shot === 'chase' ? 435 : 115;
+        const trail = g.createLinearGradient(x - edge, 265, x, y);
+        trail.addColorStop(0, tints[i] + '00');
+        trail.addColorStop(0.7, tints[i] + 'b0');
+        trail.addColorStop(1, tints[i] + '36');
+        for (let k of [-1, 1]) {
+          const off = k * 21;
+          pathLine(g, trail, 6, [
+            [x + off, y],
+            [x - 20 + off, y - 20, x - edge * 1.47, y - 116, 748 + off, 259],
+          ]);
+        }
+      }
+      if (!stop) {
+        for (let j = 0; j < 85; j++) {
+          let u = frac(t * 0.8 + j * 0.324423);
+          let x = (frac(j * 0.46612) - 0.5) * 2150 + 800;
+          let y = 267 + u * u * 389;
+          let dx = (x - 800) * 0.047 * u - (shot === 'chase' ? 117 : 26) * u;
+          pathLine(g, '#f1feff81', 1 + u * u * 1.9, [
+            [x, y],
+            [x + dx, y + u * 16],
+          ]);
+        }
+        for (let j = 0; j < 9; j++) {
+          const v = frac(j * 0.11112 + t * 0.45),
+            x = 935 - 2020 * v * v,
+            y = 268 + 399 * v * v;
+          g.fillStyle = '#0d2447';
+          g.beginPath();
+          g.ellipse(x, y, 8 + v * 18, 4 + v * 8, 0, 0, PI * 2);
+          g.fill();
+          g.fillStyle = '#c9e7fd';
+          g.fillRect(x - 4, y - 4, 8, 2);
+        }
+      }
+    }
+    g.fillStyle = dark;
+    g.fillRect(0, 0, 1600, 240);
+    if (shot === 'reveal') {
+      g.fillStyle = '#001740b0';
+      g.fillRect(0, 0, 1600, 610);
+    }
+    if (shot === 'podium') {
+      g.fillStyle = '#00183e9a';
+      g.fillRect(0, 0, 1600, 620);
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      for (let z = 0; z < 9; z++) {
+        const a = t * 0.21 + (PI * 2 * z) / 9;
+        const grad = g.createRadialGradient(1190, 308, 16, 1190, 308, 478);
+        grad.addColorStop(0, '#ffcb48a8');
+        grad.addColorStop(1, '#fbe99000');
+        g.fillStyle = grad;
+        g.beginPath();
+        g.moveTo(1190, 308);
+        g.arc(1190, 308, 478, a, a + 0.22);
+        g.fill();
+      }
+      const halo = g.createRadialGradient(1190, 292, 95, 1190, 292, 266);
+      halo.addColorStop(0, '#ffd24b00');
+      halo.addColorStop(0.68, '#ffc84843');
+      halo.addColorStop(0.73, '#ffcc498c');
+      halo.addColorStop(0.755, '#fffac8ef');
+      halo.addColorStop(0.81, '#ffac176d');
+      halo.addColorStop(1, '#e69f1600');
+      g.fillStyle = halo;
+      g.fillRect(890, 0, 605, 590);
+      for (let i = 0; i < 5; i++) firework(t, i, rig.age);
+      g.restore();
+    }
+    if (!stop && enabled()) {
+      if (shot === 'chase' || shot === 'approach') {
+        for (let j = 0; j < 124; j++) {
+          let v = frac(j * 0.57391 - t * (0.67 + frac(j * 0.79) * 0.48)),
+            rr = frac(j * 0.136712);
+          let edge = j % 2 ? 1 : -1,
+            x = 800 + edge * (545 + v * 333),
+            y = 119 + rr * 421;
+          g.globalAlpha = 0.09 + 0.37 * v;
+          pathLine(g, j % 3 ? '#ecfcff' : '#b9f5ff', j % 7 === 0 ? 3 : 1.5, [
+            [x, y],
+            [x + (31 + v * 122) * edge, y + (y - 307) * 0.17 * v],
+          ]);
+        }
+        g.globalAlpha = 1;
+      }
+      for (let i = 0; i < 2; i++) {
+        const { x, y, size, energy } = p[i];
+        for (let j = 0; j < 80; j++) {
+          const u = frac(1.36 * t + j * 0.331482),
+            d = frac(j * 0.21539),
+            a = frac(j * 0.3711);
+          let sideways = shot === 'approach' || shot === 'front' ? (j % 2 ? -1 : 1) : -1;
+          let px = x + (u * (80 + 160 * a + energy * 130) + 15) * sideways * size;
+          let py = y - 7 * size - 4 * u * (1 - u) * (13 + 36 * d + 35 * energy) * size;
+          g.fillStyle = 'rgba(255,255,255,' + (1 - u) * 0.88 + ')';
+          g.beginPath();
+          g.arc(px, py, (1 + 2.45 * d) * size, 0, PI * 2);
+          g.fill();
+        }
+      }
+    }
+  }
+  function firework(t, i, a) {
+    const u = frac(a * 0.49 + i * 0.277 + 0.23),
+      cx = [867, 1519, 1020, 1366, 725][i],
+      cy = [178, 314, 56, 124, 368][i],
+      dist = [190, 162, 148, 198, 189][i];
+    const c = ['255,223,102', '255,177,61', '126,233,255', '255,223,127', '255,161,62'][i];
+    for (let j = 0; j < 60; j++) {
+      let h = ((j + i * 0.234) * 2 * PI) / 60,
+        v = (0.6 + 0.5 * frac(j * 15.461)) * dist,
+        rad = (1 - (1 - u) ** 2.9) * v;
+      let x = cx + rad * cos(h),
+        y = cy + rad * sin(h) + u * u * 91;
+      g.strokeStyle = 'rgba(' + c + ',' + (1 - u) ** 1.55 + ')';
+      g.lineWidth = j % 4 === 0 ? 3 : 1.65;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x - (1 - u) * 24 * cos(h), y - 24 * (1 - u) * sin(h) - u * 12);
+      g.stroke();
+      g.fillStyle = 'rgba(255,246,190,' + (1 - u) + ')';
+      g.fillRect(x - 1.3, y - 1.3, 2.6, 2.6);
+    }
+  }
+  function spray(t, a, rig) {
+    const victory = rig.shot === 'podium';
+    if (victory) {
+      for (let j = 0; j < 180; j++) {
+        const v = frac(a * (0.18 + frac(j * 0.327) * 0.19) + j * 0.7352),
+          x = ((j * 592.443) % 1650) + sin(t * 3 + j) * 46,
+          y = v * 900 - 200;
+        if ((x < 860 && y > 135) || (x > 1000 && x < 1360 && y > 125 && y < 500)) continue;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(j + t * 3.5);
+        ctx.fillStyle = ['#ffe696', '#fff8d2', '#81e0fc', '#ffb63d'][j % 4];
+        ctx.fillRect(-4, -7, 10, 15 * sin(j + t * 4));
+        ctx.restore();
+      }
+    }
+    if ((victory || state === 'turn') && a < 1.6) {
+      for (let i = 0; i < 2; i++)
+        for (let j = 0; j < 82; j++) {
+          let u = clamp(a * 0.85 - frac(j * 0.73) * 0.34),
+            x = 16 + u * (0.14 + frac(j * 0.185)) * 660,
+            y = 573 - u * (1300 + 400 * frac(j * 0.824)) + 1080 * u * u;
+          ctx.save();
+          ctx.translate(i ? 1600 - x : x, y);
+          ctx.rotate(t * 6 + j * 1.82);
+          ctx.globalAlpha = 1 - u ** 3;
+          ctx.fillStyle = (
+            victory ? ['#ffe170', '#fff5d6', '#ffc247'] : ['#fff', '#c5ff46', tints[score[0] > score[1] ? 0 : 1]]
+          )[j % 3];
+          ctx.fillRect(-4, -13, 7, 26 * sin(j + u * 3));
+          ctx.restore();
+        }
+    }
+    if (state === 'turn' && a < 1.37) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let j = 0; j < 43; j++) {
+        const u = frac(j * 0.7418 + a * 1.56),
+          length = 120 + frac(0.7 * j) * 102;
+        let x = 1600 * u,
+          y = 186 + frac(j * 0.478) * 350;
+        if (x < 1000 && x > 462) continue;
+        const l = ctx.createLinearGradient(x, y, x - length, y);
+        l.addColorStop(0, '#fff');
+        l.addColorStop(1, '#8ae4ff00');
+        ctx.fillStyle = l;
+        ctx.globalAlpha = (1 - a / 1.37) * 0.7;
+        ctx.fillRect(x - length, y, length, (j % 4) + 1);
+      }
+      ctx.restore();
+    }
+    if (!victory)
+      for (let j = 0; j < 85; j++) {
+        const x = frac(j * 0.2713 - 0.008 * t) * 1600,
+          y = frac(j * j * 0.278 + t * (0.02 + 0.00021 * j)) * 600;
+        ctx.fillStyle = 'rgba(255,255,255,' + (0.42 + 0.29 * sin(j + 0.65 * t)) + ')';
+        ctx.beginPath();
+        ctx.arc(x, y, 1 + (j % 3) * 0.64, 0, PI * 2);
+        ctx.fill();
+      }
+  }
+  const anim = (el, kf, duration = 390, delay = 0) => {
+    if (!enabled()) return;
+    el.getAnimations().forEach((a) => a.cancel());
+    el.animate(kf, { duration, delay, easing: 'cubic-bezier(.16,.75,.18,1)', fill: 'backwards' });
+  };
+  function sweep() {
+    if (!enabled()) return;
+    const el = $('#wipe');
+    el.getAnimations().forEach((a) => a.cancel());
+    el.style.display = 'block';
+    const a = el.animate(
+      [
+        { transform: 'translateX(-111%) skew(-19deg)' },
+        { transform: 'translateX(0) skew(-19deg)', offset: 0.39 },
+        { transform: 'translateX(112%) skew(-19deg)' },
+      ],
+      { duration: 620, easing: 'cubic-bezier(.46,.01,.55,.99)' }
+    );
+    a.onfinish = () => (el.style.display = 'none');
+  }
+  const racers = [0, 1].map((i) => ({ x: 220, y: 381 + 137 * i, size: 0.77, pace: 0, energy: 0, goal: 220 }));
+  // Draw directly on the overlay when WebGL is disabled or its context is lost.
+  function fallback(r, i) {
+    if (r.x > 1720) return;
+    ctx.save();
+    ctx.translate(r.x, r.y);
+    ctx.scale(r.size, r.size);
+    function arc(x, y, rx, ry, col) {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, 0, PI * 2);
+      ctx.fill();
+    }
+    const gold = '#ffd75f',
+      dark = '#061735';
+    if (r.winner) {
+      arc(0, 6, 104, 17, dark);
+      arc(0, 0, 104, 14, gold);
+    }
+    arc(0, 0, 79, 9, '#0e173159');
+    for (const direction of [-1, 1]) {
+      const offset = direction * 20 + 13 * r.pace * sin(stride + i);
+      arc(offset, -2, 18, 2, '#cee7ff');
+      arc(offset, -11, 19, 8, dark);
+      arc(offset, -15, 16, 8, '#ffad19');
+      ctx.save();
+      ctx.translate(direction * 34, -74);
+      ctx.rotate(direction * (r.winner ? 2.47 : 0.6 + r.pace * 0.48 * cos(stride + i)));
+      arc(0, 15, 10, 24, dark);
+      ctx.restore();
+    }
+    arc(0, -56, 46, 44, tints[i]);
+    arc(0, -110, 48, 46, '#05163d');
+    arc(7, -101, 37, 29, 'white');
+    arc(0, -108, 5, 7, '#06123c');
+    arc(24, -108, 5, 7, '#06123c');
+    arc(14, -97, 10, 5, 'orange');
+    arc(0, -143, 48, 20, tints[i]);
+    arc(0, -144, 15, 15, 'white');
+    ctx.font = '900 23px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = dark;
+    ctx.fillText(numbers[i], 0, -136, 23);
+    if (r.winner) {
+      arc(0, -51, 17, 17, gold);
+      arc(0, -51, 12, 12, '#e48009');
+      ctx.fillStyle = 'white';
+      ctx.font = 'bold 17px Arial';
+      ctx.fillText('★', 0, -46);
+    } else {
+      ctx.font = '900 40px Arial';
+      ctx.fillStyle = 'white';
+      ctx.fillText(numbers[i], 0, -38, 54);
+    }
+    ctx.restore();
+  }
+
+  function hideFilm() {
+    clearTimeout(filmTimer);
+    filmRunning = false;
+    introFilm.classList.remove('running');
+    introFilm.pause();
+  }
+  function openFilm() {
+    // The film shows specific helmet numbers. Other numbers use live 3D throughout.
+    if (
+      played ||
+      !enabled() ||
+      total ||
+      numbers[0] !== 1 ||
+      numbers[1] !== 2 ||
+      !['ready', 'start', 'counting'].includes(state)
+    )
+      return;
+    played = true;
+    filmRunning = true;
+    introFilm.muted = true;
+    introFilm.currentTime = 0;
+    filmTimer = setTimeout(hideFilm, 1800);
+    introFilm.play().catch(hideFilm);
+  }
+  introFilm.onplaying = () => {
+    if (!filmRunning || total || !enabled()) return hideFilm();
+    clearTimeout(filmTimer);
+    filmTimer = setTimeout(hideFilm, 6400);
+    introFilm.classList.add('running');
+  };
+  introFilm.onended = introFilm.onerror = hideFilm;
+  function dispose() {
+    if (gl) gl.dispose();
+    gl = null;
+    canvas.hidden = true;
+  }
+  function lose() {
+    failed = true;
+    dispose();
+    restart();
+  }
+  canvas.addEventListener('webglcontextlost', lose);
+  function size() {
+    const target = max(1, min(2048, Math.round($stage.clientWidth * devicePixelRatio * quality)));
+    if (width !== target) {
+      width = target;
+      for (const context of [g, ctx]) {
+        context.canvas.width = width;
+        context.canvas.height = Math.round((width * 9) / 16);
+        context.setTransform(width / 1600, 0, 0, context.canvas.height / 900, 0, 0);
+      }
+      gl?.resize(width);
+    }
+  }
+  function frame(now) {
+    raf = 0;
+    if (dead || document.hidden) return;
+    const moving = enabled();
+    if (moving) raf = requestAnimationFrame(frame);
+    const elapsed = last ? now - last : 0;
+    if (moving && last && elapsed < 15) return;
+    // Drop resolution on overloaded projectors. Restore it after a smooth interval.
+    if (moving && last && elapsed < 500) {
+      slow = elapsed > 48 ? max(0, slow) + 1 : elapsed < 24 ? min(0, slow) - 1 : 0;
+      if (slow > 10 && quality > 0.62) {
+        quality = max(0.6, quality - 0.2);
+        slow = 0;
+        size();
+      }
+      if (slow < -420 && quality < 1) {
+        quality = min(1, quality + 0.2);
+        slow = 0;
+        size();
+      }
+    }
+    const dt = min(0.07, max(0, elapsed / 1000));
+    last = now;
+    if (introFilm.classList.contains('running')) return;
+    const age = moving ? max(0, (now - entered) / 1000) : 6;
+    const t = moving ? now / 1000 : 0;
+    ctx.clearRect(0, 0, 1600, 900);
+    for (const r of racers) {
+      r.x += (r.goal - r.x) * (moving ? 1 - Math.exp(-dt * 5.4) : 1);
+      r.energy *= Math.exp(-dt * 3.7);
+    }
+    const rig = direct(t, age, dt, total, state, !moving);
+    viewLayer(rig, t, dt, total);
+    if (gl) {
+      try {
+        gl.frame(rig.positions, t, rig);
+      } catch {
+        failed = true;
+        dispose();
+      }
+    }
+    if (!gl)
+      rig.positions.forEach((r, i) => {
+        if (r.size) fallback(r, i);
+      });
+    if (moving) spray(t, age, rig);
+  }
+  function restart() {
+    cancelAnimationFrame(raf);
+    if (dead || !numbers.length) return;
+    if (!enabled() || document.hidden) {
+      hideFilm();
+      for (const layer of [bank, side, $('#ground')]) layer.getAnimations().forEach((a) => a.cancel());
+      $('#wipe')
+        .getAnimations()
+        .forEach((a) => a.cancel());
+      $('#wipe').style.display = 'none';
+    }
+    if (!gl && !failed && window.THREE && window.createRacers) {
+      try {
+        gl = window.createRacers(THREE, canvas, numbers);
+        canvas.hidden = false;
+        width = 0;
+      } catch {
+        failed = true;
+        dispose();
+      }
+    }
+    last = 0;
+    size();
+    frame(performance.now());
+  }
+  function update(data) {
+    const first = !numbers.length,
+      mode = data.mode;
+    if (numbers.some((n, i) => n !== data.numbers[i])) {
+      dispose();
+      played = false;
+    }
+    numbers = data.numbers;
+    const now = performance.now(),
+      prev = state;
+    const hidden = !data.counts;
+    const next = hidden ? [0, 0] : data.counts.slice(0, 2);
+    const count = hidden ? 0 : data.total;
+    if (!count || !total) runningSince = count ? now / 1000 : 0;
+    if (count || !['ready', 'start', 'counting'].includes(mode)) hideFilm();
+    if (mode === 'ready' && prev !== 'ready') played = false;
+    if (
+      !played &&
+      !count &&
+      ['ready', 'start', 'counting'].includes(mode) &&
+      enabled() &&
+      numbers[0] === 1 &&
+      numbers[1] === 2 &&
+      !introFilm.hasAttribute('src')
+    ) {
+      introFilm.src = 'opening.mp4';
+      introFilm.preload = 'auto';
+    }
+    if (first || mode !== prev || data.newEvent) entered = now;
+    if (mode === 'turn' && data.newEvent) previousShot = '';
+    if (!first && prev !== mode && mode === 'win') sweep();
+    state = mode;
+    total = count;
+    expected = hidden ? 0 : data.expected;
+    for (let i = 0; i < 2; i++) {
+      const r = racers[i];
+      r.energy = first || hidden || next[i] === score[i] ? 0 : 1;
+      r.goal = 249 + (1089 * next[i]) / max(1, expected - total + max(...next));
+      if (hidden || first || !total || prev === 'win' || !enabled()) {
+        r.x = r.goal;
+        r.energy = 0;
+      }
+    }
+    score = next;
+    if (first || !raf || !enabled() || !gl || !total || mode !== prev) restart();
+  }
+  const watch = new ResizeObserver(restart);
+  watch.observe($stage);
+  document.addEventListener('visibilitychange', restart);
+  reduce.addEventListener('change', restart);
+  return {
+    update,
+    openFilm,
+    refresh: restart,
+    connection(lost) {
+      if (lost !== disconnected) {
+        disconnected = lost;
+        restart();
+      }
+    },
+    destroy() {
+      dead = true;
+      cancelAnimationFrame(raf);
+      watch.disconnect();
+      reduce.removeEventListener('change', restart);
+      document.removeEventListener('visibilitychange', restart);
+      canvas.removeEventListener('webglcontextlost', lose);
+      hideFilm();
+      introFilm.onerror = introFilm.onended = introFilm.onplaying = null;
+      introFilm.removeAttribute('src');
+      introFilm.load();
+      dispose();
+    },
+  };
+};

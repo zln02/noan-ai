@@ -1,32 +1,53 @@
 /* Playback is local to this display. Only fixed cues and music are loaded.
    No microphone or speech service. Local voice overrides stay in memory. */
+function validTally({a,b,total,expected,hold}) {
+  return [a,b,total,expected,hold].every(n => Number.isSafeInteger(n) && n >= 0) &&
+    expected > 0 && a+b+hold <= total && total <= expected;
+}
+function corrected(before, count) {
+  return before.expected !== count.expected || count.a < before.a || count.b < before.b ||
+    count.total - before.total < count.a + count.b - before.a - before.b ||
+    [0,1].some(i => before.numbers?.[i] !== count.numbers?.[i]);
+}
+
 /* Announce a new event only on a forward, visible, confirmed count.
    A correction may change the leader, but it isn't a new ballot. */
 function createElectionCues() {
-  let previous, lead, high, used, lastTurn;
+  let previous, lead, high, used, lastTurn, lastTie;
   function reset() {
     previous = null;
     lead = high = 0;
     used = new Set();
-    lastTurn = -Infinity;
+    lastTurn = lastTie = -Infinity;
   }
   reset();
-  return function read(snapshot, now) {
+  function read(snapshot, now) {
+    // A last-ballot reversal can accompany "close" on screen. Speak only one cue.
+    read.turned = false;
     if (!snapshot) { reset(); return ""; }
+    if (!validTally(snapshot)) { previous = null; return ""; }
     const {a,b,total,expected,hold} = snapshot;
     const before = previous;
     const remaining = expected - total;
     const sign = Math.sign(a - b);
     const oldLead = lead;
-    const forward = before && expected === before.expected && total > before.total &&
-      total > high && a >= before.a && b >= before.b && hold === 0;
     previous = snapshot;
+    const clean = before && !hold && !before.hold && !corrected(before,snapshot);
+    if (clean && total === before.total) return ""; // Polling a tie preserves the last leader.
+    const forward = clean && total > high;
     high = Math.max(high,total);
     if (sign || !forward) lead = sign;
-    if (!forward || !expected || remaining < 0) return "";
+    if (!forward) return "";
+    const changed = a+b > before.a+before.b;
+    read.turned = changed && sign * oldLead < 0;
     if (remaining === 0) return "close";
+    const turn = read.turned && (before.a === before.b || now-lastTurn >= 2500);
+    const tie = changed && !sign && before.a !== before.b && now-lastTie >= 3500;
+    // Prefer a live pass through a tie to a percentage reached on the same ballot.
+    if (turn && before.a === before.b) { lastTurn = now; return "turn"; }
+    if (tie) { lastTie = now; return "tie"; }
     const marks = [
-      ["five",expected >= 15 && remaining === 5],
+      ["five",remaining === 5],
       ["ten",expected >= 30 && remaining === 10],
       ["late",total / expected >= .9 && before.total / expected < .9],
       ["half",total / expected > .5 && before.total / expected <= .5],
@@ -38,22 +59,16 @@ function createElectionCues() {
         return key;
       }
     }
-    if (a+b < 6 || a+b === before.a+before.b) return "";
-    if (sign && oldLead && sign !== oldLead && now-lastTurn >= 7500) {
-      lastTurn = now;
-      return "turn";
-    }
-    if (!sign && before.a!==before.b && !used.has("tie")) {
-      used.add("tie");
-      return "tie";
-    }
+    if (turn) { lastTurn = now; return "turn"; }
     return "";
-  };
+  }
+  return read;
 }
 
 // Same offsets as tools/prepare-vote-music.py. This is one local recording,
 // not a URL from the channel, its participants, or an external media service.
 const boothMusic = typeof document === 'undefined' ? null : document.currentScript?.dataset.music;
+const defaultMusic = 'audio/relay.mp3';
 const cuesheet = {
   ready:    {title:'개표 준비', start:0,   loop:4,      end:49},
   count:    {title:'개표 중',   start:50,  loop:54.72,  end:128},
@@ -66,13 +81,31 @@ function musicFor(stage, count, previous) {
   if (['win', 'win1', 'win2'].includes(stage)) return 'victory';
   if (stage === 'ready' || stage === 'review') return stage;
   if (stage !== 'counting') return '';
-  if (!count) return 'count';
-  const {a,b,total,expected,hold} = count;
-  if (total >= expected && expected > 0) return 'review';
+  if (!count || !validTally(count) || count.hold) return 'count';
+  const {a,b,total,expected} = count;
+  if (total === expected) return 'review';
   // No race music while a ballot is disputed. Keep a margin between
   // entering and leaving a close race so a single vote can't flip it back.
   const margin = previous === 'race' ? 4 : 2;
-  return !hold && a+b >= 6 && total >= expected/2 && Math.abs(a-b) <= margin ? 'race' : 'count';
+  return a+b >= Math.min(6,Math.ceil(expected/2)) && total >= expected/2 && Math.abs(a-b) <= margin ? 'race' : 'count';
+}
+
+// The reader and the 15-file recording kit use stable cue names. Only the
+// built-in announcer has separate short calls for the two recorded numbers.
+const shortCalls = {
+  'calls/go':'개표를 시작합니다!',
+  'calls/tie':'두 팀, 동점입니다!',
+  'calls/turn1':'기호 1번, 역전입니다!',
+  'calls/turn2':'기호 2번, 역전입니다!',
+  'calls/sprint':'이제 남은 투표지는 다섯 장입니다.'
+};
+function voiceClip(key, count, recordings) {
+  if (recordings) return key;
+  if (key === 'turn' && count && count.a !== count.b) {
+    const number = count.numbers?.[count.a > count.b ? 0 : 1];
+    return number === 1 || number === 2 ? 'calls/turn' + number : 'turn';
+  }
+  return ({start:'calls/go',tie:'calls/tie',five:'calls/sprint'})[key] || key;
 }
 
 // Keep only a music file, never channel details. If browser storage is
@@ -125,9 +158,9 @@ window.createBroadcastAudio = function (host) {
         <p class="air-track" role="status"></p>
         <input type="file" accept="audio/mpeg,.mp3" class="air-file" hidden>
         <button type="button" class="air-pick">음악 파일 선택</button>
-        <button type="button" class="air-remove" hidden>연결 해제</button>
+        <button type="button" class="air-remove" hidden>기본 음악으로</button>
       </div>
-      <p>음악은 이 브라우저에만 저장돼요. 음량을 0%로 내리면 해당 소리만 꺼져요.</p>
+      <p>방송을 켜면 기본 음악이 나와요. 개표방송-음악01.mp3를 선택하면 이 브라우저에 저장해 우선 재생해요. ‘기본 음악으로’를 누르면 브라우저에 저장한 음악을 지워요. 0%로 내린 소리만 꺼져요.</p>
       <details class="air-library air-voice">
         <summary>직접 녹음한 안내 음성 쓰기</summary>
         <p>방송을 끄고 직접 녹음했거나 앱에서 쓸 수 있는 파일을 골라 주세요. 새로고침하면 기본 음성으로 돌아가요.</p>
@@ -224,9 +257,9 @@ window.createBroadcastAudio = function (host) {
     }
   };
   let ctx, bed, mic, track, speech, cueId = 0, enabled = false, offline = false, closed = false;
-  let lastSide = 0;
+  let tally = null, line = '', voiceStart = 0;
   let finalPlayed = false, queued = '';
-  let stage = '', progress = 0, current = '', lastTalk = -Infinity;
+  let stage = '', current = '';
   const isFinal = () => moment === 'victory';
   const audible = () => enabled && !closed && !offline && !document.hidden && stage !== 'quiet';
 
@@ -256,8 +289,10 @@ window.createBroadcastAudio = function (host) {
   let revealTimer, revealDeadline;
   function endIntro() {
     clearTimeout(revealTimer);
+    if (intro.hidden) return;
     intro.hidden = true;
     host.classList.remove('air-opening');
+    host.dispatchEvent(new CustomEvent('result-intro',{detail:false}));
   }
   // Each result recording has the same 1.95 s lead-in before the team call.
   const resultLeadMs = 1950;
@@ -267,6 +302,7 @@ window.createBroadcastAudio = function (host) {
     host.classList.add('air-opening');
     revealDeadline = performance.now() + 3000;
     revealTimer = setTimeout(() => { endIntro(); display(); }, 3000);
+    host.dispatchEvent(new CustomEvent('result-intro',{detail:true}));
   }
 
   function display() {
@@ -282,7 +318,7 @@ window.createBroadcastAudio = function (host) {
     toggle.setAttribute('aria-label', enabled ? '방송 소리 끄기' : '방송 켜기 · ' + label + '과 배경음악');
     dock.classList.toggle('on-air', enabled);
     caption.hidden = !current || !+voice.value;
-    caption.querySelector('span').textContent = intro.hidden ? (text[current] || '') : '최종 개표 결과입니다';
+    caption.querySelector('span').textContent = intro.hidden ? line : '최종 개표 결과입니다';
   }
   function levels() {
     if (!ctx || ctx.state === "closed") return;
@@ -303,7 +339,7 @@ window.createBroadcastAudio = function (host) {
     endIntro();
     cueId++;
     if (speech) { speech.onended = null; speech.stop(); speech = null; }
-    current = '';
+    current = line = '';
     levels(); display();
   }
   function silence() {
@@ -338,17 +374,18 @@ window.createBroadcastAudio = function (host) {
     const node = ctx.createBufferSource();
     node.buffer = buffer;
     node.connect(mic);
-    node.start(ctx.currentTime + delay);
+    voiceStart = ctx.currentTime + delay;
+    node.start(voiceStart);
     return node;
   }
   const scoreStatus = $('.air-library:not(.air-voice) .air-track'), picker = $('.air-file'), remove = $('.air-remove');
-  let pack, pending, revision = 0, moment = '', temporary = false;
+  let pack, pending, revision = 0, moment = '', selected = false, temporary = false;
   function describeMusic(message) {
+    const source = !selected ? '기본 음악' : temporary ? '선택 음악 (이번 화면만)' : '선택 음악';
     scoreStatus.textContent = message || (pack ?
-      (temporary ? '이번 화면만' : '이 기기') + ' · ' + (track ? cuesheet[track.key].title : '음악 준비됨') :
-      '개표방송-음악01.mp3를 선택해 주세요.');
-    remove.hidden = !pack;
-    $('.air-pick').textContent = pack ? '파일 바꾸기' : '음악 파일 선택';
+      source + ' · ' + (track ? cuesheet[track.key].title : '음악 준비됨') : '기본 음악 준비 중…');
+    remove.hidden = !selected;
+    $('.air-pick').textContent = selected ? '파일 바꾸기' : '음악 파일 선택';
   }
 
   function prepareAudio() {
@@ -359,49 +396,79 @@ window.createBroadcastAudio = function (host) {
     mic.connect(ctx.destination); bed.connect(ctx.destination);
   }
 
-  async function selectMusic(source, remember) {
+  async function decodeMusic(file) {
+    if (file.size > 12000000) throw Error();
+    prepareAudio();
+    const decoded = await ctx.decodeAudioData(await file.arrayBuffer());
+    if (Math.abs(decoded.duration - cuesheet.victory.end) > .15) throw Error();
+    return decoded;
+  }
+  // undefined restores this browser, null explicitly returns to the default.
+  async function selectMusic(file) {
     const version = ++revision;
-    try {
-      const file = await source;
-      if (!file || closed || version !== revision) return;
-      if (file.size > 12000000) throw Error();
-      prepareAudio();
-      const decoded = await ctx.decodeAudioData(await file.arrayBuffer());
-      if (closed || version !== revision) return;
-      if (Math.abs(decoded.duration - cuesheet.victory.end) > .15) throw Error();
-      if (track && !isFinal()) fadeOut(.2);
-      pack = decoded;
-      temporary = false;
-      if (remember) {
-        try { await musicStore(file); } catch { temporary = true; }
+    const stale = () => closed || version !== revision;
+    let decoded, message;
+    if (file) {
+      try { decoded = await decodeMusic(file); }
+      catch {
+        if (stale()) return;
+        message = '개표방송-음악01.mp3 파일을 선택해 주세요.';
+        if (pack) return describeMusic(message);
       }
-      if (closed || version !== revision) return;
-      describeMusic();
-      if (!isFinal()) score();
-    } catch {
-      if (closed || version !== revision) return;
-      describeMusic('개표방송-음악01.mp3 파일을 선택해 주세요.');
     }
+    const remember = !!decoded;
+    if (!decoded && file !== null) {
+      try {
+        const stored = await musicStore();
+        if (stored && !stale()) decoded = await decodeMusic(stored);
+      } catch { /* Storage may be unavailable or contain an old pack. */ }
+    }
+    const local = !!decoded;
+    for (const url of new Set([boothMusic,defaultMusic])) {
+      if (!url || decoded || stale()) continue;
+      try {
+        const response = await fetch(url);
+        if (response.ok && !stale()) decoded = await decodeMusic(await response.blob());
+      } catch { /* Try the bundled pack. Voice also works without music. */ }
+    }
+    if (stale()) return;
+    if (!decoded) return describeMusic('기본 음악을 불러오지 못했어요. 음악 파일을 선택할 수 있어요.');
+    if (track && !isFinal()) fadeOut(.2);
+    pack = decoded;
+    selected = local;
+    temporary = false;
+    if (!isFinal()) score();
+    describeMusic(message);
+    if (remember) {
+      try { await musicStore(file); }
+      catch { if (!stale()) { temporary = true; describeMusic(); } }
+    }
+  }
+  function changeMusic(file) {
+    const task = pending = selectMusic(file);
+    return task.finally(() => { if (pending === task) pending = null; });
   }
   $('.air-pick').onclick = () => picker.click();
   picker.onchange = () => {
     const file = picker.files[0];
     picker.value = '';
-    if (file) selectMusic(file,true);
+    if (file) changeMusic(file);
   };
   remove.onclick = async () => {
-    revision++;
     fadeOut(.2);
     pack = null;
+    selected = false;
     describeMusic();
-    try { await musicStore(null); } catch { describeMusic('이 브라우저의 저장 설정을 확인해 주세요.'); }
+    const restored = changeMusic(null);
+    const version = revision;
+    try { await musicStore(null); }
+    catch {
+      await restored;
+      if (!closed && version === revision) describeMusic('저장한 음악을 지우지 못했어요. 브라우저 설정을 확인해 주세요.');
+    }
   };
   function restoreMusic() {
-    if (pack || pending || revision) return;
-    pending = selectMusic(musicStore().catch(()=>null).then(file => {
-      if (file || !boothMusic) return file;
-      return fetch(boothMusic).then(r => { if (!r.ok) throw Error(); return r.blob(); });
-    }),false);
+    if (!pack && !pending) changeMusic();
   }
   describeMusic();
 
@@ -449,12 +516,13 @@ window.createBroadcastAudio = function (host) {
     if (!audible() || !key || !+voice.value) return;
     queued = key;
     const id = cueId;
-    lastTalk = performance.now();
-    const buffer = await load(key);
+    const clip = voiceClip(key,tally,recordings);
+    const buffer = await load(clip);
     if (!audible() || id !== cueId || !+voice.value) return;
-    if (!buffer) { endIntro(); display(); return warn('안내 음성을 불러오지 못했어요. 방송을 껐다 다시 켜 주세요.'); }
     queued = '';
+    if (!buffer) { endIntro(); display(); return warn('안내 음성을 불러오지 못했어요. 방송을 껐다 다시 켜 주세요.'); }
     current = key;
+    line = shortCalls[clip] || text[key];
     const delay = pack && +music.value ? (key === 'ready' ? 1.95 : isFinal() ? .65 : .12) : .12;
     speech = playVoice(buffer, delay);
     if (isFinal() && !intro.hidden) {
@@ -464,7 +532,8 @@ window.createBroadcastAudio = function (host) {
     }
     speech.onended = () => {
       if (id !== cueId) return;
-      speech = null; current = '';
+      speech = null; current = line = '';
+      endIntro();
       levels(); display();
     };
     levels();
@@ -477,10 +546,10 @@ window.createBroadcastAudio = function (host) {
   }
 
   function update(next, ratio, beat, count) {
-    const prev = stage;
+    const prev = stage, before = tally;
     stage = next;
     moment = musicFor(stage,count,moment);
-    progress = ratio;
+    tally = stage === 'counting' && count && validTally(count) && !count.hold ? count : null;
     if (stage === 'quiet') { silence(); return; }
     if (!isFinal()) finalPlayed = false;
     if (!audible()) return;
@@ -489,23 +558,32 @@ window.createBroadcastAudio = function (host) {
       score();
       if (isFinal()) { finalPlayed = true; speak(stage); reveal(); }
       else if (stage !== 'counting') speak(stage);
-      else if (prev === 'ready') speak('start');
+      else if (prev === 'ready' && tally && ratio < 1) speak('start');
       else stopVoice();
       return;
     }
-    if(stage !== 'counting') return;
+    if (stage !== 'counting') return;
     score();
+    if (!tally || !before || corrected(before,tally)) {
+      if (queued || current) stopVoice();
+      return;
+    }
     const cue = queued || current;
-    const sign = count ? Math.sign(count.a-count.b) : 0;
-    const left = count ? count.expected-count.total : null;
-    if ((cue==='half' && ratio<=.5) || (cue==='late' && ratio<.9) ||
-        (cue==='quarter' && ratio<=.25) || (cue==='tie' && count?.a!==count?.b) ||
-        (cue==='turn' && sign!==lastSide) || (cue==='close' && left!==0) ||
-        (queued==='five' && left!==5) || (queued==='ten' && left!==10)) stopVoice();
-    // No narration backlog. A newer tally must never trigger a stale call.
-    if (!beat || (beat!=='close' && (speech || queued))) return;
-    const interval = beat==='close' ? 0 : ['ten','five','turn'].includes(beat) ? 4800 : 7200;
-    if (performance.now()-lastTalk>=interval) { lastSide=sign; speak(beat); }
+    // Let a countdown finish across ordinary ballots, but never start it late.
+    const waiting = queued || (speech && ctx.currentTime < voiceStart);
+    const sign = Math.sign(count.a-count.b);
+    const left = count.expected-count.total;
+    if ((cue==='tie' && sign) || (cue==='turn' && sign!==Math.sign(before.a-before.b)) ||
+        (waiting && ((cue==='five' && left!==5) || (cue==='ten' && left!==10)))) stopVoice();
+    // No backlog. A live pass immediately supersedes the tie, even on the
+    // very next ballot. Only a validated stage change may announce a winner.
+    if (!beat || count.total === before.total) return;
+    if (!left) { if (beat === 'close') speak('close'); return; }
+    if ((beat==='turn' && sign) || (beat==='tie' && !sign) || (beat==='five' && left===5)) {
+      speak(beat);
+    } else if (!speech && !queued && ['quarter','half','late','ten'].includes(beat)) {
+      speak(beat);
+    }
   }
   // Do not restart the victory sequence on each network poll or tab switch.
   function sync() {
@@ -523,9 +601,9 @@ window.createBroadcastAudio = function (host) {
       restoreMusic();
       enabled = true;
       display();
+      const firstCue = cueId;
       await ctx.resume();
       // The voice must also work with no music or a slow local file.
-      const firstCue = cueId;
       if (pending && !pack && (stage === 'ready' || isFinal())) {
         await Promise.race([pending, new Promise(resolve => setTimeout(resolve,1800))]);
       }
@@ -533,9 +611,13 @@ window.createBroadcastAudio = function (host) {
       host.dispatchEvent(new Event('broadcast-start'));
       if (audible() && isFinal()) finalPlayed = true;
       score();
-      speak(stage === 'counting' ? (progress ? 'live' : 'start') : stage);
+      if (stage !== 'counting') speak(stage);
+      else if (tally && tally.total < tally.expected) speak(tally.total ? 'live' : 'start');
       // Cache the fixed cues on the display, even when it joins midway.
-      Object.keys(text).forEach(load);
+      if (!recordings) {
+        voices.forEach(key => load(voiceClip(key)));
+        Object.keys(shortCalls).forEach(load);
+      }
     } catch {
       enabled = false; silence();
       warn('소리를 켤 수 없어요. 새로고침 후 방송을 다시 켜 주세요.');

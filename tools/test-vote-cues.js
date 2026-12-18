@@ -42,6 +42,59 @@ read(null);
 assert.equal(tally(0,0,0,0,5), "");
 assert.equal(tally(3,2,0,0,5), "close"); // Five-paper practice
 
+const practice = (a,b) => tally(a,b,0,0,5);
+read(null);
+practice(0,0);
+practice(1,0);
+practice(2,0);
+practice(2,1);
+assert.equal(practice(2,2), "tie");
+assert.equal(practice(2,2), ""); // A repeated poll cannot erase the previous lead.
+assert.equal(practice(2,3), "close");
+assert.equal(read.turned, true); // Last ballot: one spoken close, visual reversal available.
+assert.equal(practice(2,3), "");
+assert.equal(read.turned, false);
+read(null);
+practice(1,0);
+assert.equal(practice(1,1), "tie");
+assert.equal(practice(1,2), "turn"); // Pass through a tie beats "half".
+assert.equal(practice(1,1), ""); // Undo
+assert.equal(practice(2,1), ""); // No replay at the high-water mark
+read(null);
+tally(23,22);
+assert.equal(tally(23,23), "tie");
+assert.equal(tally(23,24), "turn");
+clock += 4000;
+assert.equal(tally(24,24), "tie"); // A new tie can happen later in the same count.
+assert.equal(tally(25,24), "turn");
+assert.equal(tally(25,25,1), "");
+assert.equal(tally(25,27), ""); // Resolving a hold combined with another ballot
+assert.equal(tally(26,26), ""); // Correction at the same total
+assert.equal(tally(27,26), "ten");
+assert.equal(tally(28,27,0,-1), ""); // Impossible component sum
+assert.equal(tally(28,28), ""); // Re-establish the baseline silently
+assert.equal(tally(28,29,0,1), "five");
+read(null);
+tally(3,1,0,0,10);
+assert.equal(tally(4,1,0,0,10), "five");
+
+const clip = context.voiceClip;
+for (const [key,name] of Object.entries({start:"go",tie:"tie",five:"sprint"})) {
+  assert.equal(clip(key), "calls/"+name);
+  assert.equal(clip(key, null, true), key);
+}
+for (const [a,b,numbers,name] of [
+  [3,2,[1,2],"calls/turn1"], [2,3,[1,2],"calls/turn2"],
+  [3,2,[2,1],"calls/turn2"], [2,3,[2,1],"calls/turn1"],
+  [3,2,[4,1],"turn"], [2,3,[2,7],"turn"], [3,2,undefined,"turn"]
+]) {
+  assert.equal(clip("turn",{a,b,numbers}), name);
+  assert.equal(clip("turn",{a,b,numbers},true), "turn");
+}
+for (const name of ["go","tie","sprint","turn1","turn2"]) {
+  assert.ok(fs.statSync(path.join(base,"vote/audio/calls",name+".mp3")).size > 0);
+}
+
 // Music follows the visible state, never the team number or predictions.
 const choose = context.musicFor;
 const counting = (a,b,prior,hold=0) =>
@@ -54,6 +107,10 @@ assert.equal(counting(19,16,"race"), "race");
 assert.equal(counting(21,16,"race"), "count");
 assert.equal(counting(22,20,"count"), "race");
 assert.equal(counting(31,32,"race"), "review");
+assert.equal(counting(31,31,"race",1), "count"); // Disputed last ballot
+assert.equal(counting(32,32,"race"), "count"); // Over-count
+assert.equal(choose("counting",{a:2,b:1,total:3,expected:5,hold:0}), "race");
+assert.equal(choose("counting",{a:2,b:3,total:5,expected:5,hold:0}), "review");
 assert.equal(choose("review"), "review");
 assert.equal(choose("quiet"), "");
 assert.equal(choose("win1"), "victory");
@@ -63,4 +120,44 @@ assert.doesNotMatch(assets, /vote\/audio\/(?:winter-)?(?:count|finale)\.mp3/);
 for (const file of fs.readdirSync(path.join(base,"vote/audio"))) {
   if(file.endsWith(".mp3")) assert.ok(assets.includes("vote/audio/"+file), "Uncached: "+file);
 }
-console.log("PASS · election cues and local sound assets");
+// The 3D broadcast, scoreboard and voice must share the same release decision.
+vm.runInNewContext(fs.readFileSync(path.join(base, "vote/station-show.js"), "utf8"), context);
+const cues = context.createElectionCues();
+const labels = {races:[{names:["A · B · C","D · E · F"]}]};
+const snapshot = (phase,counts,overrides={},numbers=[1,2]) =>
+  context.publicRace({phase,expected:5,races:[{total:5,numbers,counts}],...overrides},
+    labels,cues,clock+=1000);
+for (const phase of ["ready","checking","review","closed"]) {
+  const view = snapshot(phase,[2,3,0]);
+  assert.equal(view.counts,null);
+  assert.equal(view.final,false);
+}
+for (const [counts,flags] of [
+  [[2,2,1],{}], [[2,2,0],{hold:1}], [[1,3,0],{hold:1}],
+  [[3,1,0],{}], [[2,4,0],{}], [[3,2,0],{paused:true}],
+  [[3,2,0],{expected:6}], [null,{}]
+]) {
+  const view = snapshot("announced",counts,flags);
+  assert.equal(view.final,false);
+  assert.equal(view.counts,null);
+  assert.equal(view.cue,"quiet");
+}
+for(const pair of [[1,1],[0,2],[1,100]]) {
+  assert.equal(snapshot("announced",[3,2,0],{},pair).final,false);
+}
+for (const [a,b] of [[1,0],[1,1],[1,2],[2,2],[3,2]]) {
+  const view = snapshot("counting",[a,b,0],{races:[{counts:[a,b,0],numbers:[1,2],total:a+b}]});
+  assert.equal(view.final,false);
+  assert.equal(view.turned,a+b===3 || a+b===5);
+  if (a+b===5) assert.equal(view.beat,"close");
+}
+assert.equal(snapshot("counting",[2,3,0],{delayed:true}).counts,null);
+assert.equal(snapshot("announced",[2,3,0],{delayed:true}).cue, "win2");
+assert.equal(snapshot("announced",[2,3,0]).cue, "win2");
+assert.equal(snapshot("announced",[2,3,0],{},[2,1]).cue, "win1");
+assert.equal(snapshot("announced",[3,2,0],{},[37,45]).cue,"win");
+for (const item of ["track-camera.js","track.css","opening.mp4","audio/relay.mp3",
+    ...["go","tie","sprint","turn1","turn2"].map(name=>"audio/calls/"+name+".mp3")]) {
+  assert.ok(assets.includes("vote/"+item), "Uncached: "+item);
+}
+console.log("PASS · approval, number mapping, live cues and local sound assets");

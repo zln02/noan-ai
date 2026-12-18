@@ -1,136 +1,418 @@
-/* A presentation layer only. The vote screen decides which totals may be shown. */
-window.createStationShow = function (host) {
-  'use strict';
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const landscape = matchMedia('(min-aspect-ratio: 11/10) and (max-aspect-ratio: 21/10)');
-  const set = host.querySelector('.studio-set');
-  const opener = document.createElement('div');
-  opener.className = 'broadcast-film';
-  opener.hidden = true;
-  opener.innerHTML = '<video muted playsinline preload="none" aria-hidden="true"></video>' +
-    '<div class="film-title" aria-hidden="true"><small>학생회 임원 선거</small><strong>개표<span>방송</span></strong></div>' +
-    '<button type="button">건너뛰기 ›</button>';
-  host.append(opener);
-  const film = opener.querySelector('video');
-  film.muted = true;
-  let opening=false, played=false, timeout, exitTimer;
-  let scene, failed=false, dead=false, lost=false, state='', tally=null;
-  let frame=0, last=0, ratio=0, goal=0, l=0, r=0, slow=0;
-  const final = () => ['win1','win2','win'].includes(state);
-  const available = () => !dead && !lost && !document.hidden && !reduced.matches;
-  const canStart = () => available() && (state==='ready'||(state==='counting' && tally?.total===0));
-  const button=opener.querySelector('button');
-  function finish() {
-    if(!opening && opener.hidden)return;
-    opening=false;
-    clearTimeout(timeout);
-    clearTimeout(exitTimer);
-    if(document.activeElement===button)host.querySelector('.air-toggle')?.focus({preventScroll:true});
-    opener.hidden=true;
-    opener.classList.remove('projecting','fading');
-    film.pause();
-    host.classList.remove('show-opening');
-  }
-  function skip(e){if(e.key==='Escape'&&opening)finish()}
-  function play() {
-    if(played||!canStart())return;
-    played=true;
-    opening=true;
-    if(!film.hasAttribute('src'))film.src='opening.mp4';
-    film.currentTime=0;
-    // Don't wait for the film on a slow connection. No poll, input or audio depends on it.
-    timeout=setTimeout(finish,1600);
-    film.play().catch(finish);
-  }
-  film.onplaying=()=>{
-    if(!opening||!canStart())return finish();
-    if(!opener.hidden)return;
-    clearTimeout(timeout);
-    opener.hidden=false;
-    host.classList.add('show-opening');
-    opener.classList.add('projecting');
-    timeout=setTimeout(finish,6500);
-    exitTimer=setTimeout(()=>opener.classList.add('fading'),5450);
-  };
-  button.onclick=film.onended=film.onerror=finish;
-  host.addEventListener('broadcast-start',play);
-  document.addEventListener('keydown',skip);
-  function stop(){
-    cancelAnimationFrame(frame);frame=0;
-    set.classList.remove('has-arena');
-  }
-  function drop(){
-    stop(); failed=true;
-    if(scene){const old=scene;scene=null;old.canvas.remove();old.dispose()}
-  }
-  function resize(){
-    if(!scene)return;
-    const w=Math.min(1600,host.clientWidth);
-    if(w>0)scene.size(w,Math.max(1,Math.round(w*host.clientHeight/host.clientWidth)));
-  }
-  function animate(now){
-    if(!scene||!available())return stop();
-    frame=requestAnimationFrame(animate);
-    if(opening||host.classList.contains('air-opening')){last=0;return}
-    const dt=last?(now-last)/1000:0;
-    if(last&&dt<.015)return;
-    if(dt>.065)slow++;else slow=Math.max(0,slow-1);
-    if(slow>=12)return drop();
-    last=now;
-    const decay=Math.exp(-Math.min(.06,dt)*3.3);
-    l*=decay;r*=decay;ratio+=(goal-ratio)*(1-decay);
-    try{
-      scene.draw(now/1000,final()?'final':'live',ratio,l,r);
-      set.classList.add('has-arena');
-    }catch{drop()}
-  }
-  function sync(){
-    if(!canStart())finish();
-    if(!available()||!landscape.matches||failed||!window.THREE||!(final()||tally||state==='ready'))return stop();
-    if(frame)return;
-    if(!scene){
-      try{
-        scene=Arena3D(window.THREE);
-        scene.canvas.className='studio-orbits';
-        scene.canvas.addEventListener('webglcontextlost',drop,{once:true});
-        set.append(scene.canvas);
-      }catch{return drop()}
-    }
-    resize();last=slow=0;
-    frame=requestAnimationFrame(animate);
-  }
-  function measure(){if(frame)resize();else sync()}
-  window.addEventListener('resize',measure);
-  document.addEventListener('visibilitychange',sync);
-  reduced.addEventListener('change',sync);
-  landscape.addEventListener('change',sync);
+/* Project a public, server-confirmed snapshot. There is deliberately no timer,
+   forecast or threshold that can make the screen elect a team. */
+function publicRace(state, labels, readCue, now) {
+  const race = state.races[0],
+    numbers = race.numbers.slice(),
+    total = race.total;
+  const { expected, phase } = state,
+    hold = state.hold ?? 0;
+  const safe = (n) => Number.isSafeInteger(n) && n >= 0;
+  const validNumbers =
+    numbers.length === 2 &&
+    numbers.every((n) => Number.isInteger(n) && n > 0 && n < 100) &&
+    numbers[0] !== numbers[1];
+  const [a, b, invalid] = Array.isArray(race.counts) ? race.counts : [];
+  const balanced =
+    validNumbers &&
+    Array.isArray(race.counts) &&
+    race.counts.length === 3 &&
+    [a, b, invalid, total, hold, expected].every(safe) &&
+    expected > 0 &&
+    total <= expected &&
+    a + b + invalid + hold === total;
+  // Legacy channels can hide interim totals. They keep 'delayed' after approval.
+  const open = balanced && !state.paused && (!state.delayed || phase === 'announced');
+  const final = open && phase === 'announced' && total === expected && hold === 0 && a !== b;
+  const live = open && phase === 'counting';
+  const count = live ? { a, b, total, expected, hold, numbers } : null;
+  const beat = readCue(count, now);
+  const leader = final ? numbers[Number(b > a)] : null;
+  const cue = final
+    ? [1, 2].includes(leader)
+      ? 'win' + leader
+      : 'win'
+    : live
+      ? 'counting'
+      : ['review', 'ready'].includes(phase)
+        ? phase
+        : 'quiet';
+  const ratio = safe(expected) && expected && safe(total) ? Math.min(1, total / expected) : 0;
   return {
-    update(cue,progress,beat,count){
-      if(state!=='ready' && cue==='ready')played=false;
-      const forward=count&&tally&&count.total>tally.total&&count.a>=tally.a&&count.b>=tally.b&&!count.hold;
-      l=forward&&count.a>tally.a?1:0;
-      r=forward&&count.b>tally.b?1:0;
-      const finale=final();
-      state=cue;tally=count;
-      goal=Math.min(1,Math.max(0,Number(progress)||0));
-      if(finale!==final())set.classList.remove('has-arena');
-      if(canStart()&&!film.hasAttribute('src')){
-        film.preload='auto';film.src='opening.mp4';
-      }
-      host.classList.toggle('close-race',!!count&&goal>=.5&&goal<1&&!count.hold&&Math.abs(count.a-count.b)<=2);
-      sync();
-    },
-    refresh:sync,
-    connection(value){if(lost!==value){lost=value;sync()}},
-    destroy(){
-      dead=true;finish();drop();
-      document.removeEventListener('keydown',skip);
-      host.removeEventListener('broadcast-start',play);
-      window.removeEventListener('resize',measure);
-      document.removeEventListener('visibilitychange',sync);
-      reduced.removeEventListener('change',sync);
-      landscape.removeEventListener('change',sync);
-      film.onerror=null;film.removeAttribute('src');film.load();opener.remove();
+    cue,
+    ratio,
+    beat,
+    count,
+    turned: live && !!readCue.turned,
+    final,
+    title: labels.title,
+    practice: !!state.practice,
+    phase,
+    paused: !!state.paused,
+    blocked: !open && !['review', 'ready'].includes(phase),
+    teams: labels.races[0].names.map((s) => s.split(' · ')),
+    numbers,
+    expected,
+    total,
+    hold: live ? hold : 0,
+    counts: live || final ? [a, b, invalid] : null,
+  };
+}
+
+window.createStationShow = function (host, board) {
+  'use strict';
+  host.classList.add('rink');
+  const $ = (q) => host.querySelector(q);
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const roles = ['회장', '부회장 2학년', '부회장 1학년'];
+  const fmt = (n) => n.toLocaleString('ko-KR');
+  board.innerHTML = `
+    <div id="stage">
+      <div id="ice"></div><div id="corner"></div>
+      <canvas aria-hidden="true" id="ground"></canvas><canvas aria-hidden="true" id="arena"></canvas>
+      <canvas aria-hidden="true" id="fx"></canvas><video playsinline muted id="opener" aria-hidden="true" preload="none"></video>
+      <div id="print">
+        <div id="gold"></div>
+        <div id="mast">
+          <svg viewBox="0 0 63 42" fill="white" aria-hidden="true"><path d="M0 5h12l12 18L43 0h19L25 42z"/><path fill="#dbff43" d="M35 41l18-21h10L45 41z"/></svg>
+          <strong></strong><small role="status"></small>
+        </div>
+        <div id="chip"></div><div id="flash"></div>
+        <div id="band">
+          <div id="flag"></div><div id="match"></div>
+          <div id="meter"><span id="ratio"></span><div id="track"><div></div></div><span id="count"></span><span id="bad"></span></div>
+        </div>
+      </div>
+      <div id="wipe"></div>
+    </div>
+    <section class="rink-summary" aria-label="개표 정보"></section>`;
+  const stage = $('#stage'),
+    flash = $('#flash'),
+    flag = $('#flag');
+  const card = () => `<div class="team"><div class="sheet"><div class="stats"><strong></strong><i></i><b></b></div>
+    <div class="members"></div></div><div class="points"></div><b class="gain" hidden></b></div>`;
+  $('#match').innerHTML = card() + card();
+  const tiles = Array.from($('#match').children);
+  let display = null,
+    last = null,
+    intro = false,
+    timer,
+    previousMode = '',
+    dead = false;
+  let track,
+    passUntil = 0;
+  try {
+    track = window.createIceTrack?.(stage);
+  } catch {
+    /* Scores still work without canvas. */
+  }
+  const part = (parent, tag, text) => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    parent.append(node);
+    return node;
+  };
+  function roster(el, names) {
+    el.replaceChildren();
+    for (let i = 0; i < 3; i++) {
+      const line = part(el, 'div');
+      part(line, 'span', roles[i]);
+      part(line, 'strong', names[i] || '');
     }
+  }
+  function fit() {
+    if (dead) return;
+    const rows = stage.querySelectorAll('#mast strong,.members,.stats,.champions,.points');
+    for (const row of rows) row.style.removeProperty('transform');
+    const factors = Array.from(rows, (row) => {
+      const withinTeam = row.matches('.members,.stats');
+      const available = withinTeam ? row.parentElement.clientWidth : row.clientWidth;
+      return available > 0 && row.scrollWidth > available + 1 ? available / row.scrollWidth : 1;
+    });
+    rows.forEach((row, i) => {
+      if (factors[i] < 1) row.style.transform = 'scaleX(' + factors[i] + ')';
+    });
+  }
+  function animate(el, frames, duration) {
+    if (!motion.matches && el.animate) el.animate(frames, { duration, easing: 'cubic-bezier(.19,.83,.32,1)' });
+  }
+  function headline(title, sub, win, names) {
+    const key = JSON.stringify([title, sub, win, names]);
+    if (previousMode === key) return;
+    previousMode = key;
+    flash.replaceChildren();
+    flash.classList.toggle('tv-victory', win);
+    if (win) {
+      part(flash, 'em', '당선을 축하합니다');
+      part(flash, 'h1', title);
+      const winners = part(flash, 'div');
+      winners.className = 'champions';
+      roster(winners, names);
+    } else {
+      if (title) part(flash, 'span', title);
+      if (sub) part(flash, 'em', sub);
+    }
+    animate(
+      flash,
+      [
+        { opacity: 0, translate: '0 .8cqw' },
+        { opacity: 1, translate: '0 0' },
+      ],
+      win ? 640 : 290
+    );
+  }
+  function signal() {
+    const status = $('.vs-status').textContent.replace('채널 ', '').replace(' · 연결됨', ' 연결됨');
+    const line = (display?.practice ? '연습 · ' : '') + status;
+    if ($('#mast small').textContent !== line) $('#mast small').textContent = line;
+  }
+  function render(event = '', fresh = false) {
+    if (!display || dead) return;
+    const d = display;
+    const { total, expected, hold, numbers, teams, ratio } = d;
+    const win = d.final && !intro,
+      visible = !!d.counts && (!d.final || win);
+    const [a, b, bad] = visible ? d.counts : [0, 0, 0],
+      gap = Math.abs(a - b),
+      left = expected - total;
+    const idx = Number(b > a),
+      valid = a + b;
+    const shares = valid ? [Math.round((a * 1000) / valid), 1000 - Math.round((a * 1000) / valid)] : null;
+    const ready = d.phase === 'ready';
+    const status = win
+      ? '최종 결과'
+      : intro
+        ? '선관위 확인 완료'
+        : ready
+          ? '개표 준비'
+          : d.paused
+            ? '입력 일시정지'
+            : d.phase === 'checking'
+              ? '검산 중'
+              : d.blocked
+                ? '집계 확인 중'
+                : !visible
+                  ? '선관위 확인 중'
+                  : hold
+                    ? '확인할 표 ' + hold + '장'
+                    : !valid
+                      ? total === expected
+                        ? '유효표 없음'
+                        : '첫 유효표 대기'
+                      : gap
+                        ? fmt(gap) + '표 차'
+                        : '동점';
+    let title = '',
+      sub = '',
+      mode = 'counting';
+    if (win) {
+      mode = 'win';
+      title = '기호 ' + numbers[idx] + '번 팀 당선';
+    } else if (intro) {
+      mode = 'announce';
+      title = '당선 팀 발표';
+    } else if (ready) {
+      mode = 'ready';
+      title = '잠시 후 개표 시작';
+    } else if (!visible) {
+      mode = d.paused ? 'pause' : 'review';
+      title = d.paused
+        ? '잠시 멈춤'
+        : d.phase === 'checking'
+          ? '검산 중'
+          : d.blocked
+            ? '집계 확인 중'
+            : '최종 확인 중';
+    } else if (hold) {
+      mode = 'pause';
+      title = '따로 둔 표 확인 중';
+    } else if (event === 'turn' && gap) {
+      mode = 'turn';
+      title = '기호 ' + numbers[idx] + '번 역전';
+    } else if (!left) {
+      mode = 'review';
+      title = valid && !gap ? '동점으로 집계 완료' : '집계 완료';
+      sub = '선관위 확인 대기';
+    } else if (valid && !gap) {
+      mode = 'tie';
+      title = '동점';
+      sub = '각 ' + fmt(a) + '표';
+    } else if (!total || event === 'start') {
+      mode = 'start';
+      title = '개표 시작';
+    } else if (event) {
+      mode = event;
+      title =
+        { quarter: '25% 통과', half: '절반 통과', late: '개표 막바지', five: '5장 남음', ten: '10장 남음' }[
+          event
+        ] || '';
+    } else if (left <= 5 && expected >= 10) {
+      title = left + '장 남음';
+    }
+    host.dataset.phase = d.phase;
+    host.classList.toggle('tv-final', win);
+    host.classList.toggle('tv-hold', !visible);
+    stage.dataset.mode = mode;
+    stage.dataset.wide = String(numbers[idx]).length === 2 ? 'yes' : 'no';
+    stage.toggleAttribute('data-win', win);
+    $('#mast strong').textContent = d.title || '학생회 임원 선거';
+    signal();
+    $('#chip').textContent = ready
+      ? '개표 준비'
+      : intro
+        ? ''
+        : !visible
+          ? status
+          : left
+            ? '개표 중　' + fmt(left) + '장 남음'
+            : '집계 완료';
+    if (flag.textContent !== status) {
+      flag.textContent = status;
+      animate(
+        flag,
+        [
+          { opacity: 0.6, scale: '.94' },
+          { opacity: 1, scale: '1' },
+        ],
+        260
+      );
+    }
+    headline(title, sub, win, win ? teams[idx] : null);
+    const summary = $('.rink-summary');
+    summary.replaceChildren();
+    part(summary, 'strong', status + (expected ? '　' + fmt(total) + ' / ' + fmt(expected) + '장' : ''));
+    for (let i = 0; i < 2; i++) {
+      const tile = tiles[i],
+        pts = tile.querySelector('.points'),
+        delta = tile.querySelector('.gain');
+      const n = i ? b : a;
+      const diff = fresh && visible && last?.counts && !win ? n - last.counts[i] : 0;
+      const number = '기호 ' + numbers[i] + '번';
+      const share = shares ? (shares[i] / 10).toFixed(1) + '%' : '';
+      tile.querySelector('.stats strong').textContent = number;
+      tile.querySelector('.stats b').textContent = share;
+      tile.querySelector('.stats i').hidden = !share;
+      roster(tile.querySelector('.members'), teams[i]);
+      pts.classList.toggle('lane-num', visible);
+      pts.replaceChildren();
+      pts.dataset.digits = visible ? String(n).length : 0;
+      if (visible) {
+        pts.textContent = n;
+        part(pts, 'span', '표');
+      } else part(pts, 'span', ready ? '대기' : intro ? '발표' : '확인 중');
+      if (fresh || !visible || win) {
+        delta.hidden = !diff || motion.matches;
+        clearTimeout(delta.timer);
+        if (!delta.hidden) {
+          delta.textContent = (diff > 0 ? '+' : '−') + Math.abs(diff);
+          delta.timer = setTimeout(() => (delta.hidden = true), 1000);
+          animate(pts, [{ translate: '0 .45cqw' }, { translate: '0 0' }], 245);
+        }
+      }
+      const line = part(summary, 'div');
+      part(line, 'b', number + (visible ? '　' + fmt(n) + '표　' + share : ''));
+      teams[i].forEach((name, j) => part(line, 'small', roles[j] + '　' + name));
+    }
+    const percent = expected
+      ? Math.min(total < expected ? 99.9 : 100, Math.round(ratio * 1000) / 10).toFixed(1)
+      : '';
+    $('#ratio').textContent = expected ? '개표율 ' + percent + '%' : '개표 준비';
+    $('#count').textContent = expected ? fmt(total) + ' / ' + fmt(expected) + '장' : '서명과 투표지 확인';
+    $('#bad').textContent = visible ? '무효 ' + fmt(bad) + '표' : ready || intro ? '' : '집계 확인 중';
+    $('#track div').style.transform = 'scaleX(' + ratio + ')';
+    $('#track').style.setProperty('--marks', Math.min(100, expected || 1));
+    $('.vs-index').textContent = win ? '선관위 최종 확인' : visible ? '득표율은 유효표 기준' : status;
+    fit();
+    track?.update({
+      mode,
+      numbers,
+      expected,
+      total,
+      counts: visible ? d.counts : null,
+      newEvent: fresh && !!event && (event !== 'turn' || d.turned),
+    });
+  }
+  function result(e) {
+    intro = e.detail;
+    if (!intro && display?.final) render();
+  }
+  function begin() {
+    track?.openFilm();
+  }
+  host.addEventListener('result-intro', result);
+  host.addEventListener('broadcast-start', begin);
+  let hideTools;
+  function tools(e) {
+    if (!document.fullscreenElement) return;
+    if (e.type === 'keydown' && e.key !== 'Tab') return;
+    host.classList.add('tools-visible');
+    clearTimeout(hideTools);
+    hideTools = setTimeout(() => host.classList.remove('tools-visible'), 2300);
+  }
+  function fullscreen() {
+    if (document.fullscreenElement === host) {
+      $('.vs-full').blur();
+      host.classList.remove('tools-visible');
+    }
+  }
+  host.addEventListener('pointermove', tools);
+  host.addEventListener('pointerdown', tools);
+  document.addEventListener('keydown', tools);
+  document.addEventListener('fullscreenchange', fullscreen);
+  const watch = new ResizeObserver(fit);
+  watch.observe(stage);
+  document.fonts?.ready.then(fit);
+  return {
+    update(next) {
+      clearTimeout(timer);
+      last = display;
+      display = next;
+      // Another ballot for the same leader should update the numbers immediately
+      // without cutting the overtake short. Ties, corrections and holds take priority.
+      const now = performance.now(),
+        c = next.count,
+        p = last?.count;
+      const keepTurn =
+        now < passUntil &&
+        c &&
+        p &&
+        !c.hold &&
+        c.a >= p.a &&
+        c.b >= p.b &&
+        (c.a - c.b) * (p.a - p.b) > 0 &&
+        c.expected === p.expected &&
+        c.total < next.expected;
+      if (next.turned) passUntil = now + 2650;
+      else if (!keepTurn) passUntil = 0;
+      const event =
+        next.turned || keepTurn
+          ? 'turn'
+          : next.beat === 'close'
+            ? ''
+            : next.beat || (next.count && last?.count?.total === 0 && next.total === 1 ? 'start' : '');
+      render(event, true);
+      if (event) timer = setTimeout(() => render(), event === 'turn' ? Math.max(0, passUntil - now) : 2100);
+    },
+    refresh() {
+      track?.refresh();
+    },
+    connection(lost) {
+      signal();
+      track?.connection(lost);
+    },
+    destroy() {
+      dead = true;
+      clearTimeout(timer);
+      clearTimeout(hideTools);
+      watch.disconnect();
+      host.removeEventListener('pointermove', tools);
+      host.removeEventListener('pointerdown', tools);
+      document.removeEventListener('keydown', tools);
+      document.removeEventListener('fullscreenchange', fullscreen);
+      for (const tile of tiles) clearTimeout(tile.querySelector('.gain').timer);
+      host.removeEventListener('result-intro', result);
+      host.removeEventListener('broadcast-start', begin);
+      track?.destroy();
+      host.classList.remove('rink', 'tv', 'tv-final', 'tv-hold');
+    },
   };
 };

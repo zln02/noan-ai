@@ -58,7 +58,14 @@ async function broadcast(browser) {
   await page.goto(base + "#demo");
   await page.waitForSelector(".air-toggle");
   await page.evaluate(() => document.querySelector(".vscreen").dispatchEvent(new Event("broadcast-start")));
+  await page.setViewportSize({width:1280,height:720});
   await page.waitForSelector(".lane-num", {timeout:15000});
+  const fits = await page.evaluate(() => {
+    const bounds = selector => document.querySelector(selector).getBoundingClientRect();
+    return bounds("#mast").top >= 0 && bounds(".vs-head").height === 0 &&
+      bounds("#meter").bottom <= bounds(".vs-foot").top + 1;
+  });
+  assert.ok(fits, "The control bar must not cover the count at 720p");
   assert.equal(await page.locator(".projecting").count(), 0);
   await page.click(".tv-trigger");
   await page.waitForSelector(".tv-hold");
@@ -75,7 +82,7 @@ async function recordings(browser) {
   await page.click(".air-mix");
   await page.click(".air-voice > summary");
   const tracks = require("node:fs").readdirSync(path.join(dir,"audio"))
-    .filter(f => f.endsWith(".mp3")).map(f => path.join(dir,"audio", f));
+    .filter(f => f.endsWith(".mp3") && f!=="relay.mp3").map(f => path.join(dir,"audio", f));
   assert.equal(tracks.length, 15);
   const input = page.locator(".air-recordings");
   const response = page.locator(".air-feedback");
