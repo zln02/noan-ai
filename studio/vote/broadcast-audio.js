@@ -1,5 +1,5 @@
-/* Playback is local to this display. Only fixed cues and music are loaded.
-   No microphone or speech service. Local voice overrides stay in memory. */
+/* The public app carries no recordings. A classroom can connect files to
+   the projector browser. Audio never enters the channel, QR or network. */
 function validTally({a,b,total,expected,hold}) {
   return [a,b,total,expected,hold].every(n => Number.isSafeInteger(n) && n >= 0) &&
     expected > 0 && a+b+hold <= total && total <= expected;
@@ -67,11 +67,8 @@ function createElectionCues() {
 
 // Same offsets as tools/prepare-vote-music.py. This is one local recording,
 // not a URL from the channel, its participants, or an external media service.
-const boothMusic = typeof document === 'undefined' ? null : document.currentScript?.dataset.music;
-// Private, licensed audio is served only by the operator's loopback launcher.
-// A URL parameter or a channel cannot change the announcer or the clip source.
-const boothVoice = typeof document === 'undefined' ? '' : document.currentScript?.dataset.voice;
-const defaultMusic = 'audio/relay.mp3';
+const booth = typeof document !== 'undefined' && location.hostname === '127.0.0.1'
+  ? document.currentScript?.dataset : null;
 const cuesheet = {
   ready:    {title:'개표 준비', start:0,   loop:4,      end:49},
   count:    {title:'개표 중',   start:50,  loop:54.72,  end:128},
@@ -95,7 +92,6 @@ function musicFor(stage, count, previous) {
 
 // Keep the original 15-file kit compatible. Optional calls are never mixed
 // with another voice, and candidate numbers come from the confirmed tally.
-const boothExtra = typeof document !== 'undefined' && document.currentScript?.dataset.extra === 'true';
 const commentary = {
   "guide": "여러분의 선택이 전광판에 올라옵니다",
   "first": "첫 표가 나왔습니다!",
@@ -140,43 +136,31 @@ function extraCall(before, count, used) {
   ];
   return calls.find(([key,ok]) => ok && !used.has(key))?.[0] || '';
 }
-const shortCalls = {
-  'calls/go':'개표를 시작합니다!',
-  'calls/tie':'두 팀, 동점입니다!',
-  'calls/turn1':'기호 1번, 역전입니다!',
-  'calls/turn2':'기호 2번, 역전입니다!',
-  'calls/sprint':'이제 남은 투표지는 다섯 장입니다.'
-};
 function voiceClip(key, count, recordings) {
-  if (recordings) {
-    if (key === 'turn' && count && count.a !== count.b) {
-      const n = count.numbers?.[count.a > count.b ? 0 : 1];
-      if ((n===1 || n===2) && recordings.has?.('pass'+n)) return 'pass'+n;
-    }
-    return key;
-  }
-  if (commentary[key]) return 'calls/' + key;
   if (key === 'turn' && count && count.a !== count.b) {
-    const number = count.numbers?.[count.a > count.b ? 0 : 1];
-    return number === 1 || number === 2 ? 'calls/turn' + number : 'turn';
+    const n = count.numbers?.[count.a > count.b ? 0 : 1];
+    if ((n===1 || n===2) && recordings?.has('pass'+n)) return 'pass'+n;
   }
-  return ({start:'calls/go',tie:'calls/tie',five:'calls/sprint'})[key] || key;
+  return key;
 }
 
-// Keep only a music file, never channel details. If browser storage is
-// unavailable the selected file still plays for the current session.
-async function musicStore(value) {
+// Replace or clear the entire sound kit atomically. Do not persist channel
+// details, candidate names, file paths or the selection from another window.
+async function soundStore(value) {
   const db = await new Promise((resolve,reject) => {
     const req = indexedDB.open('vote-display-music',1);
     req.onupgradeneeded = () => req.result.createObjectStore('audio');
     req.onerror = () => reject(req.error);
+    req.onblocked = () => reject(Error('storage blocked'));
     req.onsuccess = () => resolve(req.result);
   });
   try {
     return await new Promise((resolve,reject) => {
-      const tx = db.transaction('audio',value === undefined ? 'readonly' : 'readwrite');
+      const read = value === undefined;
+      const tx = db.transaction('audio', read ? 'readonly' : 'readwrite');
       const store = tx.objectStore('audio');
-      const req = value === undefined ? store.get('v1') : value ? store.put(value,'v1') : store.delete('v1');
+      if (!read) store.delete('v1');
+      const req = read ? store.get('kit') : value ? store.put(value,'kit') : store.delete('kit');
       tx.oncomplete = () => resolve(req.result);
       tx.onabort = () => reject(tx.error);
     });
@@ -201,35 +185,32 @@ window.createBroadcastAudio = function (host) {
       </svg>
     </button>
     <section id="air-panel" aria-label="방송 음량" hidden>
-      <h2>방송 음량</h2>
-      <button type="button" class="air-close" aria-label="음량 조절 닫기">×</button>
+      <h2>방송 소리</h2>
+      <button type="button" class="air-close" aria-label="소리 설정 닫기">×</button>
       <p class="air-source" role="status" hidden></p>
-      <button type="button" class="air-bundle">음성·음악 한 번에 연결</button>
-      <p class="air-track air-feedback" role="status">기본 AI 음성</p>
-      <p>전용 파일이 있다면 방송을 켜기 전에 음성과 음악을 함께 선택하세요. 이 창에서만 재생돼요.</p>
+      <p class="air-track air-feedback" role="status"></p>
+      <p class="air-track air-score" role="status"></p>
+      <button type="button" class="air-start" hidden>방송 켜기</button>
+      <button type="button" class="air-bundle">음성·음악 연결</button>
+      <input type="file" class="air-recordings" accept=".mp3,.wav" multiple hidden>
+      <p class="air-help">행사 폴더의 음성 33개와 음악 1개를 모두 선택하세요.</p>
+      <label class="air-remember"><input type="checkbox" checked> 파일 선택 시 이 브라우저에 저장</label>
+      <p class="air-saved"></p>
+      <button type="button" class="air-forget" hidden>이 기기에서 소리 지우기</button>
+      <button type="button" class="air-silent">소리 없이 시작</button>
       <label><span class="air-label">AI 아나운서</span> <output>85%</output>
         <input type="range" aria-label="AI 아나운서" value="85">
       </label>
       <label>배경음악 <output>44%</output>
         <input type="range" aria-label="배경음악" value="44">
       </label>
-      <div class="air-library">
-        <p class="air-track" role="status"></p>
-        <input type="file" accept="audio/mpeg,.mp3" class="air-file" hidden>
-        <button type="button" class="air-pick">음악 파일 선택</button>
-        <button type="button" class="air-remove" hidden>기본 음악으로</button>
-      </div>
-      <p>음량을 0%로 내리면 그 소리만 꺼져요. ‘음악 파일 선택’으로 바꾼 음악은 이 브라우저에 저장해요.</p>
       <details class="air-library air-voice">
-        <summary>직접 녹음한 안내 음성 쓰기</summary>
-        <p>방송을 끄고 직접 녹음했거나 앱에서 쓸 수 있는 파일을 골라 주세요. 새로고침하면 기본 음성으로 돌아가요.</p>
+        <summary>음성이나 음악만 연결하려면</summary>
+        <p>같은 버튼으로 음성 15개 또는 33개만 바꾸거나, 행사 음악만 연결할 수 있어요. 음악 파일 이름은 music.mp3 또는 개표방송-음악01.mp3입니다. 사용 허락을 받은 파일만 선택하세요.</p>
         <details><summary>파일 이름과 녹음할 문장</summary>
           <p>MP3 또는 WAV · 파일당 3MB, 15초 이내. 당선 멘트는 “최종 개표 결과입니다”로 시작하고 약 2초 뒤 기호를 읽어 주세요. 두 기호를 꼭 확인하세요.</p>
           <ul></ul>
         </details>
-        <input type="file" class="air-recordings" accept=".mp3,.wav" multiple hidden>
-        <button type="button" class="air-import">녹음 15개 또는 33개 선택</button>
-        <button type="button" class="air-reset" hidden>기본 음성으로</button>
       </details>
     </section>`;
   $('.vs-full').before(dock);
@@ -249,53 +230,17 @@ window.createBroadcastAudio = function (host) {
     late:'개표가 막바지에 접어들었습니다', review:'개표 결과를 최종 확인하고 있습니다',
     win1:'기호 1번 팀의 당선이 확정됐습니다', win2:'기호 2번 팀의 당선이 확정됐습니다', win:'당선 팀이 확정됐습니다'
   };
-  const files = new Map();
-  let recordings = null, studioKit = null;
-  let importedBooth = false;
-  const licensedVoice = () => recordings ? importedBooth : !!studioKit;
-  const localVoice = boothVoice === 'clova' && location.hostname === '127.0.0.1';
-  const source = $('.air-source');
+  let recordings = null, pack = null, importedBooth = false, busy = false, stored = false;
+  let sourceFiles = new Map(), moment = '';
+  const licensedVoice = () => importedBooth;
+  const source = $('.air-source'), forget = $('.air-forget'), remember = $('.air-remember input');
+  const input = $('.air-recordings'), status = $('.air-feedback'), silent = $('.air-silent');
+  const saved = $('.air-saved');
+  const ready = () => !!recordings || !!pack;
   function sourceInfo(message) {
     source.textContent = message;
     source.hidden = !message;
   }
-  const defaultName = () => studioKit ? '클로바더빙 · 조수빈 AI' : '기본 AI 음성';
-  if (boothVoice === 'missing') sourceInfo('전용 녹음을 찾지 못해 기본 음성을 사용해요.');
-  async function prepareVoices() {
-    if (!localVoice || studioKit || recordings) return;
-    toggle.disabled = true;
-    const target = boothExtra ? expanded : voices;
-    sourceInfo('클로바더빙 음성 '+target.length+'개 확인 중…');
-    display();
-    try {
-      prepareAudio();
-      // One small batch at a time keeps the opening film and fonts responsive.
-      const next = new Map();
-      const signal = AbortSignal.timeout(5200);
-      for (let i=0; i<target.length; i+=3) {
-        if (closed) return;
-        await Promise.all(target.slice(i,i+3).map(async key => {
-          const url = 'booth/' + key + '.mp3';
-          const options = {cache:'no-store', credentials:'omit', redirect:'error', signal};
-          const res = await fetch(url, options).catch(() => fetch(url, options));
-          if (!res.ok) throw Error();
-          const buffer = await ctx.decodeAudioData(await res.arrayBuffer());
-          if (!(buffer.duration >= .3 && buffer.duration <= 15)) throw Error();
-          next.set(key, buffer);
-        }));
-      }
-      if (closed) return;
-      studioKit = next;
-      sourceInfo('네이버 클로바더빙 · 조수빈 AI · '+studioKit.size+'개 준비 완료');
-      status.textContent = defaultName();
-    } catch {
-      sourceInfo('전용 녹음을 모두 열 수 없어 기본 음성을 사용해요.');
-    } finally {
-      if (!closed) { toggle.disabled = false; display(); }
-    }
-  }
-  const choose = $('.air-import'), resetVoice = $('.air-reset');
-  const input = $('.air-recordings'), status = $('.air-feedback');
   const voices = Object.keys(text);
   const expanded = voices.concat(Object.keys(commentary));
   const bundle = $('.air-bundle');
@@ -307,90 +252,146 @@ window.createBroadcastAudio = function (host) {
     li.textContent = key + '.mp3 · ' + text[key];
     $('.air-voice ul').append(li);
   }
-  // Verify the full set before switching. Never change an active broadcast.
-  choose.onclick = () => input.click();
-  resetVoice.onclick = () => {
-    recordings = null; importedBooth = false;
-    if (!studioKit) sourceInfo('');
-    status.textContent = defaultName();
-    if (studioKit) sourceInfo('네이버 클로바더빙 · 조수빈 AI · '+studioKit.size+'개 준비 완료');
-    display();
-    choose.focus();
-  };
-  input.onchange = async () => {
-    const list = Array.from(input.files);
-    input.value = '';
-    if (enabled || closed || toggle.disabled || !list.length) return;
-    toggle.disabled = bundle.disabled = choose.disabled = resetVoice.disabled = true;
-    $('.air-pick').disabled = remove.disabled = true;
-    const next = new Map();
-    let filename = '';
-    status.textContent = '녹음 확인 중…';
-    try {
-      const items = new Map();
-      for (const file of list) {
-        const match = /^([a-z0-9]+)\.(mp3|wav)$/i.exec(file.name);
-        const key = match?.[1].toLowerCase();
-        if ((!expanded.includes(key) && key !== 'music') || items.has(key)) {
-          status.textContent = '이름이 다르거나 중복돼요. ' + file.name;
-          return;
+  function reportKit() {
+    status.textContent = recordings
+      ? (importedBooth ? '조수빈 AI' : '내 녹음') + ' · 음성 ' + recordings.size + '개 연결됨'
+      : '음성 미연결';
+    saved.textContent = stored && ready() ? '새로고침해도 연결돼요. 공용 기기는 행사 후 지워 주세요.' :
+      ready() ? '이 창에서만 재생돼요.' : '파일은 서버로 보내지 않아요.';
+    describeMusic();
+  }
+
+  function soundFiles(list) {
+    const items = new Map();
+    for (const file of list) {
+      const key = file.name.normalize('NFC') === '개표방송-음악01.mp3' ? 'music' :
+        /^([a-z0-9]+)\.(mp3|wav)$/i.exec(file.name)?.[1].toLowerCase();
+      if ((!expanded.includes(key) && key !== 'music') || items.has(key))
+        throw Error('이름이 다르거나 중복돼요. ' + file.name);
+      if (!file.size || file.size > (key === 'music' ? 12000000 : 3000000))
+        throw Error('크기를 확인하세요. ' + file.name);
+      items.set(key, file);
+    }
+    if (items.size > Number(items.has('music'))) {
+      const extra = [...items.keys()].some(k => k !== 'music' && !voices.includes(k));
+      const missing = (extra ? expanded : voices).filter(k => !items.has(k));
+      if (missing.length) throw Error('빠진 녹음 · ' + missing.join(', '));
+    }
+    return items;
+  }
+
+  // Decode the entire selection before changing a working kit. Copy the bytes
+  // once so a renamed or disconnected drive cannot break a saved broadcast.
+  async function connectFiles(items, restore = false) {
+    prepareAudio();
+    const nextFiles = new Map(sourceFiles);
+    const replaceVoice = items.size > Number(items.has('music'));
+    const next = replaceVoice ? new Map() : recordings;
+    if (replaceVoice) for (const k of expanded) nextFiles.delete(k);
+    let musicBuffer = pack;
+    for (const [key, file] of items) {
+      if (closed) return;
+      try {
+        const bytes = await file.arrayBuffer();
+        nextFiles.set(key, new Blob([bytes]));
+        const buffer = await ctx.decodeAudioData(bytes);
+        if (buffer.numberOfChannels > 2) throw Error();
+        if (key === 'music') {
+          if (Math.abs(buffer.duration - cuesheet.victory.end) > .15) throw Error();
+          musicBuffer = buffer;
+        } else {
+          if (buffer.duration < .3 || buffer.duration > 15) throw Error();
+          next.set(key, buffer);
         }
-        items.set(key, file);
-      }
-      const soundtrack = items.get('music');
-      items.delete('music');
-      const all = Array.from(items.keys()).some(k => !voices.includes(k)) ? expanded : voices;
-      const missing = all.filter(key => !items.has(key));
-      if (missing.length) {
-        status.textContent = '빠진 녹음 · ' + missing.join(', ');
-        return;
-      }
-      prepareAudio();
-      for (const [key,file] of items) {
-        if (closed) return;
-        filename = file.name;
-        if (!file.size || file.size > 3000000) throw Error();
-        const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
-        if (buffer.duration < .3 || buffer.duration > 15 || buffer.numberOfChannels > 2) throw Error();
-        next.set(key,buffer);
-      }
-      const chunks = Array.from(items.keys()).sort().map(name => items.get(name));
-      const fingerprint = window.crypto?.subtle && await crypto.subtle.digest('SHA-256',await new Blob(chunks).arrayBuffer());
-      const known = fingerprint && boothIds.includes(Array.from(new Uint8Array(fingerprint), v=>v.toString(16).padStart(2,'0')).join(''));
-      let soundtrackBuffer;
-      if (soundtrack) {
-        filename = soundtrack.name;
-        soundtrackBuffer = await decodeMusic(soundtrack);
-      }
-      if (!closed) {
-        if (soundtrackBuffer) {
-          revision++;
-          boothPack = null;
-          selected = temporary = true;
-          pack = soundtrackBuffer;
-          describeMusic();
-        }
-        recordings = next;
-        importedBooth = !!known;
-        sourceInfo(known ? '네이버 클로바더빙 · 조수빈 AI' : '직접 선택한 안내 음성을 사용해요.');
-        status.textContent = '녹음 '+next.size+'개 연결됨'+(soundtrack ? ' · 음악 연결됨' : '')+' · 이번 화면만';
-      }
-    } catch {
-      status.textContent = '파일과 길이를 확인해 주세요. ' + filename;
-    } finally {
-      if (!closed) {
-        toggle.disabled = false;
-        $('.air-pick').disabled = remove.disabled = false;
-        if (recordings !== next) status.textContent += recordings || studioKit ? ' · 이전 녹음 유지' : ' · 기본 음성 유지';
-        display();
+      } catch { throw Error('파일과 길이를 확인해 주세요. ' + key + '.mp3'); }
+    }
+    if (closed) return;
+    const chunks = next && [...next.keys()].sort().map(name => nextFiles.get(name));
+    const hash = chunks && window.crypto?.subtle &&
+      await crypto.subtle.digest('SHA-256', await new Blob(chunks).arrayBuffer());
+    const known = hash && boothIds.includes(Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join(''));
+    if (closed) return;
+    let message = '';
+    stored = restore;
+    if (!restore && !booth?.voice) {
+      try {
+        await soundStore(remember.checked ? nextFiles : null);
+        stored = remember.checked;
+      } catch {
+        message = '저장할 수 없어 이 창에서만 재생해요. 이전 저장본은 남아 있을 수 있어요.';
       }
     }
+    if (closed) return;
+    sourceFiles = nextFiles;
+    recordings = next;
+    importedBooth = !!known;
+    pack = musicBuffer;
+    sourceInfo(message);
+    reportKit();
+  }
+
+  // The school launcher only reads fixed files on the same loopback origin.
+  async function boothFiles() {
+    const keys = [...(booth.extra === 'true' ? expanded : voices)];
+    if (booth.music === 'audio/local.mp3') keys.push('music');
+    const result = new Map();
+    const signal = AbortSignal.timeout(12000);
+    for (let i=0; i<keys.length; i+=4) {
+      if (closed) return result;
+      await Promise.all(keys.slice(i,i+4).map(async key => {
+        const url = key === 'music' ? 'audio/local.mp3' : 'booth/' + key + '.mp3';
+        const r = await fetch(url,{cache:'no-store', credentials:'omit', redirect:'error', signal});
+        if (!r.ok) throw Error();
+        result.set(key, await r.blob());
+      }));
+    }
+    return result;
+  }
+
+  async function loadKit(list) {
+    if (closed || enabled || busy) return;
+    busy = true;
+    display();
+    status.textContent = '방송 소리 확인 중…';
+    try {
+      const local = !list && booth?.voice === 'clova';
+      const items = list ? soundFiles(list) : local ? await boothFiles() : await soundStore();
+      if (items?.size && !list && !local) stored = true;
+      if (items?.size) await connectFiles(items, !list && !local);
+      else reportKit();
+    } catch (err) {
+      reportKit();
+      sourceInfo(list ? err.message + (ready() ? ' · 이전 녹음 유지' : '') :
+        '저장한 소리를 열 수 없어요. 행사 폴더에서 다시 연결하세요.');
+    } finally {
+      busy = false;
+      if (!closed) display();
+    }
+  }
+  input.onchange = () => {
+    const list = Array.from(input.files);
+    input.value = '';
+    if (list.length) loadKit(list);
+  };
+  forget.onclick = async () => {
+    if (enabled || busy) return;
+    busy = true;
+    display();
+    try {
+      await soundStore(null);
+      sourceFiles.clear();
+      stored = importedBooth = false;
+      recordings = pack = null;
+      reportKit();
+      sourceInfo('이 브라우저에서 지웠어요. 원본 파일은 그대로예요.');
+    } catch { sourceInfo('저장한 소리를 지우지 못했어요. 브라우저 설정을 확인해 주세요.'); }
+    finally { busy = false; display(); bundle.focus(); }
   };
   let ctx, bed, mic, track, speech, cueId = 0, enabled = false, offline = false, closed = false;
   let tally = null, line = '', voiceStart = 0;
   let finalPlayed = false, queued = '';
   const usedExtras = new Set();
-  const supports = key => !(recordings || studioKit) || (recordings || studioKit).has(key);
+  const supports = key => !!recordings?.has(key);
   let followTimer, lastSpokeAt = -Infinity;
   let tieTimer, lastBallotAt = -Infinity, lastTieAt = -Infinity;
   let stage = '', current = '';
@@ -400,7 +401,7 @@ window.createBroadcastAudio = function (host) {
   function showPanel(open) {
     panel.hidden = !open;
     mix.setAttribute('aria-expanded', String(open));
-    if (open) { voice.focus(); restoreMusic(); }
+    if (open) (enabled ? (recordings ? voice : music) : ready() ? $('.air-start') : bundle).focus();
   }
   function outside(e) { if (!dock.contains(e.target)) showPanel(false); }
   function escape(e) {
@@ -432,7 +433,7 @@ window.createBroadcastAudio = function (host) {
   // before the number in the booth recordings (at 2.49 s).
   const resultLeadMs = () => licensedVoice() ? 2250 : 1950;
   function reveal() {
-    if (!+voice.value || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!recordings || !+voice.value || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     intro.hidden = false;
     host.classList.add('air-opening');
     revealDeadline = performance.now() + 3000;
@@ -442,19 +443,30 @@ window.createBroadcastAudio = function (host) {
 
   function display() {
     toggle.setAttribute('aria-pressed', String(enabled));
-    toggle.querySelector('span').textContent = !enabled ? '방송 켜기' : !audible() ? '소리 대기' : '소리 끄기';
-    bundle.disabled = choose.disabled = resetVoice.disabled = enabled || toggle.disabled;
+    toggle.disabled = busy;
+    const action = busy ? '준비 중' : !ready() ? '소리 연결' : !enabled ? '방송 켜기' : !audible() ? '소리 대기' : '소리 끄기';
+    toggle.querySelector('span').textContent = action;
+    bundle.disabled = remember.disabled = forget.disabled = busy || enabled;
+    silent.hidden = ready() || busy;
+    forget.hidden = (!ready() && !stored) || !!booth?.voice || enabled;
+    $('.air-help').textContent = enabled ? '소리를 끈 뒤 파일을 바꿀 수 있어요.' : ready() ? '이제 방송 켜기를 누르세요.' : '행사 폴더의 음성 33개와 음악 1개를 모두 선택하세요.';
+    $('.air-help').hidden = busy;
+    $('.air-start').hidden = !ready() || busy || enabled;
+    $('.air-voice').hidden = enabled;
+    $('.air-remember').hidden = !!booth?.voice || enabled;
+    bundle.textContent = ready() ? '음성·음악 바꾸기' : '음성·음악 연결';
     host.classList.toggle('clova-credit', licensedVoice() && enabled && +voice.value > 0);
-    resetVoice.hidden = !recordings;
-    const label = licensedVoice() ? '조수빈 AI' : recordings ? '내 녹음' : 'AI 음성';
-    dock.classList.toggle('booth', !!boothVoice && !recordings);
+    const label = licensedVoice() ? '조수빈 AI' : recordings ? '내 녹음' : pack ? '음악만' : '미연결';
+    dock.classList.toggle('booth', ready());
     mix.title = '방송 음량 조절 · ' + label;
+    voice.parentElement.hidden = !recordings;
+    music.parentElement.hidden = !pack;
     const title = licensedVoice() ? '조수빈 AI' : recordings ? '직접 녹음한 안내 음성' : 'AI 아나운서';
     voice.setAttribute('aria-label',title);
     $('.air-label').textContent = title;
     $('.air-short').textContent = toggle.disabled ? '준비 중' : label;
     caption.querySelector('strong').textContent = label;
-    toggle.setAttribute('aria-label', enabled ? '방송 소리 끄기' : '방송 켜기 · ' + label + '과 배경음악');
+    toggle.setAttribute('aria-label', ready() && !enabled ? action + ' · ' + label + (pack && recordings ? ' · 음악' : '') : action);
     dock.classList.toggle('on-air', enabled);
     caption.hidden = !current || !+voice.value;
     caption.querySelector('span').textContent = intro.hidden ? line : '최종 개표 결과입니다';
@@ -505,19 +517,6 @@ window.createBroadcastAudio = function (host) {
   notice.hidden = true;
   host.append(notice);
 
-  function load(key) {
-    if (recordings || studioKit) return Promise.resolve((recordings || studioKit).get(key));
-    if (!files.has(key)) {
-      const opts = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ?
-        {signal: AbortSignal.timeout(12000)} : {};
-      const file = fetch('audio/' + key + '.mp3', opts)
-        .then(r => { if (!r.ok) throw Error(); return r.arrayBuffer(); })
-        .then(bytes => ctx.decodeAudioData(bytes))
-        .catch(() => { files.delete(key); return null; });
-      files.set(key, file);
-    }
-    return files.get(key);
-  }
   function playVoice(buffer, delay) {
     const node = ctx.createBufferSource();
     node.buffer = buffer;
@@ -528,15 +527,8 @@ window.createBroadcastAudio = function (host) {
     node.start(voiceStart);
     return node;
   }
-  const scoreStatus = $('.air-library:not(.air-voice) .air-track'), picker = $('.air-file'), remove = $('.air-remove');
-  let pack, boothPack, pending, revision = 0, moment = '', selected = false, temporary = false;
-  function describeMusic(message) {
-    const standard = pack && pack === boothPack ? '현장 음악' : '기본 음악';
-    const source = !selected ? standard : temporary ? '선택 음악 (이번 화면만)' : '선택 음악';
-    scoreStatus.textContent = message || (pack ?
-      source + ' · ' + (track ? cuesheet[track.key].title : '음악 준비됨') : '기본 음악 준비 중…');
-    remove.hidden = !selected;
-    $('.air-pick').textContent = selected ? '파일 바꾸기' : '음악 파일 선택';
+  function describeMusic() {
+    $('.air-score').textContent = pack ? '행사 음악 · ' + (track ? cuesheet[track.key].title : '음악 준비됨') : '음악 미연결';
   }
 
   function prepareAudio() {
@@ -546,86 +538,6 @@ window.createBroadcastAudio = function (host) {
     mic.gain.value = bed.gain.value = 0;
     mic.connect(ctx.destination); bed.connect(ctx.destination);
   }
-
-  async function decodeMusic(file) {
-    if (file.size > 12000000) throw Error();
-    prepareAudio();
-    const decoded = await ctx.decodeAudioData(await file.arrayBuffer());
-    if (Math.abs(decoded.duration - cuesheet.victory.end) > .15) throw Error();
-    return decoded;
-  }
-  // undefined restores this browser, null explicitly returns to the default.
-  async function selectMusic(file) {
-    const version = ++revision;
-    const stale = () => closed || version !== revision;
-    let decoded, message;
-    boothPack = null;
-    if (file) {
-      try { decoded = await decodeMusic(file); }
-      catch {
-        if (stale()) return;
-        message = '개표방송-음악01.mp3 파일을 선택해 주세요.';
-        if (pack) return describeMusic(message);
-      }
-    }
-    const remember = !!decoded;
-    if (!decoded && file !== null) {
-      try {
-        const stored = await musicStore();
-        if (stored && !stale()) decoded = await decodeMusic(stored);
-      } catch { /* Storage may be unavailable or contain an old pack. */ }
-    }
-    const local = !!decoded;
-    for (const url of new Set([boothMusic,defaultMusic])) {
-      if (!url || decoded || stale()) continue;
-      try {
-        const response = await fetch(url);
-        if (response.ok && !stale()) {
-          decoded = await decodeMusic(await response.blob());
-          if (url === boothMusic) boothPack = decoded;
-        }
-      } catch { /* Try the bundled pack. Voice also works without music. */ }
-    }
-    if (stale()) return;
-    if (!decoded) return describeMusic('기본 음악을 불러오지 못했어요. 음악 파일을 선택할 수 있어요.');
-    if (track && !isFinal()) fadeOut(.2);
-    pack = decoded;
-    selected = local;
-    temporary = false;
-    if (!isFinal()) score();
-    describeMusic(message);
-    if (remember) {
-      try { await musicStore(file); }
-      catch { if (!stale()) { temporary = true; describeMusic(); } }
-    }
-  }
-  function changeMusic(file) {
-    const task = pending = selectMusic(file);
-    return task.finally(() => { if (pending === task) pending = null; });
-  }
-  $('.air-pick').onclick = () => picker.click();
-  picker.onchange = () => {
-    const file = picker.files[0];
-    picker.value = '';
-    if (file) changeMusic(file);
-  };
-  remove.onclick = async () => {
-    fadeOut(.2);
-    pack = null;
-    selected = false;
-    describeMusic();
-    const restored = changeMusic(null);
-    const version = revision;
-    try { await musicStore(null); }
-    catch {
-      await restored;
-      if (!closed && version === revision) describeMusic('저장한 음악을 지우지 못했어요. 브라우저 설정을 확인해 주세요.');
-    }
-  };
-  function restoreMusic() {
-    if (!pack && !pending) changeMusic();
-  }
-  describeMusic();
 
   function fadeOut(seconds) {
     if (!track) return;
@@ -660,7 +572,7 @@ window.createBroadcastAudio = function (host) {
     track = {key:moment,node,gain:bus.gain};
     node.onended = () => {
       node.disconnect(); bus.disconnect();
-      if (track?.node === node) { track = null; describeMusic('마무리 음악 종료'); }
+      if (track?.node === node) { track = null; $('.air-score').textContent = '마무리 음악 종료'; }
     };
     levels();
     node.start(now, cue.start);
@@ -668,16 +580,17 @@ window.createBroadcastAudio = function (host) {
   }
   async function speak(key) {
     stopVoice();
-    if (!audible() || !key || !+voice.value) return;
+    if (!audible() || !supports(key) || !+voice.value) return;
     queued = key;
     const id = cueId;
-    const clip = voiceClip(key,tally,recordings || studioKit);
-    const buffer = await load(clip);
+    const clip = voiceClip(key,tally,recordings);
+    // Let the final reveal open before scheduling the exact moment of the number.
+    const buffer = await Promise.resolve(recordings.get(clip));
     if (!audible() || id !== cueId || !+voice.value) return;
     queued = '';
     if (!buffer) { endIntro(); display(); return warn('안내 음성을 불러오지 못했어요. 방송을 껐다 다시 켜 주세요.'); }
     current = key;
-    line = shortCalls[clip] || commentary[clip] || commentary[key] || text[key];
+    line = commentary[clip] || commentary[key] || text[key];
     lastSpokeAt = performance.now();
     if (commentary[key]) usedExtras.add(key);
     const delay = pack && +music.value ? (key === 'ready' ? 1.95 : isFinal() ? .65 : .12) : .12;
@@ -789,40 +702,35 @@ window.createBroadcastAudio = function (host) {
     if (isFinal() && !finalPlayed) { finalPlayed = true; speak(stage); }
     display();
   }
+  $('.air-start').onclick = () => toggle.click();
+  silent.onclick = () => {
+    showPanel(false);
+    host.dispatchEvent(new Event('broadcast-start'));
+  };
   toggle.onclick = async () => {
+    if (!ready()) { showPanel(panel.hidden); return; }
     showPanel(false);
     notice.hidden = true;
     if (enabled) { enabled = false; silence(); return; }
     try {
       prepareAudio();
-      restoreMusic();
       enabled = true;
       display();
       const firstCue = cueId;
       await ctx.resume();
-      // The voice must also work with no music or a slow local file.
-      if (pending && !pack && (stage === 'ready' || isFinal())) {
-        await Promise.race([pending, new Promise(resolve => setTimeout(resolve,1800))]);
-      }
       if (!enabled || closed || firstCue !== cueId) return;
       host.dispatchEvent(new Event('broadcast-start'));
       if (audible() && isFinal()) finalPlayed = true;
       score();
       if (stage !== 'counting') speak(stage);
       else if (tally && tally.total < tally.expected) speak(tally.total ? 'live' : 'start');
-      // Cache the fixed cues on the display, even when it joins midway.
-      if (!recordings && !studioKit) {
-        voices.forEach(key => load(voiceClip(key)));
-        Object.keys(shortCalls).forEach(load);
-        Object.keys(commentary).filter(k=>!k.startsWith('pass')).forEach(k=>load(voiceClip(k)));
-      }
     } catch {
       enabled = false; silence();
       warn('소리를 켤 수 없어요. 새로고침 후 방송을 다시 켜 주세요.');
     }
   };
   display();
-  prepareVoices();
+  loadKit();
   document.addEventListener('visibilitychange', sync);
   return {
     update,
@@ -838,7 +746,7 @@ window.createBroadcastAudio = function (host) {
       host.removeEventListener('focusin', outside);
       host.removeEventListener('keydown', escape);
       silence(); ctx?.close().catch(()=>{});
-      files.clear(); recordings = studioKit = null; pack = boothPack = null;
+      sourceFiles.clear(); recordings = pack = null;
     }
   };
 };

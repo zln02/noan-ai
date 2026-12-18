@@ -79,20 +79,14 @@ tally(3,1,0,0,10);
 assert.equal(tally(4,1,0,0,10), "five");
 
 const clip = context.voiceClip;
-for (const [key,name] of Object.entries({start:"go",tie:"tie",five:"sprint"})) {
-  assert.equal(clip(key), "calls/"+name);
-  assert.equal(clip(key, null, true), key);
-}
+for (const key of ["start","tie","five","turn"]) assert.equal(clip(key),key);
 for (const [a,b,numbers,name] of [
-  [3,2,[1,2],"calls/turn1"], [2,3,[1,2],"calls/turn2"],
-  [3,2,[2,1],"calls/turn2"], [2,3,[2,1],"calls/turn1"],
+  [3,2,[1,2],"pass1"], [2,3,[1,2],"pass2"],
+  [3,2,[2,1],"pass2"], [2,3,[2,1],"pass1"],
   [3,2,[4,1],"turn"], [2,3,[2,7],"turn"], [3,2,undefined,"turn"]
 ]) {
-  assert.equal(clip("turn",{a,b,numbers}), name);
-  assert.equal(clip("turn",{a,b,numbers},true), "turn");
-}
-for (const name of ["go","tie","sprint","turn1","turn2"]) {
-  assert.ok(fs.statSync(path.join(base,"vote/audio/calls",name+".mp3")).size > 0);
+  assert.equal(clip("turn",{a,b,numbers},new Set(["pass1","pass2"])), name);
+  assert.equal(clip("turn",{a,b,numbers},new Set(["turn"])), "turn");
 }
 
 // Music follows the visible state, never the team number or predictions.
@@ -116,10 +110,8 @@ assert.equal(choose("quiet"), "");
 assert.equal(choose("win1"), "victory");
 assert.equal(choose("win2"), "victory");
 const assets = fs.readFileSync(path.join(base, "sw.js"), "utf8");
-assert.doesNotMatch(assets, /vote\/audio\/(?:winter-)?(?:count|finale)\.mp3/);
-for (const file of fs.readdirSync(path.join(base,"vote/audio"))) {
-  if(file.endsWith(".mp3")) assert.ok(assets.includes("vote/audio/"+file), "Uncached: "+file);
-}
+assert.doesNotMatch(assets,/vote\/(?:audio|booth)\//);
+assert.doesNotMatch(source,/relay\.mp3|audio\/calls\//);
 // A correction, a disputed paper or a repeat poll cannot trigger extra calls.
 const sample=(a,b,hold=0)=>({a,b,total:a+b+hold,hold,expected:63});
 const extra=(a,b)=>context.extraCall(a,b,new Set());
@@ -134,9 +126,6 @@ assert.equal(extra(sample(30,31),sample(30,31,1)),"");
 const expanded=new Set(["pass1","pass2"]);
 assert.equal(clip("turn",{a:4,b:3,numbers:[2,1]},expanded),"pass2");
 assert.equal(clip("turn",{a:1,b:2,numbers:[2,9]},expanded),"turn");
-for(const call of fs.readdirSync(path.join(base,"vote/audio/calls"))) {
-  if (call.endsWith(".mp3")) assert.ok(assets.includes("vote/audio/calls/"+call),call);
-}
 for(const asset of ["vote/election-docs.css","vote/track/preview.jpg"]) assert.ok(assets.includes(asset));
 // The 3D broadcast, scoreboard and voice must share the same release decision.
 vm.runInNewContext(fs.readFileSync(path.join(base, "vote/station-show.js"), "utf8"), context);
@@ -174,8 +163,7 @@ assert.equal(snapshot("announced",[2,3,0],{delayed:true}).cue, "win2");
 assert.equal(snapshot("announced",[2,3,0]).cue, "win2");
 assert.equal(snapshot("announced",[2,3,0],{},[2,1]).cue, "win1");
 assert.equal(snapshot("announced",[3,2,0],{},[37,45]).cue,"win");
-for (const item of ["track-camera.js","track.css","opening.mp4","audio/relay.mp3",
-    ...["go","tie","sprint","turn1","turn2"].map(name=>"audio/calls/"+name+".mp3")]) {
+for (const item of ["track-camera.js","track.css","opening.mp4","broadcast-audio.js"]) {
   assert.ok(assets.includes("vote/"+item), "Uncached: "+item);
 }
-console.log("PASS · approval, number mapping, live cues and local sound assets");
+console.log("PASS · approval, number mapping, live cues and local-only audio");

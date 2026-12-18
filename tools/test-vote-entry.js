@@ -81,35 +81,59 @@ async function broadcast(browser) {
   await page.context().close();
 }
 
+// Generate a short silent PCM fixture. Never check in or upload school recordings.
+function fixture(name) {
+  const data = Buffer.alloc(44+8000);
+  data.write("RIFF"); data.writeUInt32LE(data.length-8,4); data.write("WAVEfmt ",8);
+  data.writeUInt32LE(16,16); data.writeUInt16LE(1,20); data.writeUInt16LE(1,22);
+  data.writeUInt32LE(8000,24); data.writeUInt32LE(16000,28);
+  data.writeUInt16LE(2,32); data.writeUInt16LE(16,34);
+  data.write("data",36); data.writeUInt32LE(8000,40);
+  return {name:name+".wav",mimeType:"audio/wav",buffer:data};
+}
+
 async function recordings(browser) {
   const page = await open(browser, 1280);
   await page.goto(base + "#demo");
-  await page.click(".air-mix");
-  await page.click(".air-voice > summary");
-  const tracks = require("node:fs").readdirSync(path.join(dir,"audio"))
-    .filter(f => f.endsWith(".mp3") && f!=="relay.mp3").map(f => path.join(dir,"audio", f));
+  await page.click(".air-toggle");
+  await page.waitForSelector(".air-silent");
+  const tracks = "tie turn ten five close quarter ready start live half late review win1 win2 win".split(" ").map(fixture);
   assert.equal(tracks.length, 15);
   const input = page.locator(".air-recordings");
-  const response = page.locator(".air-feedback");
+  const response = page.locator(".air-source");
   await input.setInputFiles(tracks.slice(1));
   assert.match(await response.innerText(), /빠진 녹음/);
   await input.setInputFiles(tracks);
-  await page.waitForSelector(".air-reset:visible");
-  assert.match(await response.innerText(), /15개 연결됨/);
+  await page.waitForSelector(".air-start:visible");
+  assert.match(await page.innerText(".air-feedback"), /15개 연결됨/);
   await input.setInputFiles([tracks[1], ...tracks.slice(1)]);
   assert.match(await response.innerText(), /중복.*이전 녹음 유지/);
   await page.click(".air-toggle");
   await page.waitForSelector(".air-caption:visible");
   assert.equal(await page.innerText(".air-caption strong"), "내 녹음");
-  assert.ok(await page.isDisabled(".air-import"));
+  assert.ok(await page.isDisabled(".air-bundle"));
   await page.click(".air-toggle");
   await page.click(".air-mix");
-  await page.click(".air-reset");
-  assert.equal(await response.innerText(),"기본 AI 음성");
+  await page.reload();
+  await page.waitForSelector(".air-toggle:enabled");
+  assert.match(await page.textContent(".air-feedback"), /15개 연결됨/);
+  await page.click(".air-mix");
+  await page.click(".air-forget");
+  await page.waitForSelector(".air-silent");
+  await page.reload();
+  await page.waitForSelector(".air-toggle:enabled");
+  assert.match(await page.textContent(".air-feedback"), /미연결/);
+  await page.click(".air-toggle");
+  await page.click(".air-silent");
+  await page.click(".tv-trigger");
+  await page.click(".tv-trigger");
+  assert.equal(await page.locator(".tv-victory").count(),0);
+  await page.click(".tv-trigger");
+  await page.waitForSelector(".tv-victory");
   await page.context().close();
 }
 
-// A loopback-only fixture uses the bundled test sounds, never operator files.
+// A loopback-only fixture uses the in-memory fixtures, never operator files.
 async function localKit(browser, missing) {
   const page = await browser.newPage({viewport:{width:1280,height:720}, reducedMotion:"reduce", serviceWorkers:"block"});
   page.on("pageerror", err => errors.push(err.message));
@@ -125,22 +149,22 @@ async function localKit(browser, missing) {
     if (file.startsWith("booth/")) {
       calls.push(file);
       if (missing && file==="booth/win2.mp3") return route.fulfill({status:404});
-      return route.fulfill({path:path.join(dir,"audio",path.basename(file))});
+      return route.fulfill({contentType:"audio/wav",body:fixture("silent").buffer});
     }
     return route.fulfill({path:path.join(dir,file)});
   });
   await page.goto(origin+"/studio/vote/index.html#demo");
   await page.waitForSelector(".air-toggle:enabled",{timeout:7500});
-  const voice = await page.textContent(".air-source");
+  const voice = await page.textContent(".air-feedback");
   if (missing) {
-    assert.match(voice,/기본 음성/);
-    assert.equal(await page.textContent(".air-short"),"AI 음성");
+    assert.match(voice,/미연결/);
+    assert.equal(await page.textContent(".air-short"),"미연결");
   } else {
-    assert.match(voice,/15개 준비 완료/);
+    assert.match(voice,/15개 연결됨/);
     assert.equal(new Set(calls).size,15);
     await page.click(".air-toggle");
     await page.waitForFunction(()=>document.querySelector(".air-caption").hidden===false);
-    assert.equal(await page.textContent(".air-caption strong"), "조수빈 AI");
+    assert.equal(await page.textContent(".air-caption strong"), "내 녹음");
     await page.click(".tv-trigger");
     await page.click(".tv-trigger");
     assert.equal(await page.locator(".tv-victory").count(),0);

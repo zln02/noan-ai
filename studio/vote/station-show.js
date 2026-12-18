@@ -308,6 +308,15 @@ window.createStationShow = function (host, board) {
           ? n - last.counts[i]
           : 0;
       const number = '기호 ' + numbers[i] + '번';
+      tile.classList.toggle('champion', win && idx === i);
+      if (diff > 0 && !motion.matches && tile.animate) {
+        // Highlight only the credited side. Keep every digit in place.
+        tile.animate([
+          { boxShadow: 'inset 0 0 0 0 #fff0' },
+          { boxShadow: 'inset 0 .42cqw 0 #fff, inset 0 2cqw 3cqw -2cqw #fff8',offset:.18 },
+          { boxShadow: 'inset 0 .1cqw 0 #fff0' },
+        ], {duration:550,easing:'ease-out'});
+      }
       const share = shares ? (shares[i] / 10).toFixed(1) + '%' : '';
       tile.querySelector('.stats strong').textContent = number;
       tile.querySelector('.stats b').textContent = share;
