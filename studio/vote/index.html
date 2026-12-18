@@ -783,6 +783,7 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
 </style>
 <link rel="stylesheet" href="room.css">
 <link rel="stylesheet" href="station.css">
+<link rel="stylesheet" href="on-air.css">
 </head>
 <body>
 <div id="top"></div>
@@ -790,6 +791,8 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
 <div id="ov"></div>
 <script src="room.js"></script>
 <script src="broadcast-audio.js"></script>
+<script src="arena.js"></script>
+<script src="station-show.js"></script>
 <script>
 (function () {
   "use strict";
@@ -2031,10 +2034,10 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
     const ctx=canvas.getContext("2d");
     if (!ctx) return canvas.remove();
     const bursts=Array.from({length:10},(_,i)=>({
-      launch:i*.57+.1, x:i%2?.895:.105, y:.15+Math.random()*.49,
+      launch:Math.floor(i/2)*1.13+(i%2)*.26+.03, x:i%2?.888:.112, y:.20+Math.random()*.35,
       color:["#ffdb85","#8edbff","#fff8bf","#ffb69b","#fff7e2"][i%5],
       sparks:Array.from({length:82},(_,n)=>{
-        const angle=2*Math.PI*n/82,r=(.5+Math.random()*.63)*.18;
+        const angle=2*Math.PI*n/82,r=(.5+Math.random()*.63)*.23;
         return {dx:Math.cos(angle)*r,dy:Math.sin(angle)*r,life:.86+Math.random()*.98};
       })
     }));
@@ -2064,10 +2067,13 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
         const sec=t-.4;
         for(const spark of b.sparks){
           if(sec>=spark.life)continue;
-          ctx.globalAlpha=(1-sec/spark.life)**1.45;
-          ctx.lineWidth=Math.max(1.4,span*.003);
+          ctx.globalAlpha=(1-sec/spark.life)**.93;
+          ctx.lineWidth=Math.max(1.55,span*.0036);
           const point=(u)=>[x+spark.dx*span*(1-Math.exp(-3*u)),y+span*(spark.dy*(1-Math.exp(-3*u))+.067*u*u)];
-          ctx.beginPath();ctx.moveTo(...point(sec));ctx.lineTo(...point(Math.max(0,sec-.068)));ctx.stroke();
+          const [px,py]=point(sec);
+          ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(...point(Math.max(0,sec-.125)));ctx.stroke();
+          ctx.fillStyle=b.color;
+          ctx.fillRect(px-1.1,py-1.1,2.2,2.2);
         }
       }
       requestAnimationFrame(frame);
@@ -2467,7 +2473,7 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
   }
 
 function createVoteScreen(host, onQuit) {
-  let audio;
+  let audio, show;
   let state, labels, lastVisible, race = 0, page = 0, timer, dead = false;
   host.classList.add('vscreen');
   // Only fixed artwork and controls go through the HTML parser.
@@ -2544,6 +2550,8 @@ function createVoteScreen(host, onQuit) {
       const {cue,ratio,beat,count} = drawBroadcast(host,board,state,labels,readCue);
       if (!audio && window.createBroadcastAudio) audio = window.createBroadcastAudio(host);
       audio?.update(cue,ratio,beat,count);
+      if (!show && window.createStationShow) show = window.createStationShow(host);
+      show?.update(cue,ratio,beat,count);
       fitAll();
       return;
     }
@@ -2629,6 +2637,14 @@ function createVoteScreen(host, onQuit) {
     get('demo').hidden = !state.practice;
     const date = new Date(updatedAt);
     get('time').textContent = updatedAt && !isNaN(date) ? '갱신 ' + date.toTimeString().slice(0,8) : '';
+    if (names?.teams && next.races[0].numbers.length===2 && !window.THREE &&
+        !document.getElementById('vote-three') && !motionOff()) {
+      const engine=document.createElement('script');
+      engine.id='vote-three';
+      engine.src='../../shared/vendor/three/three.min.js';
+      engine.onload=()=>{ if(!dead)show?.refresh(); };
+      document.head.append(engine);
+    }
     const wasSingle = get('page').hidden;
     draw();
     const meter=board.querySelector(".tv-track i");
@@ -2674,6 +2690,7 @@ function createVoteScreen(host, onQuit) {
     get('status').textContent = text;
     host.classList.toggle('vs-offline', !!offline);
     audio?.connection(!!offline);
+    show?.connection(!!offline);
     if (!state) board.textContent = text;
     else fitAll();
   }
@@ -2704,6 +2721,7 @@ function createVoteScreen(host, onQuit) {
   function destroy() {
     if (dead) return;
     dead = true;
+    show?.destroy();
     audio?.destroy();
     clearInterval(timer);
     window.removeEventListener('resize', fitAll);

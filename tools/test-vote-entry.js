@@ -6,9 +6,9 @@ const base = "https://vote.test/studio/vote/index.html";
 const dir = path.resolve(__dirname, "../studio/vote");
 const errors = [];
 
-async function open(browser, width) {
+async function open(browser, width, reducedMotion="reduce") {
   const page = await browser.newPage({
-    viewport:{width,height:800}, reducedMotion:"reduce", serviceWorkers:"block"
+    viewport:{width,height:800}, reducedMotion, serviceWorkers:"block"
   });
   page.setDefaultTimeout(6500);
   page.on("pageerror", err => errors.push(err.message));
@@ -27,6 +27,8 @@ async function open(browser, width) {
 async function paper(page) {
   await page.goto(base);
   await page.click('a[href="#demo"]');
+  await page.waitForSelector(".air-toggle");
+  assert.equal(await page.locator(".studio-orbits,.projecting,video[src]").count(),0);
   await page.click(".vs-exit");
   await page.click('[data-act="try"]');
   assert.equal(await page.locator("#setup input").count(), 1);
@@ -47,6 +49,24 @@ async function paper(page) {
   await page.click("#h-practice");
   await page.click("#b-exit");
   assert.equal(await page.evaluate(() => localStorage.getItem("schoolvote.index.v2")), null);
+}
+
+// A missing film or 3D engine must never block the count or announce early.
+async function broadcast(browser) {
+  const page = await open(browser, 1280, "no-preference");
+  await page.route("**/opening.mp4", route => route.abort());
+  await page.goto(base + "#demo");
+  await page.waitForSelector(".air-toggle");
+  await page.evaluate(() => document.querySelector(".vscreen").dispatchEvent(new Event("broadcast-start")));
+  await page.waitForSelector(".lane-num", {timeout:15000});
+  assert.equal(await page.locator(".projecting").count(), 0);
+  await page.click(".tv-trigger");
+  await page.waitForSelector(".tv-hold");
+  assert.equal(await page.locator(".tv-victory").count(), 0);
+  await page.click(".tv-trigger");
+  await page.waitForSelector(".tv-victory");
+  assert.match(await page.innerText(".tv-victory h1"), /기호 2번 팀 당선/);
+  await page.context().close();
 }
 
 async function booth(page) {
@@ -84,7 +104,8 @@ async function booth(page) {
       await booth(page);
       await page.context().close();
     }
+    await broadcast(browser);
     assert.deepEqual(errors, []);
-    console.log("PASS · preview returns to paper channel, single PIN, offline booth, 320/1280px");
+    console.log("PASS · preview returns to paper channel, single PIN, offline booth, 320/1280px, reduced motion and media fallback");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
