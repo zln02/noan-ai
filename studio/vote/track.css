@@ -57,10 +57,6 @@
   white-space: nowrap;
   font-size: 2cqw;
 }
-#mast svg {
-  width: 3.7cqw;
-  height: 2.6cqw;
-}
 #mast strong {
   font-weight: 900;
   letter-spacing: -0.045em;
@@ -861,7 +857,7 @@
   right: auto;
 }
 #stage #mast strong {
-  max-width: 25%;
+  max-width: 29%;
   text-align: left;
 }
 #stage #mast small {
@@ -1349,4 +1345,18 @@
     font-size: 0.87em;
     letter-spacing: 0;
   }
+}
+
+.tv #air-panel .air-bundle {
+  width:100%; justify-content:center; min-height:44px; padding:8px 12px;
+  color:#0b2045;background:#c4edff;font-size:16px;font-weight:800;border-radius:12px;
+}
+.tv #air-panel .air-bundle:disabled { opacity:.65 }
+.tv #air-panel .air-feedback { overflow-wrap:anywhere }
+.vscreen.tv.clova-credit #stage::before {
+  display:block;
+  content:"CLOVA Dubbing · 조수빈 AI"; position:absolute; z-index:55;
+  right:3.4%; top:7.8%; left:auto; bottom:auto; width:auto; height:auto;
+  color:white; opacity:1; background:#061832bc; border-radius:5px; padding:.2em .55em;
+  font:600 clamp(10px,1vw,22px)/1.35 system-ui,sans-serif; pointer-events:none;
 }

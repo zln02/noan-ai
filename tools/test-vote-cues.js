@@ -120,6 +120,24 @@ assert.doesNotMatch(assets, /vote\/audio\/(?:winter-)?(?:count|finale)\.mp3/);
 for (const file of fs.readdirSync(path.join(base,"vote/audio"))) {
   if(file.endsWith(".mp3")) assert.ok(assets.includes("vote/audio/"+file), "Uncached: "+file);
 }
+// A correction, a disputed paper or a repeat poll cannot trigger extra calls.
+const sample=(a,b,hold=0)=>({a,b,total:a+b+hold,hold,expected:63});
+const extra=(a,b)=>context.extraCall(a,b,new Set());
+assert.equal(extra(sample(0,0),sample(1,0)),"first");
+assert.equal(extra(sample(12,9),sample(13,9)),"third");
+assert.equal(extra(sample(21,26),sample(21,27)),"stretch");
+assert.equal(extra(sample(31,30),sample(32,30)),"last");
+assert.equal(extra(sample(31,31),sample(32,31)),"");
+assert.equal(extra(sample(30,31),sample(31,30)),"");
+assert.equal(extra(sample(30,31),sample(30,31)),"");
+assert.equal(extra(sample(30,31),sample(30,31,1)),"");
+const expanded=new Set(["pass1","pass2"]);
+assert.equal(clip("turn",{a:4,b:3,numbers:[2,1]},expanded),"pass2");
+assert.equal(clip("turn",{a:1,b:2,numbers:[2,9]},expanded),"turn");
+for(const call of fs.readdirSync(path.join(base,"vote/audio/calls"))) {
+  if (call.endsWith(".mp3")) assert.ok(assets.includes("vote/audio/calls/"+call),call);
+}
+for(const asset of ["vote/election-docs.css","vote/track/preview.jpg"]) assert.ok(assets.includes(asset));
 // The 3D broadcast, scoreboard and voice must share the same release decision.
 vm.runInNewContext(fs.readFileSync(path.join(base, "vote/station-show.js"), "utf8"), context);
 const cues = context.createElectionCues();

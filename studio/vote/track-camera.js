@@ -23,7 +23,7 @@ window.createIceTrack = function ($stage) {
     failed = false,
     played = false;
   let raf = 0,
-    last = 0,
+    last = null,
     width = 0,
     filmTimer,
     slow = 0,
@@ -41,15 +41,23 @@ window.createIceTrack = function ($stage) {
   const frac = (x) => x - Math.floor(x);
   let previousShot = '',
     stride = 0,
+    travel = 0,
     lastEvent = 0,
     runningSince = 0;
+  // Integral of the skating cadence. Sample both ends of a frame so even
+  // a dropped frame includes the whole push, glide and acceleration.
+  function distance(s, chase, pass) {
+    const glide = pass ? 0.31 * smooth((s - 0.16) / 0.62) : 0;
+    return (s - glide) * (chase ? 8.72 : 6.77) + (1.8 / 2.45) * (1 - Math.exp(-s * 2.45));
+  }
+  const passDistance = distance(1.12, true, true);
   function direct(t, age, dt, c, mode, paused = false) {
     const diff = score[0] - score[1],
       left = expected - c;
     const leader = diff > 0 ? 0 : diff < 0 ? 1 : -1;
     let shot = 'wide';
     if (mode === 'ready') shot = 'front';
-    else if (mode === 'win') shot = 'podium';
+    else if (mode === 'win') shot = leader !== -1 && c && !left ? 'podium' : 'front';
     else if (mode === 'review' || mode === 'pause' || !c) shot = 'front';
     else if (mode === 'turn' && age < 2.85) shot = 'chase';
     else if (mode === 'tie' && age < 3.25) shot = 'front';
@@ -74,24 +82,13 @@ window.createIceTrack = function ($stage) {
     )
       shot = previousShot;
     if (mode === 'announce') shot = 'reveal';
-    if (paused)
-      shot =
-        mode === 'win' ? 'podium' : mode === 'turn' ? 'chase' : !c || !left || mode === 'tie' ? 'front' : 'wide';
+    if (paused && mode !== 'win')
+      shot = mode === 'turn' ? 'chase' : !c || !left || mode === 'tie' ? 'front' : 'wide';
     const change = shot !== previousShot;
     if (change) {
       if (previousShot && !paused && !['win', 'announce', 'pause', 'review'].includes(mode)) {
         // Preserve the typography and scores through the cut.
-        const backdrop = shot === 'wide' || shot === 'overhead' ? side : bank;
-        anim(backdrop, [{ transform: 'scale(1.065)' }, { transform: 'scale(1)' }], 860);
-        anim($('#ground'), [{ opacity: 0.82 }, { opacity: 1 }], 240);
-        anim(
-          canvas,
-          [
-            { filter: 'blur(2.5px)', opacity: 0.88 },
-            { filter: 'blur(0)', opacity: 1 },
-          ],
-          130
-        );
+        anim(g.canvas, [{ opacity: 0.84 }, { opacity: 1 }], 210);
       }
       $stage.dataset.shot = shot;
       previousShot = shot;
@@ -102,9 +99,17 @@ window.createIceTrack = function ($stage) {
     const s = paused ? 1.24 : t - lastEvent;
     const zoom = smooth(s / 2.4),
       surge = Math.exp(-s * 2.45);
-    const fast = c > 0 && (c < expected || mode === 'turn') && mode !== 'pause',
-      go = fast ? 1 : 0;
+    const go = !paused && c > 0 && (c < expected || mode === 'turn') && mode !== 'pause' ? 1 : 0;
+    const chase = shot === 'chase',
+      pass = chase && mode === 'turn',
+      progress = distance(s, chase, pass);
+    if (!paused) {
+      const step = change ? dt * 6.77 : progress - distance(s - dt, chase, pass);
+      stride += go ? step : dt * 5.4;
+      if (go) travel += step / 6.77;
+    }
     const pace = go * (0.8 + surge * 0.13);
+    const glide = sin(stride * 0.5) * go;
     const rig = {
       shot,
       age,
@@ -115,12 +120,13 @@ window.createIceTrack = function ($stage) {
       face: 0.94,
       bank: 0,
       power: 0.87,
-      stride: 0,
+      stride: paused ? 1.1 : stride,
       time: s,
     };
     let positions = [];
     const baseX = (racers[0].x + racers[1].x) / 2;
     const plan = (x, y, k) => ({ x, y, size: k });
+    let pan = 0;
     if (shot === 'front' || shot === 'reveal') {
       const hero = shot === 'reveal',
         ramp = hero ? smooth(s / 1.94) : zoom;
@@ -133,14 +139,15 @@ window.createIceTrack = function ($stage) {
         let k = hero ? 1.94 + ramp * 0.42 : 1.96 + 0.26 * ramp;
         if (!c && !hero) k = 1.98 + 0.24 * ramp;
         positions.push(
-          plan(800 + sign * (310 + 55 * ramp) + go * sin(t * 5 + i) * 11, 531 + go * sin(t * 8 + i) * 3, k)
+          plan(800 + sign * (310 + 55 * ramp) + go * sin(stride + i * 2.35) * 11, 531, k)
         );
       }
     } else if (shot === 'approach') {
       rig.yaw = 0.33 - 0.37 * zoom;
       rig.pitch = 0.031 + 0.056 * zoom;
       rig.face = 0.3 + 0.23 * zoom;
-      rig.bank = 0.29 * sin(1.2 + t * 1.16) - 0.1;
+      pan = sin(s * 1.45 - 0.6);
+      rig.bank = 0.24 * pan - 0.1;
       rig.roll = -0.068 + 0.067 * zoom;
       rig.power = 1.03;
 
@@ -149,35 +156,33 @@ window.createIceTrack = function ($stage) {
         const k = 1.63 + zoom * 0.47 + diff2 * 0.41;
         positions.push(
           plan(
-            800 + (i ? 1 : -1) * (330 + 33 * zoom) + sin(t * 1.65) * 75 + cos(t * 4.1 + i) * 15,
-            492 + diff2 * 102 + sin(1.4 * t) * 17,
+            800 + (i ? 1 : -1) * (330 + 33 * zoom) + pan * 72 + glide * 9,
+            492 + diff2 * 102 + cos(1.45 * s - 0.6) * 15,
             k
           )
         );
       }
     } else if (shot === 'chase') {
-      const fastPass = mode === 'turn',
-        sling = fastPass ? ease((s - 0.025) / 1.31) : 0.83 + 0.09 * sin(s * 2);
-      rig.yaw = 0.34 - 0.53 * zoom;
-      rig.pitch = 0.064 + 0.12 * zoom;
+      // Follow the pass through the bend. Delay the close-up until the
+      // skaters separate so the rear helmet stays visible at the crossing.
+      const u = pass ? smooth(progress / passDistance) : zoom,
+        inside = 540 + 576 * u,
+        outside = 850 - 380 * u,
+        cross = pass ? 1 - smooth(Math.abs(inside - outside) / 310) : 0,
+        sling = pass ? smooth((s - 0.43) / 1.02) : 0.83 + 0.09 * sin(s * 2);
+      pan = pass ? 2 * u - 1 : 0.6 * sin(s * 1.6);
+      rig.yaw = 0.34 - 0.33 * zoom - 0.2 * u;
+      rig.pitch = 0.064 + 0.12 * zoom + 0.16 * cross;
       rig.face = 1.03 - 0.37 * zoom;
-      rig.bank = 0.32 + 0.12 * sin(t * 2.24);
-      rig.roll = -0.072 + 0.102 * zoom;
+      rig.bank = 0.28 + 0.14 * cross + 0.055 * glide;
+      rig.roll = -0.072 + 0.102 * u;
       rig.power = 1.16;
       for (let i = 0; i < 2; i++) {
         const ahead = leader === i;
         let x = ahead ? 755 + 348 * sling : 464 + 43 * sling;
-        if (fastPass && !paused) {
-          // Keep both athletes in frame when the inside skater passes the leader.
-          const u = smooth(s / 1.12);
-          x = ahead ? 540 + 576 * u : 850 - 380 * u;
-        }
+        if (pass) x = ahead ? inside : outside;
         if (leader === -1) x = i ? 1090 : 500;
-        let y = ahead ? 513 + 10 * zoom : 425;
-        if (fastPass && !paused) {
-          const cross = Math.sin(PI * smooth(s / 1.12)) ** 2;
-          y += ahead ? 12 * cross : -49 * cross;
-        }
+        const y = ahead ? 513 + 10 * zoom + 32 * cross : 425 - 76 * cross;
         positions.push(plan(x, y, ahead ? 1.8 + 0.63 * sling : 1.48 + 0.095 * zoom));
       }
     } else if (shot === 'overhead') {
@@ -192,7 +197,7 @@ window.createIceTrack = function ($stage) {
           min(
             1340,
             left <= 2
-              ? 1200 - (1 - score[i] / max(1, ...score.slice(0, 2))) * 1140 + (2 - left) * 75
+              ? 1200 - (1 - score[i] / max(1, score[0], score[1])) * 1140 + (2 - left) * 75
               : 792 + (racers[i].x - baseX) * 1.45 + 83 * sin(s)
           )
         );
@@ -211,16 +216,19 @@ window.createIceTrack = function ($stage) {
       // Leave a clear corridor below the counter at the beginning of the race.
       for (let i = 0; i < 2; i++) positions.push(plan(racers[i].x, 344 + 186 * i, 1.175));
     }
-    // Ease through the crossing, then drive out of the bend.
-    const slowPass = shot === 'chase' && mode === 'turn' ? 0.48 * max(0, 1 - ((s - 0.47) / 0.31) ** 2) : 0;
-    stride += dt * (5.4 + 1.37 * go + 1.8 * surge * go + 1.95 * (shot === 'chase')) * (1 - slowPass);
-    rig.stride = paused ? 1.1 : stride;
-    rig.positions = positions.map((p, i) => ({
-      ...p,
-      winner: shot === 'podium' && i === leader,
-      pace: paused ? 0 : pace,
-      energy: racers[i].energy,
-    }));
+    // Counter-pan only the rink. The scoreboard stays fixed.
+    const backdrop = shot === 'wide' || shot === 'overhead' ? side : bank;
+    backdrop.style.transform = go && shot !== 'overhead'
+      ? `translateX(${-1.6 * pan - 0.18 * glide}%) scale(${1.04 + 0.03 * zoom})`
+      : '';
+    rig.positions = positions;
+    for (let i = 0; i < 2; i++) {
+      const p = positions[i];
+      p.winner = shot === 'podium' && i === leader;
+      p.pace = pace;
+      p.energy = go * racers[i].energy;
+      p.phase = rig.stride + i * 2.35;
+    }
     return rig;
   }
   function pathLine(c, col, thick, coords) {
@@ -234,10 +242,10 @@ window.createIceTrack = function ($stage) {
     }
     c.stroke();
   }
-  function viewLayer(rig, t, dt, total) {
+  function viewLayer(rig, t, total) {
     const { shot, positions: p } = rig;
     g.clearRect(0, 0, 1600, 900);
-    const stop = total === expected || !total || state === 'pause';
+    const stop = !p[0].pace;
     const dark = g.createLinearGradient(0, 0, 0, 237);
     dark.addColorStop(0, 'rgba(0,14,50,.77)');
     dark.addColorStop(0.6, 'rgba(0,19,48,.26)');
@@ -250,25 +258,30 @@ window.createIceTrack = function ($stage) {
       b.addColorStop(1, '#a0cbee');
       g.fillStyle = b;
       g.fillRect(0, 0, 1600, 620);
+      // Batch the etched lines by stroke instead of issuing 153 draws.
+      g.beginPath();
       for (let j = 0; j < 140; j++) {
         const y = 170 + frac(j * 1.243) * 390,
-          x = frac(j * 0.334 - t * 0.112) * 2400 - 660;
-        pathLine(g, '#ffffff2a', 0.58, [
-          [x, y],
-          [x + 368, y + 12, x + 597, y - 43, x + 852, y + sin(j) * 53],
-        ]);
+          x = frac(j * 0.334 - travel * 0.112) * 2400 - 660;
+        g.moveTo(x, y);
+        g.bezierCurveTo(x + 368, y + 12, x + 597, y - 43, x + 852, y + sin(j) * 53);
       }
+      g.strokeStyle = '#ffffff2a';
+      g.lineWidth = 0.58;
+      g.stroke();
+      g.beginPath();
       for (let j = 0; j < 13; j++) {
-        let x = frac(j / 13 - t * (stop ? 0 : 0.17)) * 1800 - 100;
-        pathLine(g, '#ffffff4f', 3, [
-          [x + 51, 152],
-          [x - 23, 617],
-        ]);
+        const x = frac(j / 13 - travel * 0.17) * 1800 - 100;
+        g.moveTo(x + 51, 152);
+        g.lineTo(x - 23, 617);
       }
+      g.strokeStyle = '#ffffff4f';
+      g.lineWidth = 3;
+      g.stroke();
       g.save();
       g.globalAlpha = 0.34;
       for (let j = 0; j < 10; j++) {
-        let v = frac(t * 0.4 + j * 0.1) * 1700 - 100,
+        let v = frac(j * 0.1 - travel * 0.18) * 1700 - 100,
           y = 360;
         g.fillStyle = '#102341';
         g.beginPath();
@@ -276,7 +289,7 @@ window.createIceTrack = function ($stage) {
         g.fill();
       }
       for (let j = 0; j < 12; j++) {
-        let v = frac(t * 0.27 + j * 0.093) * 2100 - 310;
+        let v = frac(j * 0.093 - travel * 0.15) * 2100 - 310;
         for (let k of [154, 567]) {
           pathLine(g, '#d3fafa', 4, [
             [v, k],
@@ -302,12 +315,12 @@ window.createIceTrack = function ($stage) {
       }
     }
     if (!stop && enabled() && (shot === 'wide' || shot === 'overhead')) {
-      for (const { x, y, size } of p) {
+      for (const { x, y, size, phase } of p) {
         for (let k of [-1, 1]) {
           g.beginPath();
           for (let j = 0; j <= 25; j++) {
             const back = j * 13,
-              r = rig.stride - j * 0.21;
+              r = phase - j * 0.21;
             const h = y + 7 + k * (7 + 5 * cos(r)) * size + sin(r) * 4;
             if (j === 0) g.moveTo(x, h);
             else g.lineTo(x - back, h);
@@ -369,7 +382,7 @@ window.createIceTrack = function ($stage) {
       }
       if (!stop) {
         for (let j = 0; j < 85; j++) {
-          let u = frac(t * 0.8 + j * 0.324423);
+          let u = frac(travel * 0.8 + j * 0.324423);
           let x = (frac(j * 0.46612) - 0.5) * 2150 + 800;
           let y = 267 + u * u * 389;
           let dx = (x - 800) * 0.047 * u - (shot === 'chase' ? 117 : 26) * u;
@@ -379,7 +392,7 @@ window.createIceTrack = function ($stage) {
           ]);
         }
         for (let j = 0; j < 9; j++) {
-          const v = frac(j * 0.11112 + t * 0.45),
+          const v = frac(j * 0.11112 + travel * 0.45),
             x = 935 - 2020 * v * v,
             y = 268 + 399 * v * v;
           g.fillStyle = '#0d2447';
@@ -447,30 +460,34 @@ window.createIceTrack = function ($stage) {
     }
     if (!stop && enabled()) {
       if (shot === 'chase' || shot === 'approach') {
-        for (let j = 0; j < 124; j++) {
-          let v = frac(j * 0.57391 - t * (0.67 + frac(j * 0.79) * 0.48)),
+        for (let j = 0; j < 124 * quality; j++) {
+          let v = frac(j * 0.57391 + travel * (0.67 + frac(j * 0.79) * 0.48)),
             rr = frac(j * 0.136712);
           let edge = j % 2 ? 1 : -1,
             x = 800 + edge * (545 + v * 333),
             y = 119 + rr * 421;
           g.globalAlpha = 0.09 + 0.37 * v;
-          pathLine(g, j % 3 ? '#ecfcff' : '#b9f5ff', j % 7 === 0 ? 3 : 1.5, [
-            [x, y],
-            [x + (31 + v * 122) * edge, y + (y - 307) * 0.17 * v],
-          ]);
+          g.strokeStyle = j % 3 ? '#ecfcff' : '#b9f5ff';
+          g.lineWidth = j % 7 === 0 ? 3 : 1.5;
+          g.beginPath();
+          g.moveTo(x, y);
+          g.lineTo(x + (31 + v * 122) * edge, y + (y - 307) * 0.17 * v);
+          g.stroke();
         }
         g.globalAlpha = 1;
       }
+      g.fillStyle = '#fff';
       for (let i = 0; i < 2; i++) {
-        const { x, y, size, energy } = p[i];
-        for (let j = 0; j < 52; j++) {
-          const u = frac(1.36 * t + j * 0.331482),
+        const { x, y, size, energy, phase } = p[i];
+        const kick = Math.abs(sin(phase));
+        for (let j = 0; j < 52 * quality; j++) {
+          const u = frac(1.36 * travel + j * 0.331482),
             d = frac(j * 0.21539),
             a = frac(j * 0.3711);
           let sideways = shot === 'approach' || shot === 'front' ? (j % 2 ? -1 : 1) : -1;
           let px = x + (u * (80 + 160 * a + energy * 130) + 15) * sideways * size;
           let py = y - 7 * size - 4 * u * (1 - u) * (13 + 36 * d + 35 * energy) * size;
-          g.fillStyle = 'rgba(255,255,255,' + (1 - u) * 0.88 + ')';
+          g.globalAlpha = (1 - u) * (0.46 + 0.46 * kick);
           // Irregular blade chips with a short bright edge, not floating bubbles.
           const z = (0.6 + 1.8 * d) * size;
           g.beginPath();
@@ -480,6 +497,7 @@ window.createIceTrack = function ($stage) {
           g.fill();
         }
       }
+      g.globalAlpha = 1;
     }
   }
   // Mirror only a thin strip of the rendered feet, with a diminishing
@@ -491,9 +509,9 @@ window.createIceTrack = function ($stage) {
     for (const { x, y, size } of rig.positions) {
       const radius = 63 * size;
       g.setTransform(scale, 0, 0, -scale, 0, (y + 2) * scale);
-      const strip = 8 * size;
-      for (let k = 0; k < 6; k++) {
-        g.globalAlpha = 0.23 * (1 - k / 6) ** 2;
+      const strip = 18 * size;
+      for (let k = 0; k < 2; k++) {
+        g.globalAlpha = k ? 0.05 : 0.18;
         g.drawImage(
           canvas,
           (x - radius) * scale,
@@ -656,13 +674,14 @@ window.createIceTrack = function ($stage) {
     }
     arc(0, 0, 79, 9, '#0e173159');
     for (const direction of [-1, 1]) {
-      const offset = direction * 20 + 13 * r.pace * sin(stride + i);
-      arc(offset, -2, 18, 2, '#cee7ff');
-      arc(offset, -11, 19, 8, dark);
-      arc(offset, -15, 16, 8, '#ffad19');
+      const offset = direction * (20 + 13 * r.pace * sin(r.phase));
+      const lift = max(0, -direction * cos(r.phase)) * 12 * r.pace;
+      arc(offset, -2 - lift, 18, 2, '#cee7ff');
+      arc(offset, -11 - lift, 19, 8, dark);
+      arc(offset, -15 - lift, 16, 8, '#ffad19');
       ctx.save();
       ctx.translate(direction * 34, -74);
-      ctx.rotate(direction * (r.winner ? 2.47 : 0.6 + r.pace * 0.48 * cos(stride + i)));
+      ctx.rotate(direction * (r.winner ? 2.47 : 0.6) + r.pace * 0.48 * cos(r.phase));
       arc(0, 15, 10, 24, dark);
       ctx.restore();
     }
@@ -746,39 +765,41 @@ window.createIceTrack = function ($stage) {
       gl?.resize(width);
     }
   }
-  function frame(now) {
+  function frame(now, immediate = false) {
     raf = 0;
     if (dead || document.hidden) return;
     const moving = enabled();
     if (moving) raf = requestAnimationFrame(frame);
-    const elapsed = last ? now - last : 0;
-    if (moving && last && elapsed < 15) return;
+    const elapsed = last === null ? 0 : now - last;
+    if (!immediate && last !== null && elapsed < 8) return;
     // Drop resolution on overloaded projectors. Restore it after a smooth interval.
-    if (moving && last && elapsed < 500) {
-      slow = elapsed > 48 ? max(0, slow) + 1 : elapsed < 24 ? min(0, slow) - 1 : 0;
-      if (slow > 10 && quality > 0.62) {
+    if (!immediate && last !== null && elapsed < 500) {
+      slow = elapsed > 48 ? max(0, slow) + elapsed : elapsed < 24 ? min(0, slow) - elapsed : 0;
+      if (slow > 550 && quality > 0.62) {
         quality = max(0.6, quality - 0.2);
         slow = 0;
         size();
       }
-      if (slow < -420 && quality < 1) {
+      if (slow < -7000 && quality < 1) {
         quality = min(1, quality + 0.2);
         slow = 0;
         size();
       }
     }
-    const dt = min(0.07, max(0, elapsed / 1000));
-    last = now;
+    const dt = moving ? min(0.5, max(0, elapsed / 1000)) : 0;
+    last = moving ? now : null;
     if (introFilm.classList.contains('running')) return;
     const age = moving ? max(0, (now - entered) / 1000) : 6;
     const t = moving ? now / 1000 : 0;
     ctx.clearRect(0, 0, 1600, 900);
+    const follow = moving ? 1 - Math.exp(-dt * 5.4) : 1;
+    const decay = moving ? Math.exp(-dt * 3.7) : 0;
     for (const r of racers) {
-      r.x += (r.goal - r.x) * (moving ? 1 - Math.exp(-dt * 5.4) : 1);
-      r.energy *= Math.exp(-dt * 3.7);
+      r.x += (r.goal - r.x) * follow;
+      r.energy *= decay;
     }
     const rig = direct(t, age, dt, total, state, !moving);
-    viewLayer(rig, t, dt, total);
+    viewLayer(rig, t, total);
     if (gl) {
       try {
         gl.frame(rig.positions, t, rig);
@@ -798,6 +819,8 @@ window.createIceTrack = function ($stage) {
     cancelAnimationFrame(raf);
     if (dead || !numbers.length) return;
     if (!enabled() || document.hidden) {
+      last = null;
+      slow = 0;
       hideFilm();
       for (const layer of [bank, side, canvas, $('#ground')]) layer.getAnimations().forEach((a) => a.cancel());
       $('#wipe')
@@ -815,9 +838,9 @@ window.createIceTrack = function ($stage) {
         dispose();
       }
     }
-    last = 0;
     size();
-    frame(performance.now());
+    if (last === null) previousShot = '';
+    frame(performance.now(), true);
   }
   function update(data) {
     const first = !numbers.length,
@@ -849,7 +872,7 @@ window.createIceTrack = function ($stage) {
     }
     if (first || mode !== prev || data.newEvent) entered = now;
     if (mode === 'turn' && data.newEvent) previousShot = '';
-    if (!first && prev === 'announce' && mode === 'win') sweep();
+    if (!first && prev === 'announce' && mode === 'win' && count === data.expected && next[0] !== next[1]) sweep();
     const oldTotal = total;
     state = mode;
     total = count;
@@ -865,7 +888,8 @@ window.createIceTrack = function ($stage) {
       }
     }
     score = next;
-    if (first || !raf || !enabled() || !gl || !total || mode !== prev) restart();
+    const needsScene = !gl && !failed && window.THREE && window.createRacers;
+    if (!raf || needsScene || mode !== prev || (!total && oldTotal) || !previousShot) restart();
   }
   const watch = new ResizeObserver(restart);
   watch.observe($stage);

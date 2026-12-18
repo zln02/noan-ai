@@ -785,6 +785,7 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
 <link rel="stylesheet" href="station.css">
 <link rel="stylesheet" href="on-air.css">
 <link rel="stylesheet" href="track.css">
+<link rel="stylesheet" href="election-docs.css">
 </head>
 <body>
 <div id="top"></div>
@@ -972,6 +973,7 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
   /* ---------- election list (home) ---------- */
   function viewHome() {
     leaveSlot(); status = "선거 목록";
+    if (location.hash === "#electronic") history.replaceState(null, "", "#legacy");
     var items = index.map(function (e) {
       var c = load(cfgKey(e.id)), s = load(stKey(e.id)); if (!c || !s) return "";
       var open = s.phase === "open", paper = c.mode === "paper";
@@ -985,6 +987,7 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
       '<details class="more home-more"><summary>다른 기기에서 가져오기 · 사용법</summary><div class="row"><button type="button" class="btn ghost" id="s-import">설정 파일 불러오기</button><button type="button" class="btn ghost" id="h-result">개표 결과 파일 열기</button><button type="button" class="btn ghost" id="h-help">사용법 보기</button></div></details>' +
       '<details class="more home-more" id="old-list"><summary>이전에 공개한 학교 선거 목록</summary><div id="h-board"></div></details>' +
       '<input type="file" id="s-file" accept=".json,application/json" style="display:none"><input type="file" id="h-rfile" accept=".json,application/json" style="display:none">');
+    root.classList.add("local-vote");
     on(root,"#h-team",teamSetup);
     on(root,"#h-elect",()=>startSetup("e"));
     on(root,"#h-paper",()=>startSetup("paper"));
@@ -1051,7 +1054,7 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
   /* ---------- how it works (shown once before the first setup, and from 「사용법 보기」) ---------- */
   var SCENES = [
     ["선거 만들기", "선생님이 선거명과 후보자, 선관위 번호를 정합니다. 3분이면 됩니다.", '<rect x="60" y="14" width="120" height="136" rx="10" fill="#fffdf7" stroke="#14213d" stroke-width="4"/><rect x="92" y="6" width="56" height="20" rx="6" fill="#14213d"/><path d="M80 52h80M80 76h80M80 100h50" stroke="#d9d4c7" stroke-width="8" stroke-linecap="round"/><circle cx="160" cy="118" r="20" fill="#a8853f"/><path d="M151 118l6 7 12-14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'],
-    ["기표소에 놓기", "가림막 안에 태블릿이나 노트북을 둡니다. 선거인 명부는 따로 준비해 주세요.", '<path d="M40 150V30h160v120" fill="none" stroke="#14213d" stroke-width="4"/><path d="M36 30h168" stroke="#14213d" stroke-width="8" stroke-linecap="round"/><path d="M48 34c0 46 6 80 22 112M192 34c0 46-6 80-22 112" fill="none" stroke="#a8853f" stroke-width="4"/><rect x="92" y="58" width="56" height="42" rx="5" fill="#fffdf7" stroke="#14213d" stroke-width="4"/><path d="M102 74h36M102 86h22" stroke="#d9d4c7" stroke-width="5" stroke-linecap="round"/><rect x="82" y="104" width="76" height="8" rx="2" fill="#14213d"/><path d="M120 112v38M100 150h40" stroke="#14213d" stroke-width="4" stroke-linecap="round"/>'],
+    ["기표소에 놓기", "가림막 안에 태블릿이나 노트북을 둡니다. 마지막 준비 단계에서 명부를 인쇄해 입구에 둡니다.", '<path d="M40 150V30h160v120" fill="none" stroke="#14213d" stroke-width="4"/><path d="M36 30h168" stroke="#14213d" stroke-width="8" stroke-linecap="round"/><path d="M48 34c0 46 6 80 22 112M192 34c0 46-6 80-22 112" fill="none" stroke="#a8853f" stroke-width="4"/><rect x="92" y="58" width="56" height="42" rx="5" fill="#fffdf7" stroke="#14213d" stroke-width="4"/><path d="M102 74h36M102 86h22" stroke="#d9d4c7" stroke-width="5" stroke-linecap="round"/><rect x="82" y="104" width="76" height="8" rx="2" fill="#14213d"/><path d="M120 112v38M100 150h40" stroke="#14213d" stroke-width="4" stroke-linecap="round"/>'],
     ["학생이 투표", "한 명씩 기표소에 들어가 도장을 찍고 투표함에 넣습니다. 누가 누구를 찍었는지는 남지 않습니다.", '<rect x="30" y="34" width="180" height="92" rx="5" fill="#fffdf7" stroke="#14213d" stroke-width="4"/><path d="M30 80h180M84 34v92M156 34v92" stroke="#14213d" stroke-width="3"/><text x="57" y="67" text-anchor="middle" font-size="26" font-weight="900" fill="#14213d" font-family="sans-serif">1</text><text x="57" y="113" text-anchor="middle" font-size="26" font-weight="900" fill="#14213d" font-family="sans-serif">2</text><path d="M98 57h44M98 103h44" stroke="#d9d4c7" stroke-width="8" stroke-linecap="round"/><circle cx="183" cy="57" r="16" fill="none" stroke="#c8102e" stroke-width="4"/><path d="M180 47v20M180 55l10 6" fill="none" stroke="#c8102e" stroke-width="4.5" stroke-linecap="round"/>'],
     ["마감하고 개표", "선관위 번호로 투표를 마감하면 개표 결과가 나옵니다. 참관 위원과 함께 확인하고, 개표 결과표를 인쇄해 서명합니다.", '<path d="M36 140h168" stroke="#14213d" stroke-width="4" stroke-linecap="round"/><rect x="56" y="52" width="34" height="84" rx="4" fill="#12715a"/><rect x="104" y="84" width="34" height="52" rx="4" fill="#1f3564"/><rect x="152" y="112" width="34" height="24" rx="4" fill="#d9d4c7"/><circle cx="182" cy="44" r="22" fill="#fffdf7" stroke="#a8853f" stroke-width="4"/><path d="M172 44l7 8 14-16" fill="none" stroke="#a8853f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>']
   ];
@@ -1070,6 +1073,7 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
         '<ol class="dots4" aria-hidden="true">' + list.map(function (_, k) { return "<li" + (k === i ? ' class="on"' : "") + "></li>"; }).join("") + "</ol>" +
         '<div class="row"><button type="button" class="btn ghost" id="i-skip">건너뛰기</button>' + (i > 0 ? '<button type="button" class="btn ghost" id="i-prev">← 이전</button>' : "") +
         '<button type="button" class="btn big" id="i-next">' + (i === list.length - 1 ? "알겠어요" : "다음") + "</button></div>");
+      root.classList.add("local-vote");
       on(root, "#i-skip", finish);
       on(root, "#i-prev", function () { i--; draw(); });
       on(root, "#i-next", function () { if (i === list.length - 1) finish(); else { i++; draw(); } });
@@ -1148,7 +1152,7 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
       var cands = r.type === "yesno" ? '<div class="note">후보자 한 명(또는 한 팀)에 대해 찬성·반대를 묻습니다. 아래에 후보자 이름을 적어 주세요.</div>' : "";
       cands += r.candidates.map(function (c, ci) {
         return '<div class="crow"><input type="number" min="1" data-f="no" data-r="' + ri + '" data-c="' + ci + '" value="' + esc(c.no) + '" aria-label="기호">' +
-          '<input type="text" data-f="name" data-r="' + ri + '" data-c="' + ci + '" value="' + esc(c.name) + '" placeholder="후보자 이름 (팀이면 「김○○ · 이○○」)">' +
+          '<input type="text" data-f="name" data-r="' + ri + '" data-c="' + ci + '" value="' + esc(c.name) + '" placeholder="후보자 이름" aria-label="후보자 이름">' +
           '<input type="text" class="nt" data-f="note" data-r="' + ri + '" data-c="' + ci + '" value="' + esc(c.note) + '" placeholder="한 줄 소개 (선택)">' +
           '<button type="button" data-delc="' + ri + "," + ci + '" aria-label="후보자 지우기">✕</button></div>';
       }).join("");
@@ -1159,14 +1163,16 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
         '<label style="margin:0;display:flex;align-items:center;gap:8px;font-weight:700"><input type="checkbox" data-f="allowAbstain" data-r="' + ri + '"' + (r.allowAbstain ? " checked" : "") + ' style="width:22px;height:22px"> 기권 버튼 넣기</label>' +
         (draft.races.length > 1 ? '<button type="button" class="mini" data-delr="' + ri + '">이 투표 지우기</button>' : "") + "</div></div>";
     }).join("");
-    var root = show('<div class="kicker">선 거 준 비</div><h1>새 선거 만들기</h1>' +
+    var root = show('<div class="kicker">이 기기에 저장</div><h1>' + (paper ? "종이 투표 만들기" : "전자 투표 만들기") + '</h1>' +
       '<ol class="wz-steps">' + STEPS.map(function (s, i) { return '<li data-i="' + i + '"><b>' + (i + 1) + "</b><span>" + (paper && i === 3 ? "확인하고 만들기" : s) + "</span></li>"; }).join("") + "</ol>" +
-      '<section class="card wz" data-step="0"><h2>1. 선거 정보</h2><label style="margin-top:4px">투표 방식</label><div class="mode">' +
-      '<label' + (paper ? "" : ' class="on"') + '><input type="radio" name="s-kind" id="s-kind-e"' + (paper ? "" : " checked") + '><span><b>전자 투표</b>기표소에 둔 기기에서 투표하고 바로 개표합니다. 학급 임원 선거, 찬반 투표, 모의 선거 수업에 알맞습니다.</span></label>' +
-      '<label' + (paper ? ' class="on"' : "") + '><input type="radio" name="s-kind" id="s-kind-p"' + (paper ? " checked" : "") + '><span><b>종이 투표</b>투표는 종이로 하고, 프로그램은 투표용지 인쇄와 개표를 맡습니다. 표를 다시 셀 수 있어 전교 선거에 알맞습니다.</span></label></div>' +
-      '<div class="note">선거명은 ' + (paper ? "투표용지와 개표 결과표에" : "투표 화면 맨 위와 결과 인쇄에") + ' 나옵니다.</div><label>선거명</label><input type="text" id="s-title" value="' + esc(draft.title) + '" placeholder="예) 2027학년도 학생회 임원 선거">' +
-      '<div class="two"><div><label>선거인 수 (투표할 학생 수 · 선택)</label><input type="number" id="s-voters" min="0" value="' + esc(draft.voters) + '" placeholder="예) 58"></div>' +
-      (paper ? "" : '<div><label>기표소 이름</label><input type="text" id="s-device" value="' + esc(draft.device) + '" placeholder="예) 1번 기표소"></div>') + "</div></section>" +
+      '<section class="card wz" data-step="0"><h2>1. 선거 정보</h2>' +
+      (location.hash === "#electronic" ? '<p class="lead">이 기기에서 한 명씩 투표해요. 투표를 시작하기 전에 명부를 인쇄하세요.</p>' :
+      '<label style="margin-top:4px">투표 방식</label><div class="mode">' +
+      '<label' + (paper ? "" : ' class="on"') + '><input type="radio" name="s-kind" id="s-kind-e"' + (paper ? "" : " checked") + '><span><b>전자 투표</b>이 기기에서 한 명씩 투표해요. 개시 전에 명부를 인쇄할 수 있어요.</span></label>' +
+      '<label' + (paper ? ' class="on"' : "") + '><input type="radio" name="s-kind" id="s-kind-p"' + (paper ? " checked" : "") + '><span><b>종이 투표</b>투표용지와 명부를 인쇄해요. 투표가 끝나면 직접 표를 세어 입력해요.</span></label></div>') +
+      '<label for="s-title">선거명</label><input type="text" id="s-title" value="' + esc(draft.title) + '" placeholder="예) 2027학년도 학생회 임원 선거">' +
+      '<div class="two"><div><label for="s-voters">선거인 수 (선택)</label><input type="number" id="s-voters" min="0" value="' + esc(draft.voters) + '" placeholder="예) 58"></div>' +
+      (paper ? "" : '<div><label for="s-device">기표소 이름</label><input type="text" id="s-device" value="' + esc(draft.device) + '" placeholder="예) 1번 기표소"></div>') + "</div></section>" +
       '<section class="card wz" data-step="1"><h2>2. 투표 내용</h2><div class="note">회장·부회장을 따로 뽑으면 「투표 추가」로 두 개를 만드세요. 한 팀으로 나오면 후보자 이름에 두 사람을 같이 적으세요. 후보자가 한 명이면 투표 방식을 「찬성·반대」로 바꾸세요.</div>' + racesHtml +
       '<div class="row" style="justify-content:flex-start"><button type="button" class="mini" id="s-addr">＋ 투표 추가</button></div></section>' +
       '<section class="card wz" data-step="2"><h2>3. 선관위 번호</h2><div class="note">선관위만 아는 번호 하나를 정하세요. 학생에게 알려 주지 마세요.</div>' +
@@ -1176,12 +1182,28 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
       '<label style="display:flex;align-items:flex-start;gap:10px;margin-top:0"><input type="checkbox" id="s-staffon"' + (draft.staffOn ? " checked" : "") + ' style="width:22px;height:22px;flex:none;margin-top:2px"><span>다음 학생이 투표하기 전에 선관위가 같은 번호로 열어 줍니다. 번호가 보이지 않게 가리고 입력하세요.</span></label>' +
       '</details>' +
       '<div class="warn">⚠️ 선관위 번호를 잊으면 개표할 수 없어요. 종이에 적어 봉투에 넣어 두세요.<br>이 프로그램은 <b>누가 누구를 찍었는지 기록하지 않고</b>, 합계를 이 기기에 저장합니다.</div></section>' +
-      '<section class="card wz" data-step="3"><h2>4. ' + (paper ? "확인하고 만들기" : "확인하고 개시") + '</h2><dl class="sum" id="s-sum"></dl><h2 style="margin-top:24px">' + (paper ? "만들기 전 확인" : "개시 전 확인") + '</h2><div class="chk">' +
+      '<section class="card wz" data-step="3"><h2>4. ' + (paper ? "확인하고 만들기" : "확인하고 개시") + '</h2><dl class="sum" id="s-sum"></dl>' +
+      preparationDocs(paper) + '<h2 style="margin-top:20px">' + (paper ? "만들기 전 확인" : "개시 전 확인") + '</h2><div class="chk">' +
       (paper ? PCHECKS : CHECKS).map(function (c, i) { return '<label><input type="checkbox" data-chk="' + i + '"' + (draft.checks[i] ? " checked" : "") + "> " + c + "</label>"; }).join("") +
       '</div><div class="note">네 가지를 모두 확인하면 ' + (paper ? "「선거 만들기」를 누를 수 있어요. 만든 뒤에는" : "「투표 개시」를 누를 수 있어요. 개시하면") + " 후보자와 번호를 바꿀 수 없습니다.</div>" +
       "</section>" +
       '<div class="row"><button type="button" class="btn ghost" id="wz-exit">목록으로</button><button type="button" class="btn ghost" id="wz-prev">← 이전</button><button type="button" class="btn ghost" id="s-preview">투표 화면 미리 보기</button>' +
       '<button type="button" class="btn big" id="wz-next">다음</button><button type="button" class="btn big" id="s-start">' + (paper ? "선거 만들기" : "투표 개시") + "</button></div>");
+    root.classList.add("local-vote");
+    function draftPrint(print) {
+      read();
+      const config = {mode:draft.mode, title:draft.title, voters:parseInt(draft.voters, 10) || 0};
+      if (print === viewPrintBallots) {
+        config.teams = isTeam(draft);
+        config.races = draft.races.map(r => ({...r, candidates:r.candidates.slice().sort((a,b) => a.no - b.no)}));
+      }
+      print(null, config, () => {
+        viewSetup(draft);
+        app.querySelector(print === viewPrintBallots ? "#s-ballots" : "#s-roster").focus();
+      });
+    }
+    on(root, "#s-roster", () => draftPrint(viewPrintRoster));
+    on(root, "#s-ballots", () => draftPrint(viewPrintBallots));
     if (paper) { /* a paper ballot has no 기권 칸, no booth helper number and no on-screen ballot to preview */
       Array.prototype.forEach.call(root.querySelectorAll('[data-f="allowAbstain"]'), function (i) { i.parentNode.style.display = "none"; });
       root.querySelector(".more").style.display = "none";
@@ -1189,7 +1211,7 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
     var prevBtn = root.querySelector("#wz-prev"), nextBtn = root.querySelector("#wz-next"), startBtn = root.querySelector("#s-start"), previewBtn = root.querySelector("#s-preview");
 
     function read() {
-      draft.title = root.querySelector("#s-title").value.trim(); draft.voters = root.querySelector("#s-voters").value; draft.mode = root.querySelector("#s-kind-p").checked ? "paper" : "e";
+      draft.title = root.querySelector("#s-title").value.trim(); draft.voters = root.querySelector("#s-voters").value; draft.mode = root.querySelector("#s-kind-p")?.checked ? "paper" : "e";
       var dev = root.querySelector("#s-device"); draft.device = dev ? dev.value.trim() || "기표소" : "개표소";
       if (draft.mode === "paper") draft.staffOn = false;
       draft.staffOn = draft.mode !== "paper" && root.querySelector("#s-staffon").checked;
@@ -1402,6 +1424,28 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
     home();
   }
 
+  function docIcon(kind) {
+    const marks = {
+      roster: "M8 10h2m3 0h6M8 15h2m3 0h6M8 20h2m3 0h6",
+      ballots: "M8 12h5m-5 6h5m3-6 1 1 3-4m-4 9 1 1 3-4",
+      report: "M9 20v-5m5 5V9m5 11v-8",
+      save: "M14 8v11m-4-4 4 4 4-4M9 23h10"
+    };
+    return `<svg class="doc-icon" aria-hidden="true" width="28" height="32" viewBox="0 0 28 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8">
+      <path d="M5 2h13l6 6v19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M18 2v6h6${marks[kind]}"/></svg>`;
+  }
+
+  function preparationDocs(paper, admin = false) {
+    return `<section class="doc-prep noprint">
+      <h2>${admin ? "선거인 명부" : "투표 전 준비 서류"}</h2>
+      <div class="doc-actions">
+        ${paper ? '<button type="button" class="btn ghost" id="s-ballots">' + docIcon("ballots") + '투표용지 인쇄</button>' : ""}
+        <button type="button" class="btn ghost" id="${admin ? "a" : "s"}-roster">${docIcon("roster")}선거인 명부 인쇄</button>
+      </div>
+      <p class="note">${paper ? "투표용지에 확인 도장을 찍고, 배부할 때 명부에 서명을 받으세요." : "기표소에 들어가기 전에 명부에 서명을 받으세요. 학생 이름은 종이에만 적어요."}</p>
+    </section>`;
+  }
+
   /* ---------- paper voting: hub, printing, counting ---------- */
   function viewPaper() {
     status = "종이 투표 · 선거관리";
@@ -1409,11 +1453,12 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
     const canCopy = !started && !st.ballots && isTeam(cfg) && !cfg.practice &&
       !activeLive(slot) && !jobs.has(slot) && canShare() && window.paperRoom;
     var root = show('<div class="kicker">종이 투표</div><h1>' + esc(cfg.title) + '</h1><p class="lead">' + (activeLive(slot) ? "기존 전광판이 연결된 선거입니다." : "이 기기에만 집계합니다. 실시간 방송은 개표방송 홈에서 시작하세요.") + '</p>' +
-      '<div class="hub"><button type="button" class="hubb" id="p-ballots"><b>1. 투표용지 인쇄</b><span>기호, 후보자, 기표란이 들어간 용지를 A4에 뽑습니다.</span></button>' +
-      '<button type="button" class="hubb" id="p-roster"><b>2. 선거인 명부 양식 인쇄</b><span>이름과 서명을 손으로 적는 빈 양식입니다. 학생 이름은 프로그램에 넣지 않습니다.</span></button>' +
-      '<button type="button" class="hubb main" id="p-count"><b>3. ' + (started ? "개표 계속하기" : "개표 시작") + "</b><span>" + (started ? "지금까지 " + st.ballots + "장 셌습니다." : "투표가 끝난 뒤, 참관 위원 앞에서 표를 한 장씩 읽어 집계합니다.") + "</span></button></div>" +
+      '<h2 class="doc-heading">투표 전 준비 서류</h2><div class="hub doc-hub"><button type="button" class="hubb" id="p-ballots">' + docIcon("ballots") + '<b>투표용지 인쇄</b><span>잘라서 선거관리위원회 확인 도장을 찍으세요.</span></button>' +
+      '<button type="button" class="hubb" id="p-roster">' + docIcon("roster") + '<b>선거인 명부 인쇄</b><span>투표용지를 나눠 줄 때 서명을 받으세요.</span></button></div>' +
+      '<button type="button" class="hubb main" id="p-count"><b>' + (started ? "개표 계속하기" : "개표 시작") + "</b><span>" + (started ? "지금까지 " + st.ballots + "장 셌습니다." : "투표가 끝난 뒤, 참관 위원 앞에서 표를 한 장씩 읽어 집계합니다.") + "</span></button>" +
       '<div class="row">' + shareButton() + boardButton() + "</div>" +
       '<div class="row"><button type="button" class="btn ghost" id="p-list">선거 목록으로</button></div>');
+    root.classList.add("local-vote");
     mountLive(root);
     if (isTeam(cfg)) mountBroadcastSettings(root);
     if (canCopy) {
@@ -1444,21 +1489,22 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
       confirmBox("두 사람이 따로 한 번씩 세어 비교할까요? 두 결과가 같아야 마감됩니다. (권장)", "두 번 세기", function () { begin(true); }, "한 번만 세기", function () { begin(false); });
     });
   }
-  function printView(kicker, title, lead, pages, maxPages, sheetsOf, direct) {
+  function printView(kicker, title, lead, pages, maxPages, sheetsOf, direct, back) {
     if (direct) return printPages(sheetsOf(pages), "sheets");
     var root = show('<div class="noprint"><div class="kicker">' + kicker + "</div><h1>" + title + '</h1><p class="lead">' + lead + "</p>" +
       '<div class="row" style="align-items:center"><label for="pr-pages" style="margin:0">쪽 수</label><input type="number" id="pr-pages" min="1" max="' + maxPages + '" value="' + pages + '" style="width:110px">' +
       '<button type="button" class="btn" id="pr-print">인쇄</button><button type="button" class="btn ghost" id="pr-back">돌아가기</button></div>' +
-      '<div class="note" style="text-align:center">아래는 첫 쪽 미리 보기입니다. 인쇄 창에서 용지는 A4, 배율은 100%로 맞춰 주세요.</div></div><div class="sheets" id="pr-sheets"></div>');
+      '<div class="note" style="text-align:center">첫 쪽 미리 보기 · A4 세로, 배율 100%로 인쇄하세요.</div></div><div class="sheets" id="pr-sheets"></div>');
+    root.classList.add("local-vote", "doc-preview");
     var box = root.querySelector("#pr-sheets"), inp = root.querySelector("#pr-pages");
     function render() { var n = Math.max(1, Math.min(maxPages, parseInt(inp.value, 10) || 1)); box.innerHTML = sheetsOf(n); }
     inp.addEventListener("input", render);
     on(root, "#pr-print", function () { render(); window.print(); });
-    on(root, "#pr-back", viewPaper);
+    on(root, "#pr-back", back || viewPaper);
     render();
   }
-  function viewPrintBallots(channel) {
-    const config = channel || cfg;
+  function viewPrintBallots(channel, draft, back) {
+    const config = channel || draft || cfg;
     if (!channel) status = "투표용지 인쇄";
     var most = Math.max.apply(null, config.races.map(function (r) { return r.type === "yesno" ? 2 : r.candidates.length; }));
     var per = most <= 4 ? 4 : most <= 8 ? 2 : 1;
@@ -1480,13 +1526,14 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
           return '<div class="sheet p' + per + '">' + paper.repeat(count) + '</div>';
         }).join("");
       }).join("");
-    }, channel);
+    }, channel, back);
   }
-  function viewPrintRoster(channel) {
-    const config = channel || cfg;
+  function viewPrintRoster(channel, draft, back) {
+    const config = channel || draft || cfg;
     if (!channel) status = "선거인 명부 양식";
     var per = 25, pages = channel ? Math.ceil(config.voters / per) : Math.min(40, Math.max(1, Math.ceil((config.voters || 50) / per)));
-    printView("선 거 인 명 부", "선거인 명부 양식 인쇄", "한 쪽에 " + per + "명씩 적습니다. 투표용지를 받을 때 본인이 서명합니다.", pages, 40, function (n) {
+    const hint = !channel && config.mode !== "paper" ? "기표소에 들어가기 전에 본인이 서명합니다. 선택한 후보는 적지 않습니다." : "투표용지를 받을 때 본인이 서명합니다.";
+    printView("선거인 명부", "선거인 명부 인쇄", "한 쪽에 " + per + "명씩 적습니다. " + hint, pages, 40, function (n) {
       var out = "";
       for (var pg = 0; pg < n; pg++) {
         var rows = "";
@@ -1494,7 +1541,7 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
         out += '<div class="sheet rs"><div class="rs-h"><b>선거인 명부</b><span>' + esc(config.title) + " · " + (pg + 1) + " / " + n + "쪽</span></div><table><tr><th>번호</th><th>학년 · 반 · 번호</th><th>이름</th><th>서명</th></tr>" + rows + "</table></div>";
       }
       return out;
-    }, channel);
+    }, channel, back);
   }
   /* Counting: one tap per ballot paper read aloud. The papers stay the record, so the screen may show running totals. */
   function viewCount() {
@@ -1631,9 +1678,12 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
       '<div class="note">선거인 명부에 표시한 사람 수와 같은지 확인하세요. 득표수는 투표를 마감해야 볼 수 있어요.</div>' +
       '<div class="seal ' + (sealOk() ? "ok" : "bad") + '">' + (sealOk() ? "🔒 기록 봉인 이상 없음" : "⚠️ 기록이 선관위 번호 없이 바뀐 흔적이 있어요") + "</div></div>" +
       '<div class="row"><button type="button" class="btn big" id="a-back">투표 계속하기</button></div>' +
+      preparationDocs(false, true) +
       '<div class="row">' + (st.ballots === 0 ? '<button type="button" class="btn ghost" id="a-test">공개 시험 하기</button>' : "") + '<button type="button" class="btn ghost" id="a-cfg">설정 파일 저장 (다른 기표소용)</button><button type="button" class="btn bad" id="a-close">투표 마감하고 개표하기</button></div>' +
       '<div class="row">' + shareButton() + boardButton() + "</div>" +
       '<div class="row"><button type="button" class="mini" id="a-list">선거 목록으로 나가기</button></div>');
+    root.classList.add("local-vote");
+    on(root, "#a-roster", () => viewPrintRoster(null, null, viewAdmin));
     bindShare(root, viewAdmin);
     on(root, "#a-list", function () { confirmBox("이 기기에서 투표를 잠시 멈추고 선거 목록으로 갈까요? 지금까지의 투표는 그대로 남아요.", "목록으로", function () { logEvent("pause"); saveState(); viewHome(); }); });
     on(root, "#a-back", function () { viewWaiting(); });
@@ -1699,11 +1749,14 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
       (paper ? '<p class="lead">투표용지 <b>' + all.ballots + "</b>장" + (cfg.voters ? " / 선거인 " + cfg.voters + "명 · 투표율 " + Math.round(all.ballots / cfg.voters * 1000) / 10 + "%" : "") +
         '<br><span style="font-size:17px">' + (st.roster != null ? "선거인 명부 서명 " + esc(st.roster) + "명 (" + (+st.roster === all.ballots ? "투표용지 수와 같음" : "투표용지 수와 다름") + ")" : "") + (st.twice ? " · 두 번 세어 같음을 확인" : "") + "</span></p>"
         : '<p class="lead">투표자 <b>' + all.ballots + "</b>" + esc(turnout) + '<br><span style="font-size:17px">' + devs + "</span></p>") +
-      '<div class="seal ' + (allOk ? "ok" : "bad") + '" style="text-align:center">' + (allOk ? "🔒 모든 기록의 봉인이 이상 없습니다" : "⚠️ 봉인이 맞지 않는 기록이 있어요. 선거인 명부와 다시 확인해 주세요") + "</div>" + practiceNote + racesHtml + logsHtml +
+      '<div class="seal ' + (allOk ? "ok" : "bad") + '" style="text-align:center">' + (allOk ? "🔒 모든 기록의 봉인이 이상 없습니다" : "⚠️ 봉인이 맞지 않는 기록이 있어요. 선거인 명부와 다시 확인해 주세요") + "</div>" + practiceNote +
+      '<div class="doc-actions noprint"><button type="button" class="btn" id="x-print">' + docIcon("report") + '개표 결과표 인쇄</button><button type="button" class="btn ghost" id="x-save">' + docIcon("save") + '개표 결과 파일 저장</button></div>' +
+      racesHtml + logsHtml +
       '<div class="sign">개표 일시: ' + esc(new Date().toLocaleString("ko-KR")) + "<br>선거관리위원장: ______________ (서명) &nbsp;&nbsp; 참관 위원: ______________ (서명) &nbsp;&nbsp; 지도교사: ______________ (서명)</div>" +
-      '<div class="row noprint"><button type="button" class="btn" id="x-print">개표 결과표 인쇄</button><button type="button" class="btn ghost" id="x-save">개표 결과 파일 저장</button>' + (paper ? (slot ? '<button type="button" class="btn ghost" id="x-recount">다시 세기</button>' : "") : '<button type="button" class="btn ghost" id="x-merge">다른 기표소 결과 합치기</button>') + "</div>" +
+      '<div class="row noprint">' + (paper ? (slot ? '<button type="button" class="btn ghost" id="x-recount">다시 세기</button>' : "") : '<button type="button" class="btn ghost" id="x-merge">다른 기표소 결과 합치기</button>') + "</div>" +
       '<div class="row noprint"><button type="button" class="btn ghost" id="x-list">선거 목록으로</button>' + (slot ? '<button type="button" class="btn ghost" id="x-reset" style="color:var(--bad)">이 선거 지우기</button>' : "") + "</div>" +
       '<input type="file" id="x-file" accept=".json,application/json" style="display:none">');
+    root.classList.add("local-vote", "doc-results");
     if (paper && slot) mountLive(root);
     if (paper && isTeam(cfg)) mountDecision(root);
     on(root, "#x-print", function () { window.print(); });
@@ -1954,12 +2007,9 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
       panel.querySelector(".air-options").remove();
       panel.querySelector("p").remove();
     }
-    hub.before(panel);
-    const count=hub.querySelector("#p-count");
-    panel.after(count);
+    hub.after(panel);
+    const count=root.querySelector("#p-count");
     count.querySelector("b").textContent=st.round?"개표 계속하기 →":"개표 시작 →";
-    hub.querySelector("#p-ballots b").textContent="투표용지 인쇄";
-    hub.querySelector("#p-roster b").textContent="선거인 명부 인쇄";
     panel.addEventListener("change", event=>{
       if (blocked()) return viewPaper();
       const input=event.target;
@@ -1979,13 +2029,13 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
     const panel=el(`<section class="air-decision noprint">
       <h2>${winner?"기호 "+esc(winner.no)+"번 팀 당선 확정":"선관위 최종 확인"}</h2>
       <p>${esc(problem || (winner ? winner.name : slot ? "서명 수와 두 팀의 득표를 대조하세요. 발표 후에는 다시 셀 수 없습니다." : "저장한 결과는 읽기 전용입니다."))}</p>
-      <div class="air-actions"><button class="btn ghost" id="x-report">개표보고서 인쇄</button>
+      <div class="air-actions"><button class="btn" id="x-report">${docIcon("report")}개표보고서 인쇄</button>
       ${winner?'<button class="btn" id="x-cert">당선증 3장 인쇄</button>':slot && !problem?'<button class="btn" id="final-approve">최종 확인 · 당선 발표</button>':""}</div></section>`);
     const rec=root.querySelector("#x-recount");
     if (rec && st.approvedAt) rec.remove();
     root.querySelector(".res").closest(".card").after(panel);
-    root.querySelector("#x-print").hidden=true;
-    on(panel,"#x-report",()=>printElectionDocument("report",cfg,winner?st:{...st,approvedAt:null},winner));
+    root.querySelector("#x-print").replaceWith(panel.querySelector("#x-report"));
+    on(root,"#x-report",()=>printElectionDocument("report",cfg,winner?st:{...st,approvedAt:null},winner));
     on(panel,"#x-cert",()=>{if (!pendingBoard() && approved(cfg,st,sessionKey)) printElectionDocument("certificates",cfg,st,winner);});
     on(panel,"#final-approve",()=>{
       if (pendingBoard()) return;
@@ -2007,7 +2057,7 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
     if (slot) paintLive(slot);
   }
   // Broadcast graphics are entirely local. Both sides get equal space and motion.
-  const paperMark = '<svg viewBox="0 0 62 48" fill="currentColor" aria-hidden="true"><path d="M0 18 61 1 23 25Z M28 29 61 1 40 46Z M22 29 25 38 29 34Z"/></svg>';
+  const paperMark = '<svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect width="36" height="36" rx="11" fill="currentColor"/><path d="M10 18h-2l-2 6v4h24v-4l-2-6h-2M6 24h24M11 21h14" stroke="white" stroke-width="2" stroke-linejoin="round"/><rect x="12" y="6" width="12" height="13" rx="2" fill="white"/><path d="m15 12 2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   // One stationary set per display. Updating the totals must not restart the flight.
   function scenery() {
     const craft = side=>`<div class="flight ${side}">
@@ -2179,6 +2229,7 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
     const fields = Array.from(root.querySelectorAll("[data-member]"));
     const title = root.querySelector("#team-title");
     on(root,"#team-exit",viewHome);
+    root.classList.add("local-vote");
     on(root,"#team-import",() => root.querySelector("#team-file").click());
     root.querySelector("#team-file").onchange = async function () {
       const file = this.files[0];
@@ -2841,8 +2892,8 @@ function createVoteScreen(host, onQuit) {
       if (running && !step && i<script.length-1 && !motionOff()){
         // Let a rehearsal call finish before the next staged ballot.
         // These pauses never delay a real count.
-        const pause=({0:9200,1:2800,16:4050,20:1700,32:3450,38:1680,
-          39:2960,46:1750,48:1660,52:1830,53:2560,57:3250,58:3190})[i] || 850;
+        const pause=({0:12900,1:3450,16:4050,20:1800,22:4250,32:3450,38:1680,
+          39:3220,46:1750,48:3000,52:1830,53:2560,57:3250,58:3190,62:2700})[i] || 850;
         i++;
         timer=setTimeout(demo,pause);
       }
@@ -2902,7 +2953,13 @@ function createVoteScreen(host, onQuit) {
   if (window.paperRoom && !active && roomRoute()) return openRoom();
   addEventListener("hashchange",()=>{if(!slot && roomRoute()) location.reload()});
   var linked = linkData();
-  if (active && openSlot(active) && st.phase === "open") { if (linked !== null) clearLink(); viewResume(); } else if (linked !== null) viewLinkImport(linked); else viewHome();
+  if (active && openSlot(active) && st.phase === "open") { if (linked !== null) clearLink(); viewResume(); }
+  else if (linked !== null) viewLinkImport(linked);
+  else if (location.hash === "#electronic") viewSetup(defaultDraft());
+  else viewHome();
+  window.addEventListener("hashchange", () => {
+    if (!slot && status === "선거 목록" && location.hash === "#electronic") viewSetup(defaultDraft());
+  });
   /* a link opened in a tab that already shows the list does not reload the page: take it from the address then. Never while an election is open on screen. */
   window.addEventListener("hashchange", function () { if (/^#(demo|watch=|count=)/.test(location.hash) && !slot) return location.reload(); var d = linkData(); if (d !== null && !slot && status === "선거 목록") viewLinkImport(d); });
 })();

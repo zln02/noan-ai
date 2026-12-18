@@ -93,8 +93,53 @@ function musicFor(stage, count, previous) {
   return a+b >= Math.min(6,Math.ceil(expected/2)) && total >= expected/2 && Math.abs(a-b) <= margin ? 'race' : 'count';
 }
 
-// The reader and the 15-file recording kit use stable cue names. Only the
-// built-in announcer has separate short calls for the two recorded numbers.
+// Keep the original 15-file kit compatible. Optional calls are never mixed
+// with another voice, and candidate numbers come from the confirmed tally.
+const boothExtra = typeof document !== 'undefined' && document.currentScript?.dataset.extra === 'true';
+const commentary = {
+  "guide": "여러분의 선택이 전광판에 올라옵니다",
+  "first": "첫 표가 나왔습니다!",
+  "gap": "두 팀의 격차, 단 한 표입니다.",
+  "duel": "한 치 앞도 알 수 없는 접전입니다",
+  "equal": "다시 동점입니다!",
+  "third": "투표지의 3분의 1을 넘겼습니다",
+  "stretch": "투표지 4장 중 3장 이상을 셌습니다",
+  "chase": "이번엔 한 표 차로 따라붙습니다!",
+  "last": "이제 마지막 한 장입니다.",
+  "wait": "선관위 확인을 기다려 주세요",
+  "applause": "두 팀 모두에게 큰 박수 부탁드립니다!",
+  "thanks": "투표에 참여해 주셔서 고맙습니다",
+  "rule": "득표율은 유효표 기준입니다",
+  "widen": "표 차이가 조금씩 벌어집니다",
+  "narrow": "이제 두 표 차로 좁혀집니다.",
+  "pair": "두 펭귄 모두 준비를 마쳤습니다",
+  "pass1": "기호 1번, 선두로 올라섭니다!",
+  "pass2": "기호 2번, 선두로 올라섭니다!"
+};
+function extraCall(before, count, used) {
+  if (!before || !count || count.hold || before.hold || !validTally(count) ||
+      count.total <= before.total || corrected(before,count)) return '';
+  const {a,b,total,expected} = count;
+  const gap = Math.abs(a-b), oldGap = Math.abs(before.a-before.b);
+  const left = expected - total;
+  if (!left) return '';
+  if (total === 1 && a+b === 1) return 'first';
+  if (left === 1 && expected >= 8) return 'last';
+  if (expected < 12) return '';
+  const reached = n => total >= n && before.total < n;
+  const calls = [
+    ['guide', total >= 3 && total < expected*.22],
+    ['third', reached(Math.floor(expected/3)+1)],
+    ['stretch', reached(Math.ceil(expected*.75))],
+    ['chase', gap === 1 && oldGap > 1],
+    ['gap', gap === 1 && a+b > 3],
+    ['narrow', gap === 2 && oldGap > 2],
+    ['widen', gap >= 4 && gap > oldGap],
+    ['duel', gap <= 2 && a+b >= 8],
+    ['rule', a+b > 0 && total > expected*.4 && left > 10]
+  ];
+  return calls.find(([key,ok]) => ok && !used.has(key))?.[0] || '';
+}
 const shortCalls = {
   'calls/go':'개표를 시작합니다!',
   'calls/tie':'두 팀, 동점입니다!',
@@ -103,7 +148,14 @@ const shortCalls = {
   'calls/sprint':'이제 남은 투표지는 다섯 장입니다.'
 };
 function voiceClip(key, count, recordings) {
-  if (recordings) return key;
+  if (recordings) {
+    if (key === 'turn' && count && count.a !== count.b) {
+      const n = count.numbers?.[count.a > count.b ? 0 : 1];
+      if ((n===1 || n===2) && recordings.has?.('pass'+n)) return 'pass'+n;
+    }
+    return key;
+  }
+  if (commentary[key]) return 'calls/' + key;
   if (key === 'turn' && count && count.a !== count.b) {
     const number = count.numbers?.[count.a > count.b ? 0 : 1];
     return number === 1 || number === 2 ? 'calls/turn' + number : 'turn';
@@ -152,11 +204,14 @@ window.createBroadcastAudio = function (host) {
       <h2>방송 음량</h2>
       <button type="button" class="air-close" aria-label="음량 조절 닫기">×</button>
       <p class="air-source" role="status" hidden></p>
+      <button type="button" class="air-bundle">음성·음악 한 번에 연결</button>
+      <p class="air-track air-feedback" role="status">기본 AI 음성</p>
+      <p>전용 파일이 있다면 방송을 켜기 전에 음성과 음악을 함께 선택하세요. 이 창에서만 재생돼요.</p>
       <label><span class="air-label">AI 아나운서</span> <output>85%</output>
         <input type="range" aria-label="AI 아나운서" value="85">
       </label>
-      <label>배경음악 <output>32%</output>
-        <input type="range" aria-label="배경음악" value="32">
+      <label>배경음악 <output>44%</output>
+        <input type="range" aria-label="배경음악" value="44">
       </label>
       <div class="air-library">
         <p class="air-track" role="status"></p>
@@ -164,7 +219,7 @@ window.createBroadcastAudio = function (host) {
         <button type="button" class="air-pick">음악 파일 선택</button>
         <button type="button" class="air-remove" hidden>기본 음악으로</button>
       </div>
-      <p>음량을 0%로 내리면 그 소리만 꺼져요. 음악 파일을 바꾸면 이 브라우저에 저장해요.</p>
+      <p>음량을 0%로 내리면 그 소리만 꺼져요. ‘음악 파일 선택’으로 바꾼 음악은 이 브라우저에 저장해요.</p>
       <details class="air-library air-voice">
         <summary>직접 녹음한 안내 음성 쓰기</summary>
         <p>방송을 끄고 직접 녹음했거나 앱에서 쓸 수 있는 파일을 골라 주세요. 새로고침하면 기본 음성으로 돌아가요.</p>
@@ -173,8 +228,7 @@ window.createBroadcastAudio = function (host) {
           <ul></ul>
         </details>
         <input type="file" class="air-recordings" accept=".mp3,.wav" multiple hidden>
-        <p class="air-track air-feedback" role="status">기본 AI 음성</p>
-        <button type="button" class="air-import">녹음 15개 선택</button>
+        <button type="button" class="air-import">녹음 15개 또는 33개 선택</button>
         <button type="button" class="air-reset" hidden>기본 음성으로</button>
       </details>
     </section>`;
@@ -197,6 +251,8 @@ window.createBroadcastAudio = function (host) {
   };
   const files = new Map();
   let recordings = null, studioKit = null;
+  let importedBooth = false;
+  const licensedVoice = () => recordings ? importedBooth : !!studioKit;
   const localVoice = boothVoice === 'clova' && location.hostname === '127.0.0.1';
   const source = $('.air-source');
   function sourceInfo(message) {
@@ -208,16 +264,17 @@ window.createBroadcastAudio = function (host) {
   async function prepareVoices() {
     if (!localVoice || studioKit || recordings) return;
     toggle.disabled = true;
-    sourceInfo('클로바더빙 음성 15개 확인 중…');
+    const target = boothExtra ? expanded : voices;
+    sourceInfo('클로바더빙 음성 '+target.length+'개 확인 중…');
     display();
     try {
       prepareAudio();
       // One small batch at a time keeps the opening film and fonts responsive.
       const next = new Map();
       const signal = AbortSignal.timeout(5200);
-      for (let i=0; i<voices.length; i+=3) {
+      for (let i=0; i<target.length; i+=3) {
         if (closed) return;
-        await Promise.all(voices.slice(i,i+3).map(async key => {
+        await Promise.all(target.slice(i,i+3).map(async key => {
           const url = 'booth/' + key + '.mp3';
           const options = {cache:'no-store', credentials:'omit', redirect:'error', signal};
           const res = await fetch(url, options).catch(() => fetch(url, options));
@@ -229,7 +286,7 @@ window.createBroadcastAudio = function (host) {
       }
       if (closed) return;
       studioKit = next;
-      sourceInfo('네이버 클로바더빙 · 조수빈 AI · 15개 준비 완료');
+      sourceInfo('네이버 클로바더빙 · 조수빈 AI · '+studioKit.size+'개 준비 완료');
       status.textContent = defaultName();
     } catch {
       sourceInfo('전용 녹음을 모두 열 수 없어 기본 음성을 사용해요.');
@@ -240,6 +297,11 @@ window.createBroadcastAudio = function (host) {
   const choose = $('.air-import'), resetVoice = $('.air-reset');
   const input = $('.air-recordings'), status = $('.air-feedback');
   const voices = Object.keys(text);
+  const expanded = voices.concat(Object.keys(commentary));
+  const bundle = $('.air-bundle');
+  // Only show the Clova credit for a known booth set. No recording is uploaded.
+  const boothIds = ["fd739c4dfb8f53abd45f2740c5a4568f82e2aea9e0f14cfb4873f59e7b8eecaa", "be94f46968949b12b4af31c4d726f6b16f8c17e07011ba5babba437055c1704f"];
+  bundle.onclick = () => input.click();
   for (const key of voices) {
     const li = document.createElement('li');
     li.textContent = key + '.mp3 · ' + text[key];
@@ -248,10 +310,10 @@ window.createBroadcastAudio = function (host) {
   // Verify the full set before switching. Never change an active broadcast.
   choose.onclick = () => input.click();
   resetVoice.onclick = () => {
-    recordings = null;
+    recordings = null; importedBooth = false;
     if (!studioKit) sourceInfo('');
     status.textContent = defaultName();
-    if (studioKit) sourceInfo('네이버 클로바더빙 · 조수빈 AI · 15개 준비 완료');
+    if (studioKit) sourceInfo('네이버 클로바더빙 · 조수빈 AI · '+studioKit.size+'개 준비 완료');
     display();
     choose.focus();
   };
@@ -259,7 +321,8 @@ window.createBroadcastAudio = function (host) {
     const list = Array.from(input.files);
     input.value = '';
     if (enabled || closed || toggle.disabled || !list.length) return;
-    toggle.disabled = choose.disabled = resetVoice.disabled = true;
+    toggle.disabled = bundle.disabled = choose.disabled = resetVoice.disabled = true;
+    $('.air-pick').disabled = remove.disabled = true;
     const next = new Map();
     let filename = '';
     status.textContent = '녹음 확인 중…';
@@ -268,13 +331,16 @@ window.createBroadcastAudio = function (host) {
       for (const file of list) {
         const match = /^([a-z0-9]+)\.(mp3|wav)$/i.exec(file.name);
         const key = match?.[1].toLowerCase();
-        if (!voices.includes(key) || items.has(key)) {
+        if ((!expanded.includes(key) && key !== 'music') || items.has(key)) {
           status.textContent = '이름이 다르거나 중복돼요. ' + file.name;
           return;
         }
         items.set(key, file);
       }
-      const missing = voices.filter(key => !items.has(key));
+      const soundtrack = items.get('music');
+      items.delete('music');
+      const all = Array.from(items.keys()).some(k => !voices.includes(k)) ? expanded : voices;
+      const missing = all.filter(key => !items.has(key));
       if (missing.length) {
         status.textContent = '빠진 녹음 · ' + missing.join(', ');
         return;
@@ -288,16 +354,33 @@ window.createBroadcastAudio = function (host) {
         if (buffer.duration < .3 || buffer.duration > 15 || buffer.numberOfChannels > 2) throw Error();
         next.set(key,buffer);
       }
+      const chunks = Array.from(items.keys()).sort().map(name => items.get(name));
+      const fingerprint = window.crypto?.subtle && await crypto.subtle.digest('SHA-256',await new Blob(chunks).arrayBuffer());
+      const known = fingerprint && boothIds.includes(Array.from(new Uint8Array(fingerprint), v=>v.toString(16).padStart(2,'0')).join(''));
+      let soundtrackBuffer;
+      if (soundtrack) {
+        filename = soundtrack.name;
+        soundtrackBuffer = await decodeMusic(soundtrack);
+      }
       if (!closed) {
+        if (soundtrackBuffer) {
+          revision++;
+          boothPack = null;
+          selected = temporary = true;
+          pack = soundtrackBuffer;
+          describeMusic();
+        }
         recordings = next;
-        sourceInfo('직접 선택한 안내 음성을 사용해요.');
-        status.textContent = '녹음 15개 연결됨 · 이번 화면만';
+        importedBooth = !!known;
+        sourceInfo(known ? '네이버 클로바더빙 · 조수빈 AI' : '직접 선택한 안내 음성을 사용해요.');
+        status.textContent = '녹음 '+next.size+'개 연결됨'+(soundtrack ? ' · 음악 연결됨' : '')+' · 이번 화면만';
       }
     } catch {
       status.textContent = '파일과 길이를 확인해 주세요. ' + filename;
     } finally {
       if (!closed) {
         toggle.disabled = false;
+        $('.air-pick').disabled = remove.disabled = false;
         if (recordings !== next) status.textContent += recordings || studioKit ? ' · 이전 녹음 유지' : ' · 기본 음성 유지';
         display();
       }
@@ -306,6 +389,9 @@ window.createBroadcastAudio = function (host) {
   let ctx, bed, mic, track, speech, cueId = 0, enabled = false, offline = false, closed = false;
   let tally = null, line = '', voiceStart = 0;
   let finalPlayed = false, queued = '';
+  const usedExtras = new Set();
+  const supports = key => !(recordings || studioKit) || (recordings || studioKit).has(key);
+  let followTimer, lastSpokeAt = -Infinity;
   let tieTimer, lastBallotAt = -Infinity, lastTieAt = -Infinity;
   let stage = '', current = '';
   const isFinal = () => moment === 'victory';
@@ -344,7 +430,7 @@ window.createBroadcastAudio = function (host) {
   }
   // The podium wipe takes 240 ms to cross the title. Start it just
   // before the number in the booth recordings (at 2.49 s).
-  const resultLeadMs = () => studioKit && !recordings ? 2250 : 1950;
+  const resultLeadMs = () => licensedVoice() ? 2250 : 1950;
   function reveal() {
     if (!+voice.value || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     intro.hidden = false;
@@ -357,12 +443,13 @@ window.createBroadcastAudio = function (host) {
   function display() {
     toggle.setAttribute('aria-pressed', String(enabled));
     toggle.querySelector('span').textContent = !enabled ? '방송 켜기' : !audible() ? '소리 대기' : '소리 끄기';
-    choose.disabled = resetVoice.disabled = enabled || toggle.disabled;
+    bundle.disabled = choose.disabled = resetVoice.disabled = enabled || toggle.disabled;
+    host.classList.toggle('clova-credit', licensedVoice() && enabled && +voice.value > 0);
     resetVoice.hidden = !recordings;
-    const label = recordings ? '내 녹음' : studioKit ? '조수빈 AI' : 'AI 음성';
+    const label = licensedVoice() ? '조수빈 AI' : recordings ? '내 녹음' : 'AI 음성';
     dock.classList.toggle('booth', !!boothVoice && !recordings);
     mix.title = '방송 음량 조절 · ' + label;
-    const title = recordings ? '직접 녹음한 안내 음성' : studioKit ? '조수빈 AI' : 'AI 아나운서';
+    const title = licensedVoice() ? '조수빈 AI' : recordings ? '직접 녹음한 안내 음성' : 'AI 아나운서';
     voice.setAttribute('aria-label',title);
     $('.air-label').textContent = title;
     $('.air-short').textContent = toggle.disabled ? '준비 중' : label;
@@ -378,7 +465,7 @@ window.createBroadcastAudio = function (host) {
     const volume = !audible() ? 0 : music.value / 100 * (isFinal() ? 1.24 : moment === 'review' ? .62 : 1);
     mic.gain.setTargetAtTime(voice.value / 100, ctx.currentTime, .015);
     bed.gain.cancelScheduledValues(ctx.currentTime);
-    bed.gain.setTargetAtTime(volume * (talking ? .24 : 1), ctx.currentTime, !audible() ? .012 : talking ? .045 : .26);
+    bed.gain.setTargetAtTime(volume * (talking ? .31 : 1), ctx.currentTime, !audible() ? .012 : talking ? .045 : .26);
   }
   for (const slider of [voice, music]) slider.oninput = () => {
     slider.parentNode.querySelector('output').textContent = slider.value + '%';
@@ -387,6 +474,7 @@ window.createBroadcastAudio = function (host) {
   };
 
   function stopVoice() {
+    clearTimeout(followTimer);
     clearTimeout(tieTimer);
     queued = '';
     endIntro();
@@ -589,7 +677,9 @@ window.createBroadcastAudio = function (host) {
     queued = '';
     if (!buffer) { endIntro(); display(); return warn('안내 음성을 불러오지 못했어요. 방송을 껐다 다시 켜 주세요.'); }
     current = key;
-    line = shortCalls[clip] || text[key];
+    line = shortCalls[clip] || commentary[clip] || commentary[key] || text[key];
+    lastSpokeAt = performance.now();
+    if (commentary[key]) usedExtras.add(key);
     const delay = pack && +music.value ? (key === 'ready' ? 1.95 : isFinal() ? .65 : .12) : .12;
     speech = playVoice(buffer, delay);
     if (isFinal() && !intro.hidden) {
@@ -600,6 +690,15 @@ window.createBroadcastAudio = function (host) {
     speech.onended = () => {
       if (id !== cueId) return;
       speech = null; current = line = '';
+      const follow = {ready:'pair',close:'wait',win1:'applause',win2:'applause',win:'applause',applause:'thanks'}[key];
+      if (follow && supports(follow)) {
+        const from = stage;
+        followTimer = setTimeout(() => {
+          if (!audible() || id !== cueId || stage !== from || speech || queued) return;
+          if (key==='close' && (!tally || tally.total!==tally.expected)) return;
+          speak(follow);
+        },key==='close'?5800:1750);
+      }
       endIntro();
       levels(); display();
     };
@@ -617,6 +716,7 @@ window.createBroadcastAudio = function (host) {
     stage = next;
     moment = musicFor(stage,count,moment);
     tally = stage === 'counting' && count && validTally(count) && !count.hold ? count : null;
+    if (stage === 'ready' && prev !== stage) usedExtras.clear();
     if (stage === 'quiet') { silence(); return; }
     if (!isFinal()) finalPlayed = false;
     if (!audible()) return;
@@ -634,6 +734,7 @@ window.createBroadcastAudio = function (host) {
     score();
     if (!tally || !before || corrected(before,tally)) {
       clearTimeout(tieTimer);
+      clearTimeout(followTimer);
       if (queued || current) stopVoice();
       return;
     }
@@ -646,11 +747,14 @@ window.createBroadcastAudio = function (host) {
     const waiting = queued || (speech && ctx.currentTime < voiceStart);
     const sign = Math.sign(count.a-count.b);
     const left = count.expected-count.total;
-    if ((cue==='tie' && sign) || (cue==='turn' && sign!==Math.sign(before.a-before.b)) ||
+    const gap = Math.abs(count.a-count.b);
+    if ((['tie','equal'].includes(cue) && sign) ||
+        (['gap','chase'].includes(cue) && gap!==1) || (cue==='narrow' && gap!==2) ||
+        (cue==='widen' && gap<4) || (cue==='duel' && gap>2) || (cue==='last' && left!==1) || (cue==='turn' && sign!==Math.sign(before.a-before.b)) ||
         (waiting && ((cue==='five' && left!==5) || (cue==='ten' && left!==10)))) stopVoice();
     // No backlog. A live pass immediately supersedes the tie, even on the
     // very next ballot. Only a validated stage change may announce a winner.
-    if (!beat || count.total === before.total) return;
+    if (!advanced) return;
     if (!left) { if (beat === 'close') speak('close'); return; }
     if (beat === 'tie' && !sign) {
       // Totals update immediately. Wait out a fast burst before speaking a tie.
@@ -661,7 +765,9 @@ window.createBroadcastAudio = function (host) {
         if (audible() && tally && tally.total === count.total && tally.a === tally.b &&
             !speech && !queued && +voice.value) {
           lastTieAt = performance.now();
-          speak('tie');
+          const again = usedExtras.has('tie') && supports('equal');
+          usedExtras.add('tie');
+          speak(again ? 'equal' : 'tie');
         }
       }, interval < 620 ? 750 : 160);
       return;
@@ -670,6 +776,10 @@ window.createBroadcastAudio = function (host) {
       speak(beat);
     } else if (!speech && !queued && ['quarter','half','late','ten'].includes(beat)) {
       speak(beat);
+    } else if (!speech && !queued && !beat) {
+      const call = extraCall(before,count,usedExtras);
+      if (call && supports(call) && !usedExtras.has(call) &&
+          (call==='first' || call==='last' || now-lastSpokeAt >= 5300)) speak(call);
     }
   }
   // Do not restart the victory sequence on each network poll or tab switch.
@@ -704,6 +814,7 @@ window.createBroadcastAudio = function (host) {
       if (!recordings && !studioKit) {
         voices.forEach(key => load(voiceClip(key)));
         Object.keys(shortCalls).forEach(load);
+        Object.keys(commentary).filter(k=>!k.startsWith('pass')).forEach(k=>load(voiceClip(k)));
       }
     } catch {
       enabled = false; silence();

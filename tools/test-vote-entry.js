@@ -26,6 +26,11 @@ async function open(browser, width, reducedMotion="reduce") {
 
 async function paper(page) {
   await page.goto(base);
+  await page.click('a[href="#electronic"]');
+  await page.waitForSelector('#s-title');
+  assert.equal(await page.locator('#s-kind-p').count(), 0, "Do not ask the mode twice");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.goto(base);
   await page.click('a[href="#demo"]');
   await page.waitForSelector(".air-toggle");
   assert.equal(await page.locator(".studio-orbits,.projecting,video[src]").count(),0);

@@ -73,7 +73,6 @@ window.createStationShow = function (host, board) {
       <div id="print">
         <div id="gold"></div>
         <div id="mast">
-          <svg viewBox="0 0 63 42" fill="white" aria-hidden="true"><path d="M0 5h12l12 18L43 0h19L25 42z"/><path fill="#dbff43" d="M35 41l18-21h10L45 41z"/></svg>
           <strong></strong><small role="status"></small>
         </div>
         <div id="chip"></div><div id="flash"></div>

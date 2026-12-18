@@ -123,7 +123,12 @@ window.createRacers = function (T, canvas, numbers) {
           x = -9 - u * (56 + i * 18),
           y = 89 - 12 * u * (1 - pace) + sin(t * 7 - u * 7 + i) * 6 * u + i * 2,
           z = -8 - 32 * u + sin(t * 8 - u * 9) * 6 * u + i * 8;
-        pos.set([x, y, z, x, y - 10 + i * 2, z + 2], 6 * j);
+        const k = 6 * j;
+        pos[k] = pos[k + 3] = x;
+        pos[k + 1] = y;
+        pos[k + 2] = z;
+        pos[k + 4] = y - 10 + i * 2;
+        pos[k + 5] = z + 2;
       }
       geom.attributes.position.needsUpdate = true;
       geom.computeVertexNormals();
@@ -260,11 +265,10 @@ window.createRacers = function (T, canvas, numbers) {
 
     let focus = 0;
     return function (d, t, rig) {
-      const { x, y, size, pace, winner, energy } = d,
-        u = rig.stride + i * 2.35;
+      const { x, y, size, pace, winner, energy, phase: u } = d;
       const wave = sin(u),
         swing = cos(u),
-        glide = abs(wave),
+        glide = wave * wave,
         strength = rig.power * pace;
       base.visible = shade.visible = size > 0.025;
       holder.visible = winner;
@@ -274,7 +278,7 @@ window.createRacers = function (T, canvas, numbers) {
       const bend = winner ? max(0, 1 - abs(hop + 0.1) / 0.12) + 0.68 * max(0, 1 - abs(hop - 0.73) / 0.14) : 0;
       const smile = winner && ((rig.age > 0.46 && rig.age < 2.75) || (rig.age > 4 && rig.age % 5 > 4.1));
       const sprint = rig.shot === 'chase' && pace > 0;
-      focus += ((sprint ? 1 : 0) - focus) * min(1, rig.dt * 12);
+      focus = pace ? focus + (Number(sprint) - focus) * (1 - Math.exp(-rig.dt * 12)) : 0;
       const breath = pace ? 0.01 * glide : 0.016 * sin(3.1 * t + i * 1.8);
       const cheer = winner ? min(1, max(0, hop * 4 + 0.5)) : 0;
       const lean = rig.bank + (i ? -0.018 : 0.018),
@@ -329,7 +333,7 @@ window.createRacers = function (T, canvas, numbers) {
       }
       for (let [shoe, s] of feet) {
         const push = s * wave * strength,
-          up = max(0, -s * swing) * strength;
+          up = max(0, -s * swing) ** 2 * strength;
         shoe.position.z = 23 * push;
         shoe.rotation.x = -0.45 * up;
         shoe.position.y = 14 * up + jump * (s > 0 ? 5 : 2);
@@ -342,7 +346,8 @@ window.createRacers = function (T, canvas, numbers) {
         shoe.position.y += up * 4;
         shoe.rotation.z = 0.15 * push;
       }
-      sc.forEach((f) => f(t, pace));
+      const wind = u / 6.77;
+      for (const flutter of sc) flutter(wind, pace);
     };
   }
   const models = [penguin(0), penguin(1)];

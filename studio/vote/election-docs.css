@@ -1,0 +1,104 @@
+/* Local teacher screens only. */
+@media screen {
+  body:has(#app > .local-vote) {
+    --ink:#13233d; --navy:#1456dc; --navy-2:#124bbb; --gold:#1456dc;
+    --sub:#52637b; --line:#dae2ee; --paper:#fff;
+    background:#fff; color:var(--ink); accent-color:var(--navy);
+  }
+  body:has(.local-vote) #top { background:white; color:var(--ink); border-bottom:1px solid var(--line); padding:16px 20px; font-size:16px }
+  body:has(.local-vote) #top :is(b,span) { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+  body:has(.local-vote) #top span { color:var(--sub); opacity:1; flex:none; max-width:50% }
+  #app:has(> .local-vote) { padding:clamp(16px,4vw,40px) 16px; justify-content:flex-start }
+  .local-vote { max-width:780px; overflow-wrap:anywhere; letter-spacing:-.025em }
+  .local-vote h1 { font-size:clamp(26px,4vw,34px); letter-spacing:-.045em; line-height:1.35 }
+  .local-vote h2 { font-size:21px; line-height:1.4 }
+  .local-vote .kicker { font-size:15px; letter-spacing:0; margin-bottom:6px }
+  .local-vote .lead { font-size:17px; margin-top:8px }
+  .local-vote :is(.card,.hubb,.el-item,.mode label,.more,.race,.sum,.chk label,.air-settings,.air-decision) {
+    border:1px solid var(--line); border-radius:14px; box-shadow:none; min-width:0;
+  }
+  .local-vote :is(.card,.hubb) { padding:20px; text-align:left }
+  .local-vote :is(.hub,.row,.two,.mode) { gap:16px }
+  .local-vote .hubb b,.local-vote .mode b,.local-vote .el-t { font-size:19px }
+  .local-vote .hubb span,.local-vote .mode label,.local-vote .note { font-size:15px; line-height:1.55 }
+  .local-vote :is(.btn,.mini,.crow button) {
+    font-size:16px; font-weight:700; min-height:46px; padding:10px 16px;
+    line-height:1.4; border-radius:14px; border-width:1px; letter-spacing:-.025em;
+  }
+  .local-vote :is(.mini,.crow button) { color:var(--ink); padding:8px 12px }
+  .local-vote .btn.big { font-size:18px; padding:12px 32px; min-height:52px }
+  .local-vote .btn.ghost { background:#f2f5fa; border-color:transparent }
+  .local-vote :is(.btn,.hubb,.mini):enabled:hover { filter:brightness(.97) }
+  .local-vote :focus-visible { outline:3px solid #83afff; outline-offset:2px }
+  .local-vote .home-more { max-width:none; text-align:left }
+  .local-vote .local-elections + h2,.local-vote .doc-heading { margin-top:24px }
+  .local-vote .el-list,.local-vote .doc-hub { margin-top:12px }
+  .local-vote .bdg:not(.ok,.gold) { background:#f0f4fa }
+  .local-vote .wz-steps li { border-top:3px solid var(--line); font-size:15px; color:var(--sub) }
+  .local-vote .wz-steps li b { background:#eff3f9; color:var(--sub) }
+  .local-vote .wz-steps .cur,.local-vote .wz-steps .done { border-color:var(--navy); color:var(--navy) }
+  .local-vote .wz-steps .cur b { background:var(--navy); color:#fff }
+  .local-vote .wz-steps .done b { background:#e8f0ff; color:var(--navy) }
+  .local-vote .mode .on { background:#f4f8ff; border-color:var(--navy) }
+  .local-vote .mode .on b { color:var(--navy) }
+  .local-vote :is(.two,.crow,.team-form) > * { min-width:0 }
+  .local-vote :is(label,.sum div,.chk label,.more summary,.log,.seal) { font-size:16px }
+  .local-vote :is(input:not([type=checkbox],[type=radio]),select) {
+    color:var(--ink); padding:12px; font-size:16px; border-width:1px; min-height:48px; min-width:0;
+  }
+  .local-vote .chk input { width:22px; height:22px }
+  .local-vote .sum div { padding:10px 16px }
+  .local-vote .bar .g { background:#eff3f8; height:20px }
+  .local-vote .bar { font-size:17px }
+  .local-vote .doc-prep { margin-top:20px; padding:16px; background:#f2f6fd; border-radius:14px }
+  .local-vote .doc-prep h2 { font-size:18px }
+  .local-vote .doc-actions { display:flex; flex-wrap:wrap; gap:16px; margin-top:16px }
+  .local-vote .doc-actions .btn { flex:1 1 200px; display:flex; align-items:center; justify-content:center; gap:10px; padding:14px 10px; font-size:17px }
+  .local-vote .doc-actions .ghost { background:white; color:var(--navy); border-color:#bfd2f7 }
+  .local-vote .doc-icon { color:var(--navy); flex:none }
+  .local-vote .doc-actions .doc-icon { color:inherit; width:22px; height:26px }
+  .local-vote .doc-hub { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .local-vote .doc-hub .hubb { align-items:flex-start; gap:8px }
+  .local-vote #p-count { background:var(--navy); color:white; width:100%; margin-top:16px; align-items:center }
+  .local-vote #p-count span { color:white }
+  .local-vote #pr-sheets .sheet { zoom:.55; box-shadow:0 4px 20px #13233d12 }
+  .local-vote .hubb:hover { border-color:var(--navy) }
+}
+@media screen and (max-width:640px) {
+  .local-vote :is(.card,.hubb) { padding:16px }
+  .local-vote .row { gap:10px }
+  .local-vote .row > .btn { flex:1 1 auto }
+  .local-vote :is(.mode,.doc-actions,.doc-hub,.two) { gap:12px; grid-template-columns:minmax(0,1fr) }
+  .local-vote .mode label,.local-vote .race { padding:12px }
+  .local-vote .crow { grid-template-columns:52px minmax(0,1fr) 44px }
+  .local-vote .crow input { padding:8px }
+  .local-vote .crow button { grid-row:1; grid-column:3 }
+  .local-vote .log :is(th,td) { padding:8px 4px; font-size:14px }
+  .local-vote .log :first-child:is(th,td) { width:33% }
+  .local-vote .doc-hub .hubb { display:grid; grid-template-columns:28px 1fr; gap:4px 12px }
+  .local-vote .doc-hub svg { grid-row:span 2 }
+  .local-vote .doc-actions .btn { font-size:16px; flex-basis:100% }
+  .local-vote #pr-sheets .sheet { zoom:.43 }
+  .local-vote #s-start,.local-vote #s-preview { flex-basis:100% }
+  .local-vote .chk label { padding:12px; gap:8px }
+}
+@media screen and (max-width:380px) {
+  .local-vote #pr-sheets .sheet { zoom:.35 }
+  .local-vote .doc-prep { padding:12px }
+}
+@media print {
+  #app > .wrap:has(> .paper, #s-pin, #w-go, #a-roster, #team-title, #sh-copy),
+  body:has(#app > .wrap) #ov { display:none !important }
+  .doc-preview .rs-h { gap:4mm }
+  .doc-preview .rs-h b { flex:none }
+  .doc-preview .rs-h span { text-align:right; overflow-wrap:anywhere }
+  .doc-results { color:#13233d; overflow-wrap:anywhere }
+  .doc-results h1 { font-size:20pt }
+  .doc-results h2 { font-size:14pt; break-after:avoid }
+  .doc-results :is(.lead,.lead span,.note,.log,.log th,.seal,.bar,.sign) { font-size:10pt !important }
+  .doc-results :is(.bar,.sign,tr,.seal,.card:has(.res)) { break-inside:avoid }
+  .doc-results .bar { grid-template-columns:58mm 1fr 35mm; margin:2mm 0 }
+  .doc-results .bar .g { height:4mm; print-color-adjust:exact }
+  .doc-results .log :is(th,td) { padding:1.5mm 2mm }
+  .doc-results .sign { margin-top:6mm; line-height:2 }
+}
