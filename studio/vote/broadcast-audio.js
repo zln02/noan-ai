@@ -1,5 +1,5 @@
 /* Playback is local to this display. Only fixed cues and music are loaded.
-   No microphone, speech service, candidate names or storage. */
+   No microphone or speech service. Local voice overrides stay in memory. */
 /* Announce a new event only on a forward, visible, confirmed count.
    A correction may change the leader, but it isn't a new ballot. */
 function createElectionCues() {
@@ -115,7 +115,7 @@ window.createBroadcastAudio = function (host) {
     <section id="air-panel" aria-label="방송 음량" hidden>
       <h2>방송 음량</h2>
       <button type="button" class="air-close" aria-label="음량 조절 닫기">×</button>
-      <label>AI 아나운서 <output>85%</output>
+      <label><span class="air-label">AI 아나운서</span> <output>85%</output>
         <input type="range" aria-label="AI 아나운서" value="85">
       </label>
       <label>배경음악 <output>32%</output>
@@ -128,6 +128,18 @@ window.createBroadcastAudio = function (host) {
         <button type="button" class="air-remove" hidden>연결 해제</button>
       </div>
       <p>음악은 이 브라우저에만 저장돼요. 음량을 0%로 내리면 해당 소리만 꺼져요.</p>
+      <details class="air-library air-voice">
+        <summary>직접 녹음한 안내 음성 쓰기</summary>
+        <p>방송을 끄고 직접 녹음했거나 앱에서 쓸 수 있는 파일을 골라 주세요. 새로고침하면 기본 음성으로 돌아가요.</p>
+        <details><summary>파일 이름과 녹음할 문장</summary>
+          <p>MP3 또는 WAV · 파일당 3MB, 15초 이내. 당선 멘트는 “최종 개표 결과입니다”로 시작하고 약 2초 뒤 기호를 읽어 주세요. 두 기호를 꼭 확인하세요.</p>
+          <ul></ul>
+        </details>
+        <input type="file" class="air-recordings" accept=".mp3,.wav" multiple hidden>
+        <p class="air-track air-feedback" role="status">기본 AI 음성</p>
+        <button type="button" class="air-import">녹음 15개 선택</button>
+        <button type="button" class="air-reset" hidden>기본 음성으로</button>
+      </details>
     </section>`;
   $('.vs-full').before(dock);
   const caption = document.createElement('div');
@@ -147,6 +159,70 @@ window.createBroadcastAudio = function (host) {
     win1:'기호 1번 팀의 당선이 확정됐습니다', win2:'기호 2번 팀의 당선이 확정됐습니다', win:'당선 팀이 확정됐습니다'
   };
   const files = new Map();
+  let recordings = null;
+  const choose = $('.air-import'), resetVoice = $('.air-reset');
+  const input = $('.air-recordings'), status = $('.air-feedback');
+  const voices = Object.keys(text);
+  for (const key of voices) {
+    const li = document.createElement('li');
+    li.textContent = key + '.mp3 · ' + text[key];
+    $('.air-voice ul').append(li);
+  }
+  // Verify the full set before switching. Never change an active broadcast.
+  choose.onclick = () => input.click();
+  resetVoice.onclick = () => {
+    recordings = null;
+    status.textContent = '기본 AI 음성';
+    display();
+    choose.focus();
+  };
+  input.onchange = async () => {
+    const list = Array.from(input.files);
+    input.value = '';
+    if (enabled || closed || toggle.disabled || !list.length) return;
+    toggle.disabled = choose.disabled = resetVoice.disabled = true;
+    const next = new Map();
+    let filename = '';
+    status.textContent = '녹음 확인 중…';
+    try {
+      const items = new Map();
+      for (const file of list) {
+        const match = /^([a-z0-9]+)\.(mp3|wav)$/i.exec(file.name);
+        const key = match?.[1].toLowerCase();
+        if (!voices.includes(key) || items.has(key)) {
+          status.textContent = '이름이 다르거나 중복돼요. ' + file.name;
+          return;
+        }
+        items.set(key, file);
+      }
+      const missing = voices.filter(key => !items.has(key));
+      if (missing.length) {
+        status.textContent = '빠진 녹음 · ' + missing.join(', ');
+        return;
+      }
+      prepareAudio();
+      for (const [key,file] of items) {
+        if (closed) return;
+        filename = file.name;
+        if (!file.size || file.size > 3000000) throw Error();
+        const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
+        if (buffer.duration < .3 || buffer.duration > 15 || buffer.numberOfChannels > 2) throw Error();
+        next.set(key,buffer);
+      }
+      if (!closed) {
+        recordings = next;
+        status.textContent = '녹음 15개 연결됨 · 이번 화면만';
+      }
+    } catch {
+      status.textContent = '파일과 길이를 확인해 주세요. ' + filename;
+    } finally {
+      if (!closed) {
+        toggle.disabled = false;
+        if (recordings !== next) status.textContent += recordings ? ' · 이전 녹음 유지' : ' · 기본 음성 유지';
+        display();
+      }
+    }
+  };
   let ctx, bed, mic, track, speech, cueId = 0, enabled = false, offline = false, closed = false;
   let lastSide = 0;
   let finalPlayed = false, queued = '';
@@ -196,7 +272,14 @@ window.createBroadcastAudio = function (host) {
   function display() {
     toggle.setAttribute('aria-pressed', String(enabled));
     toggle.querySelector('span').textContent = !enabled ? '방송 켜기' : !audible() ? '소리 대기' : '소리 끄기';
-    toggle.setAttribute('aria-label', enabled ? '방송 소리 끄기' : '방송 켜기 · AI 음성과 배경음악');
+    choose.disabled = resetVoice.disabled = enabled || toggle.disabled;
+    resetVoice.hidden = !recordings;
+    const label = recordings ? '내 녹음' : 'AI 음성';
+    const title = recordings ? '직접 녹음한 안내 음성' : 'AI 아나운서';
+    voice.setAttribute('aria-label',title);
+    $('.air-label').textContent = title;
+    $('.air-short').textContent = caption.querySelector('strong').textContent = label;
+    toggle.setAttribute('aria-label', enabled ? '방송 소리 끄기' : '방송 켜기 · ' + label + '과 배경음악');
     dock.classList.toggle('on-air', enabled);
     caption.hidden = !current || !+voice.value;
     caption.querySelector('span').textContent = intro.hidden ? (text[current] || '') : '최종 개표 결과입니다';
@@ -239,6 +322,7 @@ window.createBroadcastAudio = function (host) {
   host.append(notice);
 
   function load(key) {
+    if (recordings) return Promise.resolve(recordings.get(key));
     if (!files.has(key)) {
       const opts = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ?
         {signal: AbortSignal.timeout(12000)} : {};
@@ -257,7 +341,7 @@ window.createBroadcastAudio = function (host) {
     node.start(ctx.currentTime + delay);
     return node;
   }
-  const scoreStatus = $('.air-track'), picker = $('.air-file'), remove = $('.air-remove');
+  const scoreStatus = $('.air-library:not(.air-voice) .air-track'), picker = $('.air-file'), remove = $('.air-remove');
   let pack, pending, revision = 0, moment = '', temporary = false;
   function describeMusic(message) {
     scoreStatus.textContent = message || (pack ?
@@ -472,7 +556,7 @@ window.createBroadcastAudio = function (host) {
       host.removeEventListener('focusin', outside);
       host.removeEventListener('keydown', escape);
       silence(); ctx?.close().catch(()=>{});
-      files.clear(); pack = null;
+      files.clear(); recordings = null; pack = null;
     }
   };
 };

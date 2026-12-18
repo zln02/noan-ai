@@ -69,6 +69,34 @@ async function broadcast(browser) {
   await page.context().close();
 }
 
+async function recordings(browser) {
+  const page = await open(browser, 1280);
+  await page.goto(base + "#demo");
+  await page.click(".air-mix");
+  await page.click(".air-voice > summary");
+  const tracks = require("node:fs").readdirSync(path.join(dir,"audio"))
+    .filter(f => f.endsWith(".mp3")).map(f => path.join(dir,"audio", f));
+  assert.equal(tracks.length, 15);
+  const input = page.locator(".air-recordings");
+  const response = page.locator(".air-feedback");
+  await input.setInputFiles(tracks.slice(1));
+  assert.match(await response.innerText(), /빠진 녹음/);
+  await input.setInputFiles(tracks);
+  await page.waitForSelector(".air-reset:visible");
+  assert.match(await response.innerText(), /15개 연결됨/);
+  await input.setInputFiles([tracks[1], ...tracks.slice(1)]);
+  assert.match(await response.innerText(), /중복.*이전 녹음 유지/);
+  await page.click(".air-toggle");
+  await page.waitForSelector(".air-caption:visible");
+  assert.equal(await page.innerText(".air-caption strong"), "내 녹음");
+  assert.ok(await page.isDisabled(".air-import"));
+  await page.click(".air-toggle");
+  await page.click(".air-mix");
+  await page.click(".air-reset");
+  assert.equal(await response.innerText(),"기본 AI 음성");
+  await page.context().close();
+}
+
 async function booth(page) {
   const pin = page.viewportSize().width < 400 ? "0000" : "012345678901"; // throwaway, local browser only
   await page.click("#h-elect");
@@ -105,7 +133,8 @@ async function booth(page) {
       await page.context().close();
     }
     await broadcast(browser);
+    await recordings(browser);
     assert.deepEqual(errors, []);
-    console.log("PASS · preview returns to paper channel, single PIN, offline booth, 320/1280px, reduced motion and media fallback");
+    console.log("PASS · preview returns to paper channel, single PIN, offline booth, 320/1280px, reduced motion and media fallback, voice selection and reset");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

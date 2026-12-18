@@ -558,3 +558,9 @@ body.paper-room:has(.pr.home){background:#fffef9}
  @keyframes air-reveal{from{opacity:0;transform:scale(.76) skew(-7deg);letter-spacing:.12em}}
  @keyframes air-line{from{transform:translateX(-68%) skew(-26deg);opacity:0}30%,70%{transform:translateX(0) skew(-26deg);opacity:1}to{transform:translateX(68%) skew(-26deg);opacity:0}}
 }
+.tv #air-panel .air-voice{margin-top:14px;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.tv #air-panel .air-voice summary{padding:12px 0;line-height:1.36;cursor:pointer;color:white;list-style:revert}
+.tv #air-panel .air-voice details summary{font-size:15px;color:var(--sun)}
+.tv #air-panel .air-voice ul{font-size:14px;padding:0;list-style:none;color:#f4f6ff}
+.tv #air-panel .air-voice li{border-bottom:1px solid #ffffff22;padding:6px 0}
+.tv #air-panel .air-voice button:disabled{opacity:.6;cursor:default}
