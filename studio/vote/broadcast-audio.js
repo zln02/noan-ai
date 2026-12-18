@@ -138,13 +138,13 @@ window.createBroadcastAudio = function (host) {
   const toggle = $('.air-toggle'), mix = $('.air-mix'), panel = $('#air-panel');
   const [voice, music] = dock.querySelectorAll('input[type=range]');
   const text = {
-    tie:'두 팀의 득표수가 같습니다', turn:'선두가 바뀌었습니다',
-    ten:'10장 남았습니다', five:'5장 남았습니다', close:'모든 표를 셌습니다. 선관위 확인을 기다려 주세요',
+    tie:'두 팀이 동점입니다', turn:'선두가 바뀌었습니다',
+    ten:'10장 남았습니다', five:'5장 남았습니다', close:'모든 표를 셌습니다. 선관위 확인을 기다립니다',
     quarter:'개표율이 25%를 넘었습니다',
-    ready:'잠시 후 개표 방송을 시작합니다', start:'지금부터 개표를 시작합니다',
+    ready:'잠시 후 개표가 시작됩니다', start:'지금부터 개표를 시작합니다',
     live:'실시간 개표 현장입니다', half:'개표가 절반을 넘어섰습니다',
     late:'개표가 막바지에 접어들었습니다', review:'개표 결과를 최종 확인하고 있습니다',
-    win1:'기호 1번 팀이 당선됐습니다', win2:'기호 2번 팀이 당선됐습니다', win:'당선 팀이 확정됐습니다'
+    win1:'기호 1번 팀의 당선이 확정됐습니다', win2:'기호 2번 팀의 당선이 확정됐습니다', win:'당선 팀이 확정됐습니다'
   };
   const files = new Map();
   let ctx, bed, mic, track, speech, cueId = 0, enabled = false, offline = false, closed = false;
@@ -177,17 +177,20 @@ window.createBroadcastAudio = function (host) {
   intro.setAttribute('aria-hidden', 'true');
   intro.innerHTML = '<i></i><strong>선관위 최종 확인</strong><b>당선 팀 발표</b><i></i>';
   host.append(intro);
-  let revealTimer;
+  let revealTimer, revealDeadline;
   function endIntro() {
     clearTimeout(revealTimer);
     intro.hidden = true;
     host.classList.remove('air-opening');
   }
+  // Each result recording has the same 1.95 s lead-in before the team call.
+  const resultLeadMs = 1950;
   function reveal() {
     if (!+voice.value || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     intro.hidden = false;
     host.classList.add('air-opening');
-    revealTimer = setTimeout(() => { endIntro(); display(); }, pack && +music.value ? 2580 : 2050);
+    revealDeadline = performance.now() + 3000;
+    revealTimer = setTimeout(() => { endIntro(); display(); }, 3000);
   }
 
   function display() {
@@ -196,7 +199,7 @@ window.createBroadcastAudio = function (host) {
     toggle.setAttribute('aria-label', enabled ? '방송 소리 끄기' : '방송 켜기 · AI 음성과 배경음악');
     dock.classList.toggle('on-air', enabled);
     caption.hidden = !current || !+voice.value;
-    caption.querySelector('span').textContent = intro.hidden ? (text[current] || '') : '선거관리위원회의 최종 확인 결과입니다';
+    caption.querySelector('span').textContent = intro.hidden ? (text[current] || '') : '최종 개표 결과입니다';
   }
   function levels() {
     if (!ctx || ctx.state === "closed") return;
@@ -370,6 +373,11 @@ window.createBroadcastAudio = function (host) {
     current = key;
     const delay = pack && +music.value ? (key === 'ready' ? 1.95 : isFinal() ? .65 : .12) : .12;
     speech = playVoice(buffer, delay);
+    if (isFinal() && !intro.hidden) {
+      clearTimeout(revealTimer);
+      revealTimer = setTimeout(() => { endIntro(); display(); },
+        Math.min(delay * 1000 + resultLeadMs, revealDeadline - performance.now()));
+    }
     speech.onended = () => {
       if (id !== cueId) return;
       speech = null; current = '';
