@@ -1381,7 +1381,8 @@
 .tv #air-panel .air-start:not([hidden]) + .air-bundle { background:#203c63; color:white; }
 .tv #air-panel .air-remember { display:flex; align-items:center; min-height:44px; gap:10px; font-size:15px; }
 .tv #air-panel .air-remember input { width:21px; height:21px; margin:0; accent-color:#bdf8e8; }
-.tv #air-panel .air-forget { color:#ffcbc3; border-color:#774957; }
+.tv #air-panel .air-forget { background:#301f36; color:#ffddd8; border-color:#ac7684; }
+.tv #air-panel .air-forget:is(:hover, :focus-visible) { background:#ffddd8; color:#511828; }
 .tv #air-panel p { line-height:1.5; word-break: keep-all; }
 .tv #air-panel .air-saved { margin-top:0; }
 .tv #air-panel button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
