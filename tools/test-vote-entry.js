@@ -104,6 +104,49 @@ async function recordings(browser) {
   await page.context().close();
 }
 
+// A loopback-only fixture uses the bundled test sounds, never operator files.
+async function localKit(browser, missing) {
+  const page = await browser.newPage({viewport:{width:1280,height:720}, reducedMotion:"reduce", serviceWorkers:"block"});
+  page.on("pageerror", err => errors.push(err.message));
+  const calls = [];
+  const origin = "http://127.0.0.1:8241";
+  const html = require("node:fs").readFileSync(path.join(dir,"index.html"),"utf8")
+    .replace('<script src="broadcast-audio.js"', '<script data-voice="clova" src="broadcast-audio.js"');
+  await page.route("**/*", route=>{
+    const {origin:site,pathname} = new URL(route.request().url());
+    if (site!==origin || !pathname.startsWith("/studio/vote/")) return route.abort();
+    const file = pathname.slice("/studio/vote/".length);
+    if (file==="index.html") return route.fulfill({contentType:"text/html",body:html});
+    if (file.startsWith("booth/")) {
+      calls.push(file);
+      if (missing && file==="booth/win2.mp3") return route.fulfill({status:404});
+      return route.fulfill({path:path.join(dir,"audio",path.basename(file))});
+    }
+    return route.fulfill({path:path.join(dir,file)});
+  });
+  await page.goto(origin+"/studio/vote/index.html#demo");
+  await page.waitForSelector(".air-toggle:enabled",{timeout:7500});
+  const voice = await page.textContent(".air-source");
+  if (missing) {
+    assert.match(voice,/기본 음성/);
+    assert.equal(await page.textContent(".air-short"),"AI 음성");
+  } else {
+    assert.match(voice,/15개 준비 완료/);
+    assert.equal(new Set(calls).size,15);
+    await page.click(".air-toggle");
+    await page.waitForFunction(()=>document.querySelector(".air-caption").hidden===false);
+    assert.equal(await page.textContent(".air-caption strong"), "조수빈 AI");
+    await page.click(".tv-trigger");
+    await page.click(".tv-trigger");
+    assert.equal(await page.locator(".tv-victory").count(),0);
+    await page.click(".tv-trigger");
+    await page.waitForSelector(".tv-victory");
+    assert.match(await page.textContent(".rink-summary .elected"),/기호 2번/);
+    assert.equal(await page.locator(".rink-summary .elected").count(),1);
+  }
+  await page.context().close();
+}
+
 async function booth(page) {
   const pin = page.viewportSize().width < 400 ? "0000" : "012345678901"; // throwaway, local browser only
   await page.click("#h-elect");
@@ -141,7 +184,9 @@ async function booth(page) {
     }
     await broadcast(browser);
     await recordings(browser);
+    await localKit(browser, false);
+    await localKit(browser, true);
     assert.deepEqual(errors, []);
-    console.log("PASS · preview returns to paper channel, single PIN, offline booth, 320/1280px, reduced motion and media fallback, voice selection and reset");
+    console.log("PASS · preview returns to paper channel, single PIN, offline booth, 320/1280px, reduced motion and media fallback, voice selection, reset and complete local kit");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

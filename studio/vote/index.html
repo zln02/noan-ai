@@ -2839,7 +2839,10 @@ function createVoteScreen(host, onQuit) {
       screen.status("미리보기",false);
       trigger.textContent = !step && !running ? "개표 시작" : ["검산 보기","모의 당선 발표","다시 보기"][step];
       if (running && !step && i<script.length-1 && !motionOff()){
-        const pause=i===0 ? 9000 : [8,12,16,20,32,39,53,58].includes(i) ? 2840 : 850;
+        // Let a rehearsal call finish before the next staged ballot.
+        // These pauses never delay a real count.
+        const pause=({0:9200,1:2800,16:4050,20:1700,32:3450,38:1680,
+          39:2960,46:1750,48:1660,52:1830,53:2560,57:3250,58:3190})[i] || 850;
         i++;
         timer=setTimeout(demo,pause);
       }
