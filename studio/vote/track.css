@@ -45,7 +45,7 @@
 #print {
   z-index: 3;
 }
-/* The channel sign and the credit share a safe area. Keep the centre free
+/* Keep the channel status in the corner and the centre free
    for the live call, including on a 4:3 projector with letterboxing. */
 #stage #mast {
   position:absolute;
@@ -118,15 +118,6 @@
   background:#65eabb;
   width:.52cqw;
   height:.52cqw;
-}
-#stage .voice-credit { display:none; }
-.clova-credit #stage .voice-credit {
-  display:block;
-  padding-right:.1cqw;
-  color:#f1f6ff;
-  font:700 1.12cqw/1.22 Station, system-ui, sans-serif;
-  letter-spacing:.006em;
-  text-shadow:0 .08em .25em #000819,0 0 .56em #00112b;
 }
 #stage #print {
   background:linear-gradient(180deg,rgba(3,14,37,.83),rgba(3,17,42,.63) 9%,rgba(7,26,54,.21) 15%,transparent 21%);
@@ -412,22 +403,6 @@
   letter-spacing: -0.045em;
   margin-bottom: 0.52cqw;
 }
-#wipe {
-  z-index: 4;
-  display: none;
-  background: linear-gradient(
-    110deg,
-    #0061f3 0% 27%,
-    white 27% 28%,
-    #12295a 28% 60%,
-    var(--accent) 60% 69%,
-    #fff 69% 70%,
-    #f62548 70% 100%
-  );
-  width: 120%;
-  left: -10%;
-  transform: skew(-18deg);
-}
 #corner,
 #ground,
 #opener {
@@ -592,10 +567,6 @@
 #stage[data-mode='announce'] #flash,
 #stage[data-mode='ready'] #flash {
   top: 5%;
-}
-#wipe {
-  height: 67%;
-  opacity: 1;
 }
 #stage[data-mode='turn'] #flag {
   background: linear-gradient(90deg, #fff3ca, #ffdc79 30% 70%, #fff3ca);
@@ -1215,19 +1186,66 @@
     translate: 0 0.65cqw;
   }
 }
+/* Rink transitions stay behind the masthead, commentary and vote totals. */
 #stage #wipe {
-  background: linear-gradient(
-    108deg,
-    transparent 21%,
-    #ffe79166 28%,
-    #fffadc 29%,
-    #ffcf56 30% 36%,
-    #fff4bc 36% 37%,
-    #092351 37% 59%,
-    #f6cc62 59% 65%,
-    #fffadc 65% 66%,
-    transparent 74%
-  );
+  height: 67%;
+  z-index: 2;
+  overflow: hidden;
+  contain: paint;
+  --stripe: #89f6ff;
+  --edge: #fff;
+}
+#wipe i {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent 17%, #0a599d4d 40%, var(--stripe) 52%, var(--edge) 52.3%, transparent 52.6%);
+}
+#wipe i:nth-child(2) {
+  background: linear-gradient(90deg, transparent 45%, #06498840 52%, #065690 52.1% 56%, #defaff 56.2%, transparent 56.5%);
+}
+#wipe i:nth-child(3) {
+  background: linear-gradient(90deg, transparent 46%, var(--edge) 46% 46.25%, transparent 46.25% 48%, var(--stripe) 48% 49%, transparent 49%);
+}
+#wipe i:nth-child(4) {
+  background: linear-gradient(90deg, transparent 46%, var(--edge) 46% 46.18%, transparent 46.18%);
+}
+#wipe[data-cut='pass'] { --stripe: var(--leader); --edge: #ffec98; }
+#wipe[data-cut='pass'] i:nth-child(2) {
+  background: linear-gradient(90deg, transparent 35%, #061c46 35% 49%, #fff 49% 49.5%, var(--leader) 49.5% 57%, transparent 57%);
+}
+#wipe[data-cut='launch'] i:nth-child(2) {
+  background: linear-gradient(90deg,transparent 39%,#0364ff 39% 48%,white 48% 49%,#ff203e 49% 58%,transparent 58%);
+}
+#wipe[data-cut='scan'] i:first-child {
+  background: linear-gradient(90deg, transparent 28%, #5ae5ff99 50%, white 50% 50.5%, transparent 50.6%);
+}
+#wipe[data-cut='bell'] i:nth-child(2) {
+  clip-path: inset(0 44%);
+  background: conic-gradient(#fcfeff 25%, #002459 0 50%, #fcfeff 0 75%, #002459 0) 0 0 / 4cqw 4cqw;
+  border-inline: .3cqw solid #fff;
+}
+#wipe:is([data-cut='duel'],[data-cut='focus'],[data-cut='gold']) i {
+  width: 61%;
+  left: -11%;
+  background: linear-gradient(90deg, transparent, var(--half-a, #005bff) 93%, #fcffff 99%, #ffffff);
+}
+#wipe:is([data-cut='duel'],[data-cut='focus'],[data-cut='gold']) i:nth-child(even) {
+  left: 50%;
+  background: linear-gradient(270deg, transparent, var(--half-b, #fe2348) 93%, #fcffff 99%, #ffffff);
+}
+#wipe:is([data-cut='duel'],[data-cut='focus'],[data-cut='gold']) i:nth-child(n+3) {
+  background: transparent;
+  border-right: .32cqw solid var(--edge);
+}
+#wipe:is([data-cut='duel'],[data-cut='focus'],[data-cut='gold']) i:nth-child(4) {
+  border-left: .32cqw solid var(--edge);
+  border-right: none;
+}
+#wipe[data-cut='focus'] { --half-a: #061435; --half-b: #061435; --edge: #ffdb87; }
+#wipe[data-cut='gold'] { --half-a: #ffb833; --half-b: #ffc348; --edge: #fff3b8; }
+@media (prefers-reduced-motion: reduce) {
+  #stage #wipe { display: none; }
 }
 #stage #meter #bad:empty {
   display: none;

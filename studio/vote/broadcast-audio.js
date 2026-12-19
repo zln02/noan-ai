@@ -141,6 +141,10 @@ function voiceClip(key, count, recordings) {
 }
 
 window.createBroadcastAudio = function (host) {
+  const description = document.querySelector('meta[name="description"]');
+  const pageTitle = document.title, pageDescription = description?.content;
+  document.title = '학생회 개표방송 with CLOVA Dubbing';
+  if (description) description.content = '본 방송에는 클로바더빙(CLOVA Dubbing)의 AI 보이스가 사용되었습니다. #클로바더빙 #조수빈 https://clovadubbing.naver.com';
   const $ = selector => host.querySelector(selector);
   const dock = document.createElement('div');
   dock.className = 'air-dock';
@@ -150,7 +154,7 @@ window.createBroadcastAudio = function (host) {
         <path d="M3 9h4l5-4v14l-5-4H3z"/>
         <path class="air-off" d="m16 10 5 5m0-5-5 5"/>
         <path class="air-on" d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/>
-      </svg><span>방송 켜기</span><span class="air-short">AI 음성</span>
+      </svg><span>방송 켜기</span><span class="air-short">해설</span>
     </button>
     <button type="button" class="air-mix" aria-label="방송 음량 조절" aria-expanded="false" aria-controls="air-panel">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -166,8 +170,8 @@ window.createBroadcastAudio = function (host) {
       <button type="button" class="air-start" hidden>방송 켜기</button>
       <button type="button" class="air-retry" hidden>소리 다시 불러오기</button>
       <button type="button" class="air-silent" hidden>소리 없이 시작</button>
-      <label><span class="air-label">AI 아나운서</span> <output>85%</output>
-        <input type="range" aria-label="AI 아나운서" value="85">
+      <label><span class="air-label">개표 해설</span> <output>85%</output>
+        <input type="range" aria-label="개표 해설" value="85">
       </label>
       <label>배경음악 <output>44%</output>
         <input type="range" aria-label="배경음악" value="44">
@@ -177,7 +181,7 @@ window.createBroadcastAudio = function (host) {
   const caption = document.createElement('div');
   caption.className = 'air-caption';
   caption.hidden = true;
-  caption.innerHTML = '<b><i></i><i></i><i></i><i></i></b><strong>AI 음성</strong><span></span>';
+  caption.innerHTML = '<b><i></i><i></i><i></i><i></i></b><strong>해설</strong><span></span>';
   $('.vs-index').after(caption);
   const toggle = $('.air-toggle'), mix = $('.air-mix'), panel = $('#air-panel');
   const [voice, music] = dock.querySelectorAll('input[type=range]');
@@ -244,7 +248,7 @@ window.createBroadcastAudio = function (host) {
       busy = false;
     }
     if (closed) return;
-    status.textContent = recordings.size ? '조수빈 AI · 음성 ' + recordings.size + '개 연결됨' : '해설을 불러오지 못했어요.';
+    status.textContent = recordings.size ? '해설 음성 ' + recordings.size + '개 연결됨' : '해설을 불러오지 못했어요.';
     describeMusic();
     const missing = !pack || recordings.size !== voices.length;
     sourceInfo(missing ? '연결을 확인하고 다시 불러오세요. 개표는 계속할 수 있어요.' : '');
@@ -319,13 +323,12 @@ window.createBroadcastAudio = function (host) {
     retry.hidden = busy || (pack && recordings.size === voices.length);
     silent.hidden = ready() || busy;
     $('.air-start').hidden = !ready() || busy || enabled;
-    host.classList.toggle('clova-credit', hasVoice() && enabled && +voice.value > 0);
-    const label = hasVoice() ? '조수빈 AI' : pack ? '음악만' : '미연결';
+    const label = hasVoice() ? '해설' : pack ? '음악만' : '미연결';
     dock.classList.toggle('booth', ready());
     mix.title = '방송 음량 조절 · ' + label;
     voice.parentElement.hidden = !recordings.size;
     music.parentElement.hidden = !pack;
-    const title = hasVoice() ? '조수빈 AI' : 'AI 아나운서';
+    const title = '개표 해설';
     voice.setAttribute('aria-label',title);
     $('.air-label').textContent = title;
     $('.air-short').textContent = toggle.disabled ? '준비 중' : label;
@@ -623,6 +626,8 @@ window.createBroadcastAudio = function (host) {
       sync();
     },
     destroy() {
+      document.title = pageTitle;
+      if (description) description.content = pageDescription;
       closed = true;
       document.removeEventListener('visibilitychange', sync);
       host.removeEventListener('pointerdown', outside);

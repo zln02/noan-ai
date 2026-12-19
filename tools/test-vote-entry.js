@@ -34,7 +34,9 @@ async function paper(page) {
   await page.click('a[href="#demo"]');
   await page.waitForSelector(".air-toggle");
   assert.equal(await page.locator(".studio-orbits,.projecting,video[src]").count(),0);
+  assert.equal(await page.locator("#wipe").isVisible(), false);
   await page.click(".vs-exit");
+  assert.doesNotMatch(await page.title(), /CLOVA Dubbing/);
   await page.click('[data-act="try"]');
   assert.equal(await page.locator("#setup input").count(), 1);
   for (const value of ["0123", "0000", "123456", "123456789012", "123", "123a", "12 34"]) {
@@ -65,9 +67,9 @@ async function broadcast(browser) {
     if (/\/track\/racer-[12]\.webp$/.test(name) && r.ok()) sheets.add(name);
   });
   await page.route("**/opening.mp4", route => route.abort());
-  await page.goto(base + "#demo");
-  await page.waitForSelector(".air-toggle");
-  await page.evaluate(() => document.querySelector(".vscreen").dispatchEvent(new Event("broadcast-start")));
+  await page.goto(base);
+  await page.click("a.preview");
+  await page.waitForSelector('.air-toggle[aria-pressed="true"]', {timeout:15000});
   await page.setViewportSize({width:1280,height:720});
   await page.waitForSelector(".lane-num", {timeout:15000});
   assert.equal(await page.innerText("#mast small b"), "연습 방송");
@@ -79,11 +81,15 @@ async function broadcast(browser) {
   });
   assert.ok(fits, "The control bar must not cover the count at 720p");
   assert.equal(await page.locator(".projecting").count(), 0);
+  await page.waitForFunction(() => document.getElementById("wipe").dataset.cut === "launch",
+    null, {timeout:18000});
   await page.click(".tv-trigger");
   await page.waitForSelector(".tv-hold");
+  assert.equal(await page.evaluate(() => document.getElementById("wipe").getAnimations({subtree:true}).length), 0);
   assert.equal(await page.locator(".tv-victory").count(), 0);
   await page.click(".tv-trigger");
   await page.waitForSelector(".tv-victory");
+  assert.equal(await page.locator("#wipe").getAttribute("data-cut"), "gold");
   assert.match(await page.innerText(".tv-victory h1"), /기호 2번 팀 당선/);
   await page.context().close();
 }
@@ -97,21 +103,22 @@ async function recordings(browser) {
   assert.deepEqual(audio, []);
   await page.click("a.preview");
   await page.waitForSelector('.air-toggle[aria-pressed="true"]', {timeout:15000});
-  await page.waitForSelector(".voice-credit:visible");
+  assert.equal(await page.locator(".voice-credit").count(), 0);
+  assert.doesNotMatch(await page.locator(".vscreen").innerHTML(), /조수빈/);
+  assert.match(await page.title(), /CLOVA Dubbing/);
+  assert.match(await page.getAttribute('meta[name="description"]', "content"), /#클로바더빙 #조수빈/);
   assert.ok(await page.evaluate(() => {
-    const rect = s => document.querySelector(s).getBoundingClientRect();
-    const credit = rect(".voice-credit");
-    return credit.top >= rect("#mast small").bottom && credit.right <= rect("#stage").right
-      && credit.left > rect("#flash").right;
-  }), "Keep the narrator credit below the channel status and clear of the headline");
+    const layer = id => +getComputedStyle(document.getElementById(id)).zIndex;
+    return layer("wipe") < layer("print");
+  }), "Cuts must remain behind live scores and headlines");
   assert.equal(audio.length,34);
   assert.equal(new Set(audio).size,34);
   assert.ok(audio.every(file=>file.startsWith("/studio/vote/broadcast/")));
   assert.equal(await page.locator(".air-dock input[type=file]").count(), 0);
-  assert.match(await page.textContent(".air-feedback"), /조수빈 AI.*33개 연결됨/);
+  assert.match(await page.textContent(".air-feedback"), /해설 음성 33개 연결됨/);
   assert.match(await page.textContent(".air-score"), /행사 음악/);
   await page.waitForSelector(".air-caption:visible");
-  assert.equal(await page.innerText(".air-caption strong"), "조수빈 AI");
+  assert.equal(await page.innerText(".air-caption strong"), "해설");
   await page.click(".air-toggle");
   assert.equal(await page.getAttribute(".air-toggle","aria-pressed"), "false");
   await page.click(".air-mix");

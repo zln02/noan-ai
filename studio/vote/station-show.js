@@ -76,7 +76,6 @@ window.createStationShow = function (host, board) {
           <div class="race-title"><strong></strong><div id="chip"></div></div>
           <div class="station-id">
             <small role="status"><b></b><i></i></small>
-            <div class="voice-credit">CLOVA Dubbing · 조수빈 AI</div>
           </div>
         </div>
         <div id="flash"></div>
@@ -85,7 +84,7 @@ window.createStationShow = function (host, board) {
           <div id="meter"><span id="ratio"></span><div id="track"><div></div></div><span id="count"></span><span id="bad"></span></div>
         </div>
       </div>
-      <div id="wipe"></div>
+      <div id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     </div>
     <section class="rink-summary" aria-label="개표 정보"></section>`;
   const stage = $('#stage'),
