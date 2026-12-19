@@ -45,6 +45,7 @@ function publicRace(state, labels, readCue, now) {
     turned: live && !!readCue.turned,
     final,
     title: labels.title,
+    school: typeof labels.school === 'string' && labels.school.trim() ? labels.school.trim() : '노안중학교',
     practice: !!state.practice,
     phase,
     paused: !!state.paused,
@@ -78,6 +79,7 @@ window.createStationShow = function (host, board) {
             <small role="status"><b></b><i></i></small>
           </div>
         </div>
+        <div id="standby"><span class="school-sign"></span><strong>학생회 선거</strong><b>개표방송</b></div>
         <div id="flash"></div>
         <div id="band">
           <div id="flag"></div><div id="match"></div>
@@ -97,6 +99,7 @@ window.createStationShow = function (host, board) {
   let display = null,
     last = null,
     intro = false,
+    releaseSeconds = 0,
     timer,
     previousMode = '',
     dead = false;
@@ -221,7 +224,10 @@ window.createStationShow = function (host, board) {
       title = '당선 팀 발표';
     } else if (ready) {
       mode = 'ready';
-      title = '잠시 후 개표 시작';
+      title = '개표 시작 대기';
+      const sign = $('#standby .school-sign');
+      sign.textContent = d.school || '노안중학교';
+      sign.classList.toggle('long',sign.textContent.length > 8);
     } else if (!visible) {
       mode = d.paused ? 'pause' : 'review';
       title = d.paused
@@ -379,7 +385,7 @@ window.createStationShow = function (host, board) {
     const percent = expected
       ? Math.min(total < expected ? 99.9 : 100, Math.round(ratio * 1000) / 10).toFixed(1)
       : '';
-    $('#ratio').textContent = expected ? '개표율 ' + percent + '%' : '개표 준비';
+    $('#ratio').textContent = ready ? '잠시 후 개표가 시작됩니다' : expected ? '개표율 ' + percent + '%' : '개표 준비';
     $('#count').textContent = expected ? fmt(total) + ' / ' + fmt(expected) + '장' : '서명과 투표지 확인';
     $('#bad').textContent = visible ? '무효 ' + fmt(bad) + '표' : '';
     if (visible && bad) part(overview, 'p', '무효 ' + fmt(bad) + '표');
@@ -394,18 +400,16 @@ window.createStationShow = function (host, board) {
       expected,
       total,
       counts: visible ? d.counts : null,
+      releaseSeconds,
       newEvent: fresh && !!event && (event !== 'turn' || d.turned),
     });
   }
   function result(e) {
-    intro = e.detail;
+    intro = !!e.detail;
+    releaseSeconds = e.detail?.duration || 0;
     if (!intro && display?.final) render();
   }
-  function begin() {
-    track?.openFilm();
-  }
   host.addEventListener('result-intro', result);
-  host.addEventListener('broadcast-start', begin);
   let hideTools;
   function tools(e) {
     if (!document.fullscreenElement) return;
@@ -456,6 +460,7 @@ window.createStationShow = function (host, board) {
             ? ''
             : next.beat || (next.count && last?.count?.total === 0 && next.total === 1 ? 'start' : '');
       render(event, true);
+      if (last?.phase === 'ready' && next.phase === 'counting' && next.count?.total === 0) track?.openFilm();
       if (event) timer = setTimeout(() => render(), event === 'turn' ? Math.max(0, passUntil - now) : 2100);
     },
     refresh() {
@@ -476,7 +481,6 @@ window.createStationShow = function (host, board) {
       document.removeEventListener('fullscreenchange', fullscreen);
       for (const tile of tiles) clearTimeout(tile.querySelector('.gain').timer);
       host.removeEventListener('result-intro', result);
-      host.removeEventListener('broadcast-start', begin);
       track?.destroy();
       host.classList.remove('rink', 'tv', 'tv-final', 'tv-hold');
     },

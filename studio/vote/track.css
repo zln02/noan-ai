@@ -1403,3 +1403,86 @@
 }
 @keyframes podium-rule { from { transform:scaleX(0) } }
 @keyframes leader-snap { from { translate:0 -1cqw; scale:1.09 } }
+
+/* Waiting for the committee. The score area always belongs to the two teams. */
+#stage #standby { display:none; }
+#stage[data-mode='ready'] #standby {
+  position: absolute;
+  display: flex;
+  top: 15%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 26cqw;
+  height: 42%;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  color: white;
+  text-shadow: 0 .2cqw .45cqw #000b27;
+}
+#standby .school-sign {
+  letter-spacing:.08em;
+  color:#fff1b5;
+  font-size:2.22cqw;
+  font-weight:900;
+  max-width:100%;
+  white-space:nowrap;
+}
+#standby .school-sign::before, #standby .school-sign::after {
+  content:'';
+  display:inline-block;
+  vertical-align:middle;
+  background:#ffe89b;
+  width:1.65cqw;
+  height:.12cqw;
+  margin:0 .74cqw;
+}
+#standby .school-sign.long::before, #standby .school-sign.long::after { display:none; }
+#standby .school-sign.long { font-size:1.91cqw; max-width:23cqw; white-space:normal; word-break:keep-all; overflow-wrap:anywhere; }
+#standby strong { font-size:3.6cqw; font-weight:900; letter-spacing:-.054em; margin:.9cqw 0 .25cqw; }
+#standby b {
+  font-size:5.38cqw;
+  line-height:1.22;
+  letter-spacing:-.07em;
+  font-weight:900;
+  color:#ffe39e;
+  background:linear-gradient(176deg,#fffdeb 18%,#ffdc78 55%,#fff2bd 76%,#ffb143);
+  background-clip:text;
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  text-shadow:none;
+  filter:drop-shadow(0 .22cqw .1cqw #70411e) drop-shadow(0 .3cqw .5cqw #131c3f);
+}
+#stage[data-mode='ready'] #flash { display:none; }
+#stage[data-mode='ready'] #flag { color:#0c2852; background:#ffe199; }
+#stage[data-mode='ready'] #meter {
+  justify-content:center;
+  letter-spacing:.015em;
+  font-weight:700;
+}
+#stage[data-mode='ready'] #meter :is(#track,#count,#bad) {display:none}
+#stage[data-mode='ready'] #meter #ratio { font-size:1.9cqw; width:auto; color:white; text-align:center; }
+#stage[data-mode='ready'] #ratio::before {
+  content:'';
+  width:.79cqw;
+  height:.79cqw;
+  background:#6df2da;
+  display:inline-block;
+  margin:0 .84cqw .18cqw 0;
+  border-radius:50%;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #stage[data-mode='ready'] #standby { animation: waiting-entry .66s ease-out; }
+  #stage[data-mode='ready'] #ratio::before { animation: waiting-light 2.4s ease-in-out infinite alternate; }
+  #stage[data-mode='win'] .points.lane-num {
+    animation: tally-rise .74s cubic-bezier(.17,.78,.28,1) both;
+  }
+}
+@keyframes waiting-entry { from { opacity:0; translate:0 1.15cqw } }
+@keyframes waiting-light { to { box-shadow:0 0 1cqw #6df2da; opacity:.56 } }
+@keyframes tally-rise {
+  from { translate:0 .94cqw; opacity:.66; }
+  54% { translate:0 -.22cqw; }
+  to { translate:0 0; opacity:1 }
+}

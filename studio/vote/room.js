@@ -73,7 +73,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       <div><h1>어떻게 투표하나요?</h1>
       <p>선거 방식에 맞춰 명부부터 결과표까지 준비하세요.</p>
       ${button("try",'5장으로 연습하기 <span aria-hidden="true">→</span>',"try-link")}</div>
-      <a class="preview" href="#demo" aria-label="개표방송 보기 · 해설과 음악이 나옵니다"><img src="track/preview.jpg" alt="빙상 트랙을 달리는 두 펭귄"><span><i class="play"></i>개표방송 보기</span></a>
+      <a class="preview" href="#demo" aria-label="개표방송 보기 · 개표 시작을 누르면 해설이 나옵니다"><img src="track/preview.jpg" alt="빙상 트랙을 달리는 두 펭귄"><span><i class="play"></i>개표방송 보기</span></a>
     </section>
     <div class="modes">
       ${button("new",'<span class="mode-mark">'+docIcon("ballots")+'</span><span><strong>종이투표</strong><small>휴대폰으로 세고 전광판에 실시간으로 합쳐요.</small><em>투표용지 · 서명 명부 · 개표보고서 · 당선증</em><b>종이 개표 채널 만들기　→</b></span>',"mode")}
@@ -95,7 +95,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       <p>${copied?"명단만 복사했어요. 원래 선거와 기록은 이 기기에 남아요. 아래 내용을 확인한 뒤 새 채널을 만드세요.":trial?"가상 후보와 종이 5장이 준비돼 있어요. 실전 기록과 따로 저장됩니다.":"회장 1명과 부회장 2명이 한 팀입니다. 한 장에 한 팀만 세요."}</p>
       ${trial?"":`<div class="pair">${input("title","선거 이름",edit?info.title:copied?.title||"학생회 임원 선거",'type="text" maxlength="36"')}
       ${input("eligible","투표할 수 있는 전체 학생 수",edit?data.eligible:copied?.eligible||"",num+' placeholder="명부에 있는 전체 인원"')}</div>
-      <div class="pair"><label>학교 이름 (인쇄용 · 선택)<input name="school" type="text" maxlength="30" value="${esc(edit?info.school:copied?.school||"")}"></label>
+      <div class="pair"><label>학교 이름 (인쇄물·전광판)<input name="school" type="text" maxlength="30" value="${esc(edit?info.school:copied?.school||"노안중학교")}"></label>
       ${input("day","선거일",edit?info.day:copied?.day||day,'type="date"')}</div>
       <details ${!practice?"open":""}><summary>기호와 후보 이름</summary>
       ${button("import","명단 파일 불러오기","quiet")}<input id="roster" type="file" hidden accept=".json">
@@ -229,7 +229,8 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
         <div class="pair">${input("signed","명부에 서명한 사람 수",data.practice?5:"",num)}${input("papers","투표함에서 나온 종이 수",data.practice?5:"",num)}</div>
         <p id="compare" role="status"></p>
         <label class="check"><input type="checkbox" required>두 팀의 기호와 이름, 명부와 종이를 확인했어요.</label>
-        ${submit("표 세기 시작")}</form></section>`;
+        <p>개표 시작을 누르면 전광판에서 시작 안내가 나옵니다.</p>
+        ${submit("개표 시작")}</form></section>`;
     }else if(p==="ready"){
       body='<section class="sheet">'+field("시작을 기다리고 있어요","선관위에서 시작하면 표 세기 버튼이 자동으로 나타나요.")+head+'</section>';
     }else if(p==="counting"){
@@ -429,7 +430,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
         watching.render({phase,practice:r.practice,focus:0,expected:r.papers||0,paused:r.paused,hold:r.counts?.[3]||0,
           races:[{kind:"pick",numbers:info.teams.map(t=>t.no),counts:["counting","announced"].includes(phase)?r.counts.slice(0,3):null,
             total:r.counts?sum(r):r.papers}]},
-          {title:info.title,teams:true,races:[{names:info.teams.map(t=>t.names.join(" · "))}]},r.updated);
+          {title:info.title,school:info.school,teams:true,races:[{names:info.teams.map(t=>t.names.join(" · "))}]},r.updated);
       }
       watching.status(connected?"채널 "+code()+" · 연결됨":"연결 확인 중",!connected);
     }

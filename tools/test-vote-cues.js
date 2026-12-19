@@ -8,6 +8,20 @@ const base = path.resolve(__dirname, "../studio");
 const source = fs.readFileSync(path.join(base, "vote/broadcast-audio.js"), "utf8");
 const context = {window:{}};
 vm.runInNewContext(source, context);
+// Verify the result cue without a player or a real audio device.
+const samples = [];
+const roll = context.createResultRoll({
+  createBuffer(channels, size, rate) {
+    assert.equal(channels, 2);
+    return {duration:size/rate, getChannelData(i) { return samples[i] = new Float32Array(size); }};
+  }
+});
+assert.ok(roll.duration > 4 && roll.duration < 5);
+for (const side of samples) {
+  assert.ok(side.every(x => Number.isFinite(x) && Math.abs(x) <= 1));
+  assert.ok(side.some(x => Math.abs(x) > .3));
+  assert.ok(Math.abs(side.at(-1)) < .002);
+}
 const read = context.createElectionCues();
 let clock = 0;
 const tally = (a,b,hold=0,invalid=0,expected=63) =>
@@ -163,7 +177,7 @@ assert.equal(snapshot("announced",[2,3,0],{delayed:true}).cue, "win2");
 assert.equal(snapshot("announced",[2,3,0]).cue, "win2");
 assert.equal(snapshot("announced",[2,3,0],{},[2,1]).cue, "win1");
 assert.equal(snapshot("announced",[3,2,0],{},[37,45]).cue,"win");
-for (const item of ["track-camera.js","track.css","track/racer-1.webp","track/racer-2.webp","opening.mp4","broadcast-audio.js"]) {
+for (const item of ["rink-light.js","track-camera.js","track.css","track/racer-1.webp","track/racer-2.webp","opening.mp4","broadcast-audio.js"]) {
   assert.ok(assets.includes("vote/"+item), "Uncached: "+item);
 }
 console.log("PASS · approval, number mapping, live cues and display-only audio");

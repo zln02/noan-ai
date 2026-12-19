@@ -3,6 +3,7 @@
 window.createIceTrack = function ($stage) {
   'use strict';
   const $ = (q) => $stage.querySelector(q);
+  const light = window.createRinkLight?.();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const { sin, cos, PI, min, max } = Math;
   const tints = ['#005aff', '#ff183e'],
@@ -114,6 +115,7 @@ window.createIceTrack = function ($stage) {
     const glide = sin(stride * 0.5) * go;
     const rig = {
       shot,
+      waiting: mode === 'ready' && !paused,
       duel: mode === 'tie' && shot === 'front' && diff === 0 && go,
       age,
       dt,
@@ -143,6 +145,11 @@ window.createIceTrack = function ($stage) {
         const sign = i ? 1 : -1;
         let k = hero ? 1.94 + ramp * 0.42 : 1.96 + 0.26 * ramp;
         if (!c && !hero) k = 1.98 + 0.24 * ramp;
+        if (mode === 'ready') {
+          const sway = rig.waiting ? sin(age*.77) : 0;
+          positions.push(plan(800 + sign * (441+19*sway), 527, 2.07+.09*sway));
+          continue;
+        }
         positions.push(
           plan(800 + sign * (310 + 55 * ramp) + go * sin(stride + i * 2.35) * 11, 531, k)
         );
@@ -252,13 +259,18 @@ window.createIceTrack = function ($stage) {
     // Counter-pan only the rink. The scoreboard stays fixed.
     const backdrop = shot === 'wide' || shot === 'overhead' ? side : bank;
     if (shot === 'wide' && go) {
-      backdrop.style.transform = 'translateX(' + (2.25 - 4.5 * smooth(s / 7)) + '%) scale(1.055)';
+      rig.pan = 2.25 - 4.5 * smooth(s / 7);
+      rig.zoom = 1.055;
     } else if (chase && go) {
       const scale = 1.092 + 0.052 * zoom + 0.045 * rig.drive - 0.035 * rig.bend;
-      backdrop.style.transform = 'translate(' + (-3.1 * pan) + '%, ' + (1.6 * rig.bend - rig.drive) + '%) scale(' + scale + ')';
-    } else backdrop.style.transform = go && shot !== 'overhead'
-      ? `translateX(${-1.6 * pan - 0.18 * glide}%) scale(${1.04 + 0.03 * zoom})`
-      : '';
+      rig.pan = -3.1 * pan;
+      rig.zoom = scale;
+    } else {
+      rig.pan = rig.waiting ? sin(age*.37)*1.78 : go && shot !== 'overhead' ? -1.6 * pan - .18 * glide : 0;
+      rig.zoom = rig.waiting ? 1.048 + .008 * cos(age*.63) : go && shot !== 'overhead' ? 1.04 + .03 * zoom : 1;
+    }
+    const lift = chase && go ? 1.6 * rig.bend - rig.drive : 0;
+    backdrop.style.transform = rig.zoom === 1 ? '' : 'translate(' + rig.pan + '%, ' + lift + '%) scale(' + rig.zoom + ')';
     rig.positions = positions;
     for (let i = 0; i < 2; i++) {
       const p = positions[i];
@@ -487,6 +499,42 @@ window.createIceTrack = function ($stage) {
         g.restore();
       }
     }
+    if (enabled() && shot !== 'reveal' && shot !== 'podium')
+      light?.(g,t,shot,rig.pan*16,rig.zoom,quality);
+    if (state === 'ready') {
+      const shade = g.createRadialGradient(800,304,130,800,304,492);
+      shade.addColorStop(0,'#001335f5');
+      shade.addColorStop(.56,'#002055bb');
+      shade.addColorStop(1,'#00245200');
+      g.fillStyle = shade;
+      g.fillRect(0,0,1600,605);
+      for (let i=0;i<3;i++) {
+        const x = 800+(i-1)*39, y = 175+Math.abs(i-1)*7;
+        const r = (i===1 ? 13 : 8)*(1+.13*sin(2.6*t-i));
+        g.fillStyle='#ffde78';
+        g.beginPath();
+        for (let j=0;j<10;j++) {
+          const a=j*PI/5-PI/2, length=j%2 ? .5*r : r;
+          g.lineTo(x+length*cos(a),y+length*sin(a));
+        }
+        g.fill();
+      }
+      for (let i=0;i<2;i++) {
+        const x=p[i].x;
+        g.save();
+        g.translate(x,533);
+        g.scale(1,.17);
+        const pool=g.createRadialGradient(0,0,9,0,0,220);
+        pool.addColorStop(0,'#effeffcc'); pool.addColorStop(.85,tints[i]+'56'); pool.addColorStop(1,'#fff0');
+        g.fillStyle=pool; g.fillRect(-220,-220,440,440);
+        g.strokeStyle='#fffddc'; g.lineWidth=4;
+        for(const dir of [0,1]) {
+          const a=dir*PI+t*.76;
+          g.beginPath();g.arc(0,0,195,a,a+2.06);g.stroke();
+        }
+        g.restore();
+      }
+    }
     if (!stop && enabled() && (shot === 'wide' || shot === 'overhead')) {
       for (const { x, y, size, phase } of p) {
         for (let k of [-1, 1]) {
@@ -545,7 +593,7 @@ window.createIceTrack = function ($stage) {
           carve(rig, i, 1);
         }
       }
-      for (let i = 0; !chasing && i < 2; i++) {
+      for (let i = 0; !chasing && state !== 'ready' && i < 2; i++) {
         const { x, y } = p[i], edge = 115;
         const trail = g.createLinearGradient(x - edge, 265, x, y);
         trail.addColorStop(0, tints[i] + '00');
@@ -599,7 +647,9 @@ window.createIceTrack = function ($stage) {
     if (shot === 'reveal') {
       g.fillStyle = '#001740ca';
       g.fillRect(0, 0, 1600, 610);
-      crystal(rig.age);
+      const progress = clamp(rig.age / releaseSeconds);
+      light?.(g,t,shot,0,1,quality,progress);
+      countdown(progress);
       // Two identical spotlights. Even after approval, hide the result until the call.
       for (const { x, y } of p) {
         g.save();
@@ -622,10 +672,11 @@ window.createIceTrack = function ($stage) {
       }
     }
     if (shot === 'podium') {
-      g.fillStyle = '#00183e9a';
+      g.fillStyle = '#0917339a';
       g.fillRect(0, 0, 1600, 620);
       g.save();
       g.globalCompositeOperation = 'lighter';
+      if (enabled()) light?.(g,t,shot,0,1,quality);
       // Sweep narrow follow-spots across the stands instead of flat spokes.
       for (const side of [-1,1]) {
         for (let j=0;j<3;j++) {
@@ -754,53 +805,52 @@ window.createIceTrack = function ($stage) {
     }
     g.restore();
   }
-  // A single ice crystal gathers between the two identical pools of light.
-  // This scene has no input for a team number, position or lead.
-  function crystal(age) {
-    const u = smooth(age / 2.35);
-    const angle = age * .24 + u * .6;
+  // This clock shows seconds to the announcement, never intermediate votes.
+  function countdown(progress) {
+    const u = Math.min(.99999,progress) * 3, step = Math.floor(u), fill = frac(u);
+    const angle = -PI/2, end = angle+2*PI*progress;
     g.save();
-    g.translate(800, 332);
-    g.globalCompositeOperation = 'lighter';
-    const mist = g.createRadialGradient(0,0,0,0,0,155);
-    mist.addColorStop(0,'#ffec9c70');
-    mist.addColorStop(.48,'#5896ff30');
-    mist.addColorStop(1,'#539eff00');
-    g.fillStyle = mist;
-    g.fillRect(-155,-155,310,310);
-    g.rotate(angle);
-    const r = 105 - 45 * u;
-    for (let ring=0; ring<2; ring++) {
-      g.beginPath();
-      for (let k=0; k<6; k++) {
-        const step = PI/3;
-        const a = k*step - (ring ? angle*2.5 : 0);
-        const radius = r + ring * (23 + 16 * u);
-        g.moveTo(radius*cos(a), radius*sin(a));
-        g.arc(0,0,radius,a,a+step*(ring ? .62 : .95));
-      }
-      g.strokeStyle = ring ? '#a7ebff97' : '#ffe49ad9';
-      g.lineWidth = ring ? 1.5 : 3;
-      g.stroke();
-    }
-    g.lineWidth = 3;
-    for (let k=0; k<6; k++) {
-      const h = r*.8;
-      g.beginPath();
-      g.moveTo(0,0); g.lineTo(0,h);
-      for (const z of [.38,.66]) {
-        g.moveTo(-h*.18,h*(z-.13)); g.lineTo(0,h*z); g.lineTo(h*.18,h*(z-.13));
-      }
-      g.strokeStyle = '#fff8d6'; g.stroke();
-      g.rotate(PI/3);
-    }
-    g.rotate(-angle);
-    g.scale(1 + 2*u**5, 1);
-    g.fillStyle = '#fff4bd';
+    g.translate(800,333);
+    const glow = g.createRadialGradient(0,0,82,0,0,204);
+    glow.addColorStop(0,'#ffcb5766');
+    glow.addColorStop(1,'#ffb94300');
+    g.fillStyle=glow;
+    g.fillRect(-208,-208,416,416);
     g.beginPath();
-    g.moveTo(-110,0); g.quadraticCurveTo(-4,-4,0,-28);
-    g.quadraticCurveTo(4,-4,110,0); g.quadraticCurveTo(4,4,0,28);
-    g.quadraticCurveTo(-4,4,-110,0); g.fill();
+    g.arc(0,0,134,0,PI*2);
+    g.fillStyle='#031230ea';
+    g.fill();
+    for (let j=0;j<60;j++) {
+      g.fillStyle=j<progress*60 ? '#fff0af' : '#a5cee972';
+      g.fillRect(-1.5,-153,3,j%5 ? 6 : 14);
+      g.rotate(PI/30);
+    }
+    g.beginPath();
+    g.arc(0,0,129,angle,end);
+    g.lineWidth=7;
+    g.strokeStyle='#ffc546';
+    g.stroke();
+    g.beginPath();
+    g.arc(129*cos(end),129*sin(end),7,0,2*PI);
+    g.fillStyle='#fffce2';
+    g.fill();
+    const number = String(3-step);
+    const scale = 1 + .1*(1-ease(fill*3));
+    g.scale(scale,scale);
+    g.font='800 186px Scoring, Arial, sans-serif';
+    g.textAlign='center';
+    g.textBaseline='middle';
+    g.fillStyle='#f5fcff';
+    g.fillText(number,0,3);
+    g.beginPath();
+    g.rect(-99,89-184*fill,198,185);
+    g.clip();
+    const gold = g.createLinearGradient(0,-85,0,85);
+    gold.addColorStop(0,'#fff6ad');
+    gold.addColorStop(.72,'#ffc543');
+    gold.addColorStop(1,'#f99122');
+    g.fillStyle=gold;
+    g.fillText(number,0,3);
     g.restore();
   }
 
@@ -1236,7 +1286,9 @@ window.createIceTrack = function ($stage) {
     if (last === null) previousShot = '';
     frame(performance.now(), true);
   }
+  let releaseSeconds = 2.9;
   function update(data) {
+    if (data.releaseSeconds) releaseSeconds = data.releaseSeconds;
     const first = !numbers.length,
       mode = data.mode;
     if (numbers.some((n, i) => n !== data.numbers[i])) {

@@ -794,6 +794,7 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
 <script src="room.js"></script>
 <script src="broadcast-audio.js"></script>
 <script src="arena.js"></script>
+<script src="rink-light.js"></script>
 <script src="track-camera.js"></script>
 <script src="station-show.js"></script>
 <script>
@@ -2884,7 +2885,7 @@ function createVoteScreen(host, onQuit) {
     host.querySelector(".vs-time").after(trigger);
     function demo(){
       const [a,b,m=0]=script[step?script.length-1:i];
-      const phase=!step && i===0 ? "ready" : ["counting","review","announced"][step];
+      const phase=!step && !running ? "ready" : ["counting","review","announced"][step];
       screen.render({phase,practice:true,focus:0,voters:63,expected:63,
         races:[{kind:"pick",numbers:[1,2],counts:step===1?null:[a,b,m],total:a+b+m}]},labels,new Date());
       screen.status("미리보기",false);
@@ -2892,26 +2893,22 @@ function createVoteScreen(host, onQuit) {
       if (running && !step && i<script.length-1 && !motionOff()){
         // Let a rehearsal call finish before the next staged ballot.
         // These pauses never delay a real count.
-        const pause=({0:12900,1:3450,16:4050,20:1800,22:4250,32:3450,38:1680,
+        const pause=({0:5900,1:3450,16:4050,20:1800,22:4250,32:3450,38:1680,
           39:3220,46:1750,48:3000,52:1830,53:2560,57:3250,58:3190,62:2700})[i] || 850;
         i++;
         timer=setTimeout(demo,pause);
       }
     }
-    // Only this rehearsal follows playback. Live counts always follow the committee.
-    host.addEventListener('broadcast-start',()=>{
-      if (step || running || done || motionOff()) return;
-      running=true;
-      demo();
-    });
+    // The rehearsal has its own start button. Opening the board or unmuting
+    // it must never advance a ballot. Live rooms only follow the server.
     trigger.onclick=()=>{
       clearTimeout(timer);
-      if(!step && !running) {
+      if (!running) {
         running=true;
-        i=motionOff()?32:1;
+        i=motionOff()?32:0;
       } else {
         step=(step+1)%3;
-        if(!step){ i=0; running=host.querySelector('.air-toggle')?.getAttribute('aria-pressed')==='true' && !motionOff();delete host.dataset.celebrated; }
+        if(!step){ i=0; running=false; delete host.dataset.celebrated; }
       }
       demo();
     };

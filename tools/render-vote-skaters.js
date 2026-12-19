@@ -70,6 +70,7 @@ async function opening(page) {
     const {sin,cos} = Math;
     // One tracking shot. Pull back as the pair approaches, then ease into
     // the live camera's resting positions. Both teams cover the same distance.
+    const light = window.createRinkLight();
     window.renderOpening = t => {
       const finish = smooth((t-3.8)/1.75);
       const push = smooth(t/1.1) * (1-finish);
@@ -81,6 +82,7 @@ async function opening(page) {
       ctx.scale(zoom,zoom);
       ctx.drawImage(rink,-800,-333,1600,666);
       ctx.restore();
+      light(ctx,t,'front',38*pan*(1-glide),zoom,1);
       const rig = {
         face:.02 + (1-finish)*(.34*cos(t*1.58)+.08),
         pitch:.04 + .14*(1-glide), yaw:.09*pan, roll:-.026*pan,
@@ -159,7 +161,8 @@ async function opening(page) {
     await page.setContent('<canvas id="rink"></canvas>');
     await page.addScriptTag({path:join(root,'shared/vendor/three/three.min.js')});
     await page.addScriptTag({path:join(vote,'arena.js')});
-    for (const team of [0,1]) await poses(page,team);
+    await page.addScriptTag({path:join(vote,'rink-light.js')});
+    if (!process.argv.includes('--opening-only')) for (const team of [0,1]) await poses(page,team);
     await opening(page);
   } finally {
     await browser.close();

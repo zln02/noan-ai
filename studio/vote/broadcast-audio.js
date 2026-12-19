@@ -140,6 +140,61 @@ function voiceClip(key, count, recordings) {
   return key;
 }
 
+/* Render one original two-stick roll in memory. Audio time, not display
+   frame rate, controls the accents, brief rest and downbeat. */
+function createResultRoll(context) {
+  const rate = 32000, impact = 3.03, size = Math.ceil(rate * (impact + 1.68));
+  const clip = context.createBuffer(2, size, rate);
+  const tau = Math.PI * 2;
+  for (let side = 0; side < 2; side++) {
+    const samples = clip.getChannelData(side);
+    let seed = 165 + side;
+    const noise = () => {
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+      return seed / 2147483648 - 1;
+    };
+    function hit(at, pitch, level, decay, hand) {
+      const offset = Math.round(rate * at);
+      const gain = level * (hand === side ? 1 : .79);
+      let low = 0, mid = 0;
+      for (let k=0; k<rate*decay*6 && offset+k<size; k++) {
+        const t = k/rate;
+        const phase = tau*pitch*(t + .009*(1-Math.exp(-83*t)));
+        const body = Math.sin(phase) + .37*Math.sin(1.56*phase) + .21*Math.sin(2.18*phase);
+        low += .65*(noise()-low);
+        mid += .15*(low-mid);
+        const wire = (low-mid)*Math.exp(-t*24);
+        samples[offset+k] += gain * Math.min(t*650,1) *
+          (.65*body*Math.exp(-t/decay) + .74*wire);
+      }
+    }
+    // Three deep accents, then shorter and louder alternating strokes.
+    for (let i=0; i<3; i++) hit(.015+i, 84+6*i, .58+i*.065, .18, i%2);
+    for (let i=0; i<28; i++) {
+      const u = i/27, at = .045 + 2.81*(1.57*u-.57*u*u);
+      const strength = (.22 + .17*u + .23*u**6) * (i%4===0 ? 1 : .79);
+      hit(at, 142+(i%2)*33+11*u, strength, .078-.031*u, i%2);
+    }
+    // The last syllable ends near 2.49s. Swell only in the announcer's gap.
+    hit(impact, 58, .87, .36, 0);
+    hit(impact+.013, 109, .62, .23, 1);
+    const lateEcho = Math.round((side ? .087 : .103) * rate);
+    const earlyEcho = Math.round((side ? .067 : .059) * rate);
+    let band = 0, floor = 0;
+    for (let i=0; i<size; i++) {
+      const t = i/rate - impact;
+      const hiss = noise();
+      band += .34*(hiss-band);
+      floor += .064*(band-floor);
+      if (t<-.105) samples[i] += (band-floor)*.56*Math.exp((t+.105)*4.1);
+      if (t>=0) samples[i] += (.26*(hiss-band) + .19*band)*Math.exp(-4*t);
+      const room = i > rate*.103 ? samples[i-lateEcho]*.23 + samples[i-earlyEcho]*.19 : 0;
+      samples[i] = Math.tanh(samples[i]+room) * Math.min(1,(size-i)/960);
+    }
+  }
+  return clip;
+}
+
 window.createBroadcastAudio = function (host) {
   const description = document.querySelector('meta[name="description"]');
   const pageTitle = document.title, pageDescription = description?.content;
@@ -293,7 +348,37 @@ window.createBroadcastAudio = function (host) {
   intro.setAttribute('aria-hidden', 'true');
   intro.innerHTML = '<i></i><strong>선관위 최종 확인</strong><b>당선 팀 발표</b><i></i>';
   host.append(intro);
-  let revealTimer, revealDeadline;
+  let revealTimer, revealDeadline, drumClip, drum, drumBus;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const resultDuration = 3;
+  function stopRoll() {
+    if (!drum) return;
+    drumBus.gain.cancelScheduledValues(ctx.currentTime);
+    drumBus.gain.setTargetAtTime(0,ctx.currentTime,.008);
+    drum.stop(ctx.currentTime+.04);
+    drum = null;
+  }
+  function drumRoll() {
+    if (!drumClip || !+music.value) return;
+    const node = ctx.createBufferSource();
+    node.buffer = drumClip;
+    node.connect(drumBus);
+    node.onended = () => {
+      node.disconnect();
+      if (drum === node) drum = null;
+    };
+    drum = node;
+    const now = ctx.currentTime, level = music.value/100;
+    // Let the roll swell between the announcer's introduction and the number.
+    drumBus.gain.cancelScheduledValues(now);
+    drumBus.gain.setValueAtTime(level*.81, now);
+    drumBus.gain.linearRampToValueAtTime(level*.51, now+.6);
+    drumBus.gain.linearRampToValueAtTime(level*.60, now+2.46);
+    drumBus.gain.linearRampToValueAtTime(level*1.24, now+2.78);
+    drumBus.gain.setValueAtTime(level*1.24, now+3.06);
+    drumBus.gain.linearRampToValueAtTime(level*.43, now+3.17);
+    node.start(now);
+  }
   function endIntro() {
     clearTimeout(revealTimer);
     if (intro.hidden) return;
@@ -301,17 +386,19 @@ window.createBroadcastAudio = function (host) {
     host.classList.remove('air-opening');
     host.dispatchEvent(new CustomEvent('result-intro',{detail:false}));
   }
-  // The podium wipe takes 240 ms to cross the title. Start it just
-  // before the number in the booth recordings (at 2.49 s).
-  const resultLeadMs = 2250;
   function reveal() {
-    if (!supports(stage) || !+voice.value || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!supports(stage) || !+voice.value || motion.matches || ctx.state !== 'running') return;
     intro.hidden = false;
     host.classList.add('air-opening');
-    revealDeadline = performance.now() + 3000;
-    revealTimer = setTimeout(() => { endIntro(); display(); }, 3000);
-    host.dispatchEvent(new CustomEvent('result-intro',{detail:true}));
+    revealDeadline = performance.now() + resultDuration*1000;
+    revealTimer = setTimeout(() => { endIntro(); display(); }, resultDuration*1000);
+    host.dispatchEvent(new CustomEvent('result-intro',{detail:{duration:resultDuration}}));
+    drumRoll();
   }
+  function reduceMotion() {
+    if (motion.matches) { stopRoll(); endIntro(); display(); }
+  }
+  motion.addEventListener('change', reduceMotion);
 
   function display() {
     toggle.setAttribute('aria-pressed', String(enabled));
@@ -341,7 +428,7 @@ window.createBroadcastAudio = function (host) {
   function levels() {
     if (!ctx || ctx.state === "closed") return;
     const talking = speech && +voice.value > 0;
-    const volume = !audible() ? 0 : music.value / 100 * (isFinal() ? 1.24 : moment === 'review' ? .62 : 1);
+    const volume = !audible() ? 0 : music.value / 100 * (isFinal() ? 1.24 : moment === 'review' ? .62 : moment === 'ready' ? .47 : 1);
     mic.gain.setTargetAtTime(voice.value / 100, ctx.currentTime, .015);
     bed.gain.cancelScheduledValues(ctx.currentTime);
     bed.gain.setTargetAtTime(volume * (talking ? .31 : 1), ctx.currentTime, !audible() ? .012 : talking ? .045 : .26);
@@ -349,10 +436,15 @@ window.createBroadcastAudio = function (host) {
   for (const slider of [voice, music]) slider.oninput = () => {
     slider.parentNode.querySelector('output').textContent = slider.value + '%';
     if (slider === voice && !+voice.value) stopVoice();
+    if (slider === music && drum) {
+      drumBus.gain.cancelScheduledValues(ctx.currentTime);
+      drumBus.gain.setTargetAtTime(+music.value/150, ctx.currentTime, .012);
+    }
     levels(); display();
   };
 
   function stopVoice() {
+    stopRoll();
     clearTimeout(followTimer);
     clearTimeout(tieTimer);
     queued = '';
@@ -404,6 +496,9 @@ window.createBroadcastAudio = function (host) {
     mic = ctx.createGain(); bed = ctx.createGain();
     mic.gain.value = bed.gain.value = 0;
     mic.connect(ctx.destination); bed.connect(ctx.destination);
+    drumBus = ctx.createGain();
+    drumBus.connect(ctx.destination);
+    drumClip = createResultRoll(ctx);
   }
 
   function fadeOut(seconds) {
@@ -418,7 +513,7 @@ window.createBroadcastAudio = function (host) {
     track = null;
   }
 
-  function score() {
+  function score(delay = 0) {
     if (!audible() || !pack || !moment || track?.key === moment) return;
     const change = !!track;
     const final = moment === 'victory';
@@ -442,7 +537,7 @@ window.createBroadcastAudio = function (host) {
       if (track?.node === node) { track = null; $('.air-score').textContent = '마무리 음악 종료'; }
     };
     levels();
-    node.start(now, cue.start);
+    node.start(now + delay, cue.start);
     describeMusic();
   }
   async function speak(key) {
@@ -461,17 +556,15 @@ window.createBroadcastAudio = function (host) {
     line = commentary[clip] || commentary[key] || text[key];
     lastSpokeAt = performance.now();
     if (commentary[key]) usedExtras.add(key);
-    const delay = pack && +music.value ? (key === 'ready' ? 1.95 : isFinal() ? .65 : .12) : .12;
+    // The candidate number begins 2.49 s into the recorded line. Leave a
+    // short opening for the drum accent before the first syllable.
+    const delay = !intro.hidden ? Math.max(.01,(revealDeadline-performance.now())/1000 - 2.35)
+      : pack && +music.value && isFinal() ? .65 : .12;
     speech = playVoice(buffer, delay);
-    if (isFinal() && !intro.hidden) {
-      clearTimeout(revealTimer);
-      revealTimer = setTimeout(() => { endIntro(); display(); },
-        Math.min(delay * 1000 + resultLeadMs, revealDeadline - performance.now()));
-    }
     speech.onended = () => {
       if (id !== cueId) return;
       speech = null; current = line = '';
-      const follow = {ready:'pair',close:'wait',win1:'applause',win2:'applause',win:'applause',applause:'thanks'}[key];
+      const follow = {close:'wait',win1:'applause',win2:'applause',win:'applause',applause:'thanks'}[key];
       if (follow && supports(follow)) {
         const from = stage;
         followTimer = setTimeout(() => {
@@ -484,7 +577,11 @@ window.createBroadcastAudio = function (host) {
       levels(); display();
     };
     levels();
-    if (delay > .5 && +music.value) {
+    if (!intro.hidden && +music.value) {
+      const downbeat = voiceStart+2.35;
+      bed.gain.setValueAtTime(music.value/100*.68,downbeat);
+      bed.gain.setTargetAtTime(music.value/100*.36,downbeat+.13,.04);
+    } else if (delay > .5 && +music.value) {
       // Let the opening or victory sting land before ducking the music.
       bed.gain.setValueAtTime(music.value / 100 * 1.25, ctx.currentTime);
       bed.gain.setTargetAtTime(music.value / 100 * .29, ctx.currentTime + delay - .17, .04);
@@ -505,8 +602,15 @@ window.createBroadcastAudio = function (host) {
     if (stage !== prev) {
       lastTieAt = lastBallotAt = -Infinity;
       if (prev.startsWith('win')) silence();
+      if (isFinal()) {
+        finalPlayed = true;
+        speak(stage);
+        reveal();
+        score(intro.hidden ? 0 : resultDuration);
+        return;
+      }
       score();
-      if (isFinal()) { finalPlayed = true; speak(stage); reveal(); }
+      if (stage === 'ready') stopVoice();
       else if (stage !== 'counting') speak(stage);
       else if (prev === 'ready' && tally && ratio < 1) speak('start');
       else stopVoice();
@@ -581,10 +685,10 @@ window.createBroadcastAudio = function (host) {
     enabled = true;
     if (!panel.hidden) showPanel(false);
     display();
-    host.dispatchEvent(new Event('broadcast-start'));
     if (!audible()) return;
     if (isFinal()) finalPlayed = true;
     score();
+    if (stage === 'ready') return;
     if (stage !== 'counting') speak(stage);
     else if (tally && tally.total < tally.expected) speak(tally.total ? 'live' : 'start');
   }
@@ -600,7 +704,6 @@ window.createBroadcastAudio = function (host) {
   silent.onclick = () => {
     pendingStart = false;
     showPanel(false);
-    host.dispatchEvent(new Event('broadcast-start'));
   };
   retry.onclick = () => {
     if (!enabled) pendingStart = true;
@@ -615,6 +718,12 @@ window.createBroadcastAudio = function (host) {
     if (!ready() && !busy) { loadBroadcast(); showPanel(true); }
     unlock();
   };
+  // A direct preview link may be the first page in a new tab. Its start
+  // button counts as a gesture, but must respect a deliberate mute.
+  function startPreview(event) {
+    if (pendingStart && !enabled && event.target.closest('.tv-trigger')) unlock();
+  }
+  host.addEventListener('click', startPreview, true);
   loadBroadcast();
   unlock();
   document.addEventListener('visibilitychange', sync);
@@ -628,8 +737,10 @@ window.createBroadcastAudio = function (host) {
     destroy() {
       document.title = pageTitle;
       if (description) description.content = pageDescription;
+      motion.removeEventListener('change', reduceMotion);
       closed = true;
       document.removeEventListener('visibilitychange', sync);
+      host.removeEventListener('click', startPreview, true);
       host.removeEventListener('pointerdown', outside);
       host.removeEventListener('focusin', outside);
       host.removeEventListener('keydown', escape);

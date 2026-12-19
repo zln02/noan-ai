@@ -70,6 +70,11 @@ async function broadcast(browser) {
   await page.goto(base);
   await page.click("a.preview");
   await page.waitForSelector('.air-toggle[aria-pressed="true"]', {timeout:15000});
+  assert.equal(await page.innerText(".tv-trigger"), "개표 시작");
+  assert.ok(await page.isVisible("#standby"));
+  assert.equal(await page.locator("#standby .school-sign").innerText(), "노안중학교");
+  assert.ok(await page.locator(".air-caption").isHidden());
+  await page.click(".tv-trigger");
   await page.setViewportSize({width:1280,height:720});
   await page.waitForSelector(".lane-num", {timeout:15000});
   assert.equal(await page.innerText("#mast small b"), "연습 방송");
@@ -88,6 +93,8 @@ async function broadcast(browser) {
   assert.equal(await page.evaluate(() => document.getElementById("wipe").getAnimations({subtree:true}).length), 0);
   assert.equal(await page.locator(".tv-victory").count(), 0);
   await page.click(".tv-trigger");
+  await page.waitForSelector("#stage[data-mode=announce]");
+  assert.equal(await page.locator(".lane-num").count(), 0);
   await page.waitForSelector(".tv-victory");
   assert.equal(await page.locator("#wipe").getAttribute("data-cut"), "gold");
   assert.match(await page.innerText(".tv-victory h1"), /기호 2번 팀 당선/);
@@ -117,6 +124,8 @@ async function recordings(browser) {
   assert.equal(await page.locator(".air-dock input[type=file]").count(), 0);
   assert.match(await page.textContent(".air-feedback"), /해설 음성 33개 연결됨/);
   assert.match(await page.textContent(".air-score"), /행사 음악/);
+  assert.ok(await page.locator(".air-caption").isHidden());
+  await page.click(".tv-trigger");
   await page.waitForSelector(".air-caption:visible");
   assert.equal(await page.innerText(".air-caption strong"), "해설");
   await page.click(".air-toggle");
@@ -124,7 +133,6 @@ async function recordings(browser) {
   await page.click(".air-mix");
   await page.click(".air-start");
   await page.waitForSelector('.air-toggle[aria-pressed="true"]');
-  await page.click(".tv-trigger");
   await page.click(".tv-trigger");
   assert.equal(await page.locator(".tv-victory").count(),0);
   await page.click(".tv-trigger");
