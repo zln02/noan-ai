@@ -2898,8 +2898,7 @@ function createVoteScreen(host, onQuit) {
         timer=setTimeout(demo,pause);
       }
     }
-    // Only this isolated preview waits for a gesture. A live channel
-    // always follows the committee, regardless of the sound controls.
+    // Only this rehearsal follows playback. Live counts always follow the committee.
     host.addEventListener('broadcast-start',()=>{
       if (step || running || done || motionOff()) return;
       running=true;
@@ -2942,7 +2941,8 @@ function createVoteScreen(host, onQuit) {
   function roomRoute() { return !location.hash || /^#(new|try)$|^#(chair|screen|scan)=/.test(location.hash); }
   function openRoom(roster) {
     return window.paperRoom({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qrSvg,boardCall,roster,
-      createVoteScreen,printElectionDocument,viewPrintBallots,viewPrintRoster,validElectionPin,paperMark,roles,canShare,scenery});
+      createVoteScreen,printElectionDocument,viewPrintBallots,viewPrintRoster,validElectionPin,paperMark,roles,canShare,scenery,
+      preview: () => { history.pushState(null, "", "#demo"); watchLive(); }});
   }
   var active = load(ACTIVE_KEY);
   if (active && load(stKey(active))?.phase !== "open") {

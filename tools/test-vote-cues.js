@@ -166,4 +166,4 @@ assert.equal(snapshot("announced",[3,2,0],{},[37,45]).cue,"win");
 for (const item of ["track-camera.js","track.css","opening.mp4","broadcast-audio.js"]) {
   assert.ok(assets.includes("vote/"+item), "Uncached: "+item);
 }
-console.log("PASS · approval, number mapping, live cues and local-only audio");
+console.log("PASS · approval, number mapping, live cues and display-only audio");

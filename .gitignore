@@ -35,7 +35,7 @@ training/assets/s1/*.mp4
 !training/assets/s1/s13-scene04.mp4
 !training/assets/s1/s07b-intro.mp4
 
-# 교내 방송용 녹음·음악은 전광판 브라우저에서만 선택한다.
+# 녹음 원본은 제외하고 배포 승인된 전광판용 MP3만 명시적으로 추가한다.
 /studio/vote/booth/
 /studio/vote/audio/
 /studio/vote/**/*.mp3

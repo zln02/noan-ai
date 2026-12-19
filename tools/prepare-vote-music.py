@@ -1,6 +1,6 @@
 """Prepare the optional local election music pack from the operator's 58:30 WAV.
 python3 tools/prepare-vote-music.py <source.wav> <output.mp3>  (FFmpeg required)
-Keep the source and output outside the public site.
+Keep the source private. Only use an approved mix for the public broadcast.
 """
 import re
 import subprocess

@@ -1,6 +1,6 @@
 /* One paper = one team. No voter identities. Separate viewing, counting and chair links. */
 window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qrSvg,boardCall,roster,
-    createVoteScreen,printElectionDocument,viewPrintBallots,viewPrintRoster,validElectionPin,paperMark,roles,canShare,scenery}) {
+    createVoteScreen,printElectionDocument,viewPrintBallots,viewPrintRoster,validElectionPin,paperMark,roles,canShare,scenery,preview}) {
   const base = location.href.split("#")[0].split("?")[0];
   const $ = q => app.querySelector(q);
   const recentKey = "paper.room.recent.v1";
@@ -73,7 +73,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       <div><h1>어떻게 투표하나요?</h1>
       <p>선거 방식에 맞춰 명부부터 결과표까지 준비하세요.</p>
       ${button("try",'5장으로 연습하기 <span aria-hidden="true">→</span>',"try-link")}</div>
-      <a class="preview" href="#demo"><img src="track/preview.jpg" alt="빙상 트랙을 달리는 두 펭귄"><span><i class="play"></i>개표방송 보기</span></a>
+      <a class="preview" href="#demo" aria-label="개표방송 보기 · 해설과 음악이 나옵니다"><img src="track/preview.jpg" alt="빙상 트랙을 달리는 두 펭귄"><span><i class="play"></i>개표방송 보기</span></a>
     </section>
     <div class="modes">
       ${button("new",'<span class="mode-mark">'+docIcon("ballots")+'</span><span><strong>종이투표</strong><small>휴대폰으로 세고 전광판에 실시간으로 합쳐요.</small><em>투표용지 · 서명 명부 · 개표보고서 · 당선증</em><b>종이 개표 채널 만들기　→</b></span>',"mode")}
@@ -570,6 +570,13 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     }
   });
   app.addEventListener("click",e=>{
+    // Keep the opening click in this document so Web Audio can start immediately.
+    if (e.target.closest('a[href="#demo"]') && !e.defaultPrevented && e.button === 0 &&
+        !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && preview) {
+      e.preventDefault();
+      preview();
+      return;
+    }
     if(e.target.closest(".brand")&&mode&&mode!=="screen")sessionStorage.removeItem(key()+".active");
   });
   addEventListener("hashchange",()=>location.reload());
