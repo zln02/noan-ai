@@ -1,6 +1,6 @@
 /* Offline bundle for the five tools that can run without a server.
    Bump CACHE_VERSION whenever the bundled pages or assets change. */
-var CACHE_VERSION = 'noan-studio-v57';
+var CACHE_VERSION = 'noan-studio-v58';
 var CACHE_PREFIX = 'noan-studio-';
 var FILES = [
   'index.html',
@@ -29,6 +29,8 @@ var FILES = [
   'vote/room.css',
   'vote/election-docs.css',
   'vote/track/preview.jpg',
+  'vote/track/racer-1.webp',
+  'vote/track/racer-2.webp',
   'vote/station.css',
   'vote/on-air.css',
   'vote/arena.js',
@@ -71,7 +73,13 @@ var URLS = FILES.map(function (path) { return new URL(path, self.registration.sc
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE_VERSION)
-      .then(function (cache) { return cache.addAll(URLS); })
+      .then(function (cache) {
+        // A new cache name alone can still fill the bundle from stale HTTP cache.
+        // Fetch the new edition together, leaving the active board untouched.
+        return cache.addAll(URLS.map(function (url) {
+          return new Request(url, {cache: 'reload'});
+        }));
+      })
       .then(function () { return self.skipWaiting(); })
   );
 });

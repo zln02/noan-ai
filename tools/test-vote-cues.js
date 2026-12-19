@@ -163,7 +163,7 @@ assert.equal(snapshot("announced",[2,3,0],{delayed:true}).cue, "win2");
 assert.equal(snapshot("announced",[2,3,0]).cue, "win2");
 assert.equal(snapshot("announced",[2,3,0],{},[2,1]).cue, "win1");
 assert.equal(snapshot("announced",[3,2,0],{},[37,45]).cue,"win");
-for (const item of ["track-camera.js","track.css","opening.mp4","broadcast-audio.js"]) {
+for (const item of ["track-camera.js","track.css","track/racer-1.webp","track/racer-2.webp","opening.mp4","broadcast-audio.js"]) {
   assert.ok(assets.includes("vote/"+item), "Uncached: "+item);
 }
 console.log("PASS · approval, number mapping, live cues and display-only audio");

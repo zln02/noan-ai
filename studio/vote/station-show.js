@@ -73,9 +73,13 @@ window.createStationShow = function (host, board) {
       <div id="print">
         <div id="gold"></div>
         <div id="mast">
-          <strong></strong><small role="status"></small>
+          <div class="race-title"><strong></strong><div id="chip"></div></div>
+          <div class="station-id">
+            <small role="status"><b></b><i></i></small>
+            <div class="voice-credit">CLOVA Dubbing · 조수빈 AI</div>
+          </div>
         </div>
-        <div id="chip"></div><div id="flash"></div>
+        <div id="flash"></div>
         <div id="band">
           <div id="flag"></div><div id="match"></div>
           <div id="meter"><span id="ratio"></span><div id="track"><div></div></div><span id="count"></span><span id="bad"></span></div>
@@ -111,6 +115,7 @@ window.createStationShow = function (host, board) {
     return node;
   };
   function roster(el, names) {
+    if (el.children.length === 3 && names.every((n, i) => el.children[i].lastChild.textContent === n)) return;
     el.replaceChildren();
     for (let i = 0; i < 3; i++) {
       const line = part(el, 'div');
@@ -160,9 +165,15 @@ window.createStationShow = function (host, board) {
     );
   }
   function signal() {
-    const status = $('.vs-status').textContent.replace('채널 ', '').replace(' · 연결됨', ' 연결됨');
-    const line = display?.practice ? (status === '미리보기' ? '연습' : '연습 · ' + status) : status;
-    if ($('#mast small').textContent !== line) $('#mast small').textContent = line;
+    const status = $('.vs-status').textContent;
+    const practice = display?.practice;
+    const badge = $('#mast small b'), channel = $('#mast small i');
+    const preview = status === '미리보기';
+    const label = preview ? '연습 방송' : practice ? '연습' : '개표방송';
+    const line = preview ? '' : status.replace('채널 ', '').replace(' · 연결됨', ' 연결됨');
+    if (badge.textContent !== label) badge.textContent = label;
+    if (channel.textContent !== line) channel.textContent = line;
+    stage.toggleAttribute('data-practice', !!practice);
   }
   function render(event = '', fresh = false) {
     if (!display || dead) return;
@@ -253,7 +264,12 @@ window.createStationShow = function (host, board) {
     stage.dataset.mode = mode;
     stage.dataset.wide = String(numbers[idx]).length === 2 ? 'yes' : 'no';
     stage.toggleAttribute('data-win', win);
-    $('#mast strong').textContent = d.title || '학생회 임원 선거';
+    const name = $('#mast strong');
+    const titleText = d.title || '학생회 임원 선거';
+    if (name.textContent !== titleText) {
+      name.textContent = titleText;
+      name.classList.toggle('long-title', Array.from(titleText).length > 14);
+    }
     signal();
     const counting = visible && !hold && !win && left > 0;
     $('#chip').textContent =
@@ -284,9 +300,9 @@ window.createStationShow = function (host, board) {
     }
     headline(title, sub, win, win ? teams[idx] : null);
     const summary = $('.rink-summary');
-    summary.replaceChildren();
+    const overview = document.createDocumentFragment();
     part(
-      summary,
+      overview,
       'strong',
       (win || intro || !visible ? title : status) +
         (expected ? '　' + fmt(total) + ' / ' + fmt(expected) + '장' : '')
@@ -348,7 +364,7 @@ window.createStationShow = function (host, board) {
           animate(pts, [{ translate: '0 .45cqw' }, { translate: '0 0' }], 245);
         }
       }
-      const line = part(summary, 'div');
+      const line = part(overview, 'div');
       const heading = part(line, 'b', number);
       if (visible) {
         part(heading, 'strong', fmt(n) + '표');
@@ -367,7 +383,8 @@ window.createStationShow = function (host, board) {
     $('#ratio').textContent = expected ? '개표율 ' + percent + '%' : '개표 준비';
     $('#count').textContent = expected ? fmt(total) + ' / ' + fmt(expected) + '장' : '서명과 투표지 확인';
     $('#bad').textContent = visible ? '무효 ' + fmt(bad) + '표' : '';
-    if (visible && bad) part(summary, 'p', '무효 ' + fmt(bad) + '표');
+    if (visible && bad) part(overview, 'p', '무효 ' + fmt(bad) + '표');
+    summary.replaceChildren(overview);
     $('#track div').style.transform = 'scaleX(' + ratio + ')';
     $('#track').style.setProperty('--marks', Math.min(100, expected || 1));
     $('.vs-index').textContent = win ? '선관위 최종 확인' : visible ? '득표율은 유효표 기준' : status;

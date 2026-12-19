@@ -26,7 +26,9 @@ window.createIceTrack = function ($stage) {
     last = null,
     width = 0,
     filmTimer,
-    slow = 0,
+    frameCost = 0,
+    pressure = 0,
+    stable = 0,
     quality = 1,
     filmRunning = false;
   const g = $('#ground').getContext('2d'),
@@ -43,7 +45,8 @@ window.createIceTrack = function ($stage) {
     stride = 0,
     travel = 0,
     lastEvent = 0,
-    runningSince = 0;
+    runningSince = 0,
+    lastCut = 0;
   // Integral of the skating cadence. Sample both ends of a frame so even
   // a dropped frame includes the whole push, glide and acceleration.
   function distance(s, chase, pass) {
@@ -68,7 +71,7 @@ window.createIceTrack = function ($stage) {
     else if (c >= expected * 0.7 && c < expected * 0.85 && age < 5.2) shot = 'approach';
     else if (c === Math.round(expected * 0.24) && age < 2.8 && c > 5) shot = 'chase';
     else if (c > 0 && left > 0 && runningSince > 0 && t > runningSince + 5) {
-      let cycle = (t - runningSince - 5) % 18;
+      const cycle = (t - runningSince - 5) % 18;
       shot = cycle < 3.3 ? 'approach' : cycle < 8.5 ? 'wide' : cycle < 11 ? 'overhead' : 'wide';
     }
     // Never cut back and forth between two camera angles on consecutive ballots.
@@ -86,9 +89,11 @@ window.createIceTrack = function ($stage) {
       shot = mode === 'turn' ? 'chase' : !c || !left || mode === 'tie' ? 'front' : 'wide';
     const change = shot !== previousShot;
     if (change) {
-      if (previousShot && !paused && !['win', 'announce', 'pause', 'review'].includes(mode)) {
-        // Preserve the typography and scores through the cut.
-        anim(g.canvas, [{ opacity: 0.84 }, { opacity: 1 }], 210);
+      // A soft dip over the moving layers only. No snapshots or GPU readback.
+      if (previousShot && !paused && !['win', 'announce', 'pause', 'review'].includes(mode) && t - lastCut > .75) {
+        anim(canvas, [{ opacity: .76 }, { opacity: 1 }], 175);
+        anim(g.canvas, [{ opacity: .78 }, { opacity: 1 }], 175);
+        lastCut = t;
       }
       $stage.dataset.shot = shot;
       previousShot = shot;
@@ -193,9 +198,9 @@ window.createIceTrack = function ($stage) {
         positions.push(plan(x, y, k));
       }
     } else if (shot === 'overhead') {
-      rig.pitch = 0.97 + 0.15 * sin(s * 1.9);
+      rig.pitch = .76 + .095 * sin(s * 1.55);
       rig.yaw = 0.07 - 0.13 * zoom;
-      rig.face = 1.38;
+      rig.face = 1.17;
       rig.bank = 0.035;
       rig.power = 1.04;
       for (let i = 0; i < 2; i++) {
@@ -208,7 +213,10 @@ window.createIceTrack = function ($stage) {
               : 792 + (racers[i].x - baseX) * 1.45 + 83 * sin(s)
           )
         );
-        positions.push(plan(x, 298 + 205 * i, 1.28));
+        // Ease a new tally into place without jumping at the finish line.
+        const racer = racers[i];
+        racer.finish = change || paused ? x : racer.finish + (x - racer.finish) * (1 - Math.exp(-7 * dt));
+        positions.push(plan(racer.finish, 298 + 205 * i, 1.29));
       }
     } else if (shot === 'podium') {
       rig.face = 0;
@@ -221,11 +229,18 @@ window.createIceTrack = function ($stage) {
       rig.pitch = 0.192;
       rig.yaw = 0.09 * cos(t * 0.86);
       // Leave a clear corridor below the counter at the beginning of the race.
-      for (let i = 0; i < 2; i++) positions.push(plan(racers[i].x, 344 + 186 * i, 1.175));
+      // A travelling side camera keeps the pack in frame during the early count.
+      const shift = max(0, 657 - baseX) * .89;
+      for (let i = 0; i < 2; i++) {
+        const x = min(1350, racers[i].x + shift);
+        positions.push(plan(x, 322 + 206 * i, 1.13));
+      }
     }
     // Counter-pan only the rink. The scoreboard stays fixed.
     const backdrop = shot === 'wide' || shot === 'overhead' ? side : bank;
-    if (chase && go) {
+    if (shot === 'wide' && go) {
+      backdrop.style.transform = 'translateX(' + (2.25 - 4.5 * smooth(s / 7)) + '%) scale(1.055)';
+    } else if (chase && go) {
       const scale = 1.092 + 0.052 * zoom + 0.045 * rig.drive - 0.035 * rig.bend;
       backdrop.style.transform = 'translate(' + (-3.1 * pan) + '%, ' + (1.6 * rig.bend - rig.drive) + '%) scale(' + scale + ')';
     } else backdrop.style.transform = go && shot !== 'overhead'
@@ -344,9 +359,9 @@ window.createIceTrack = function ($stage) {
     const { shot, positions: p } = rig;
     g.clearRect(0, 0, 1600, 900);
     const stop = !p[0].pace;
-    const dark = g.createLinearGradient(0, 0, 0, 237);
-    dark.addColorStop(0, 'rgba(0,14,50,.77)');
-    dark.addColorStop(0.6, 'rgba(0,19,48,.26)');
+    const dark = g.createLinearGradient(0, 0, 0, 204);
+    dark.addColorStop(0, 'rgba(0,14,50,.36)');
+    dark.addColorStop(0.6, 'rgba(0,19,48,.07)');
     dark.addColorStop(1, 'rgba(0,27,54,0)');
     if (shot === 'overhead') {
       const b = g.createLinearGradient(0, 18, 0, 594);
@@ -358,7 +373,7 @@ window.createIceTrack = function ($stage) {
       g.fillRect(0, 0, 1600, 620);
       // Batch the etched lines by stroke instead of issuing 153 draws.
       g.beginPath();
-      for (let j = 0; j < 140; j++) {
+      for (let j = 0; j < 140 * quality; j++) {
         const y = 170 + frac(j * 1.243) * 390,
           x = frac(j * 0.334 - travel * 0.112) * 2400 - 660;
         g.moveTo(x, y);
@@ -387,7 +402,7 @@ window.createIceTrack = function ($stage) {
         g.fill();
       }
       for (let j = 0; j < 12; j++) {
-        let v = frac(j * 0.093 - travel * 0.15) * 2100 - 310;
+        const v = frac(j / 12 - travel * 0.15) * 2100 - 310;
         for (let k of [154, 567]) {
           pathLine(g, '#d3fafa', 4, [
             [v, k],
@@ -517,6 +532,7 @@ window.createIceTrack = function ($stage) {
         }
       }
     }
+    if (!stop) contact(rig);
     g.fillStyle = dark;
     g.fillRect(0, 0, 1600, 240);
     if (shot === 'reveal') {
@@ -642,29 +658,37 @@ window.createIceTrack = function ($stage) {
       g.globalAlpha = 1;
     }
   }
-  // Mirror only a thin strip of the rendered feet, with a diminishing
-  // alpha on the ice. Skip the effect on slower devices and overhead shots.
-  function iceGlint(rig) {
-    if (quality < 0.9 || !enabled() || !['front', 'chase', 'approach', 'reveal'].includes(rig.shot)) return;
-    const scale = canvas.width / 1600;
+  // Streaks project from the same heels as the ice chips. Paint onto the ice
+  // canvas directly. Copying from WebGL forced a graphics sync on each frame.
+  function contact(rig) {
+    const lateral = rig.shot === 'wide' || rig.shot === 'overhead';
     g.save();
-    for (const { x, y, size } of rig.positions) {
-      const radius = 63 * size;
-      g.setTransform(scale, 0, 0, -scale, 0, (y + 2) * scale);
-      const strip = 18 * size;
-      for (let k = 0; k < 2; k++) {
-        g.globalAlpha = k ? 0.05 : 0.18;
-        g.drawImage(
-          canvas,
-          (x - radius) * scale,
-          (y - (k + 1) * strip) * scale,
-          2 * radius * scale,
-          strip * scale,
-          x - radius + 0.55 * sin(k + rig.stride),
-          k * strip * 0.72,
-          2 * radius,
-          strip * 0.72
-        );
+    for (let i = 0; i < 2; i++) {
+      const r = rig.positions[i];
+      for (const foot of [-1, 1]) {
+        const { x, y, weight } = blade(rig, r, i, foot);
+        const k = r.size, depth = (lateral ? 17 : 29) * k;
+        g.save();
+        g.translate(x, y);
+        g.rotate(lateral ? .06 : .04 * foot);
+        g.globalAlpha = .44 * weight;
+        g.fillStyle = '#04204a';
+        g.beginPath();
+        g.ellipse(6*k, 2*k, (lateral ? 21 : 14)*k, 2.2*k, 0, 0, 2*PI);
+        g.fill();
+        if (quality >= .75) {
+          const shine = g.createLinearGradient(0,0,0,depth);
+          shine.addColorStop(0,'#062046');
+          shine.addColorStop(.46,tints[i]+'bf');
+          shine.addColorStop(1,tints[i]+'00');
+          g.fillStyle = shine;
+          g.globalAlpha = .34 * weight;
+          for (let j=0;j<9;j++) {
+            const w = (12 + 4 * sin(j * 1.7 + r.phase)) * k;
+            g.fillRect(6*k - w, j*depth/9 + k, w*2, depth/11);
+          }
+        }
+        g.restore();
       }
     }
     g.restore();
@@ -816,7 +840,7 @@ window.createIceTrack = function ($stage) {
       }
     }
     if (victory) {
-      for (let j = 0; j < 180; j++) {
+      for (let j = 0; j < 180 * quality; j++) {
         const v = frac(a * (0.18 + frac(j * 0.327) * 0.19) + j * 0.7352),
           x = ((j * 592.443) % 1650) + sin(t * 3 + j) * 46,
           y = v * 900 - 200;
@@ -831,7 +855,7 @@ window.createIceTrack = function ($stage) {
     }
     if (victory && a < 1.6) {
       for (let i = 0; i < 2; i++)
-        for (let j = 0; j < 82; j++) {
+        for (let j = 0; j < 82 * quality; j++) {
           let u = clamp(a * 0.85 - frac(j * 0.73) * 0.34),
             x = 16 + u * (0.14 + frac(j * 0.185)) * 660,
             y = 573 - u * (1300 + 400 * frac(j * 0.824)) + 1080 * u * u;
@@ -845,7 +869,7 @@ window.createIceTrack = function ($stage) {
         }
     }
     if (!victory)
-      for (let j = 0; j < 85; j++) {
+      for (let j = 0; j < 85 * quality; j++) {
         const x = frac(j * 0.2713 - 0.008 * t) * 1600,
           y = frac(j * j * 0.278 + t * (0.02 + 0.00021 * j)) * 600;
         ctx.fillStyle = 'rgba(255,255,255,' + (0.42 + 0.29 * sin(j + 0.65 * t)) + ')';
@@ -875,9 +899,34 @@ window.createIceTrack = function ($stage) {
     a.onfinish = () => (el.style.display = 'none');
   }
   const racers = [0, 1].map((i) => ({ x: 220, y: 381 + 137 * i, size: 0.77, pace: 0, energy: 0, goal: 220 }));
-  // Draw directly on the overlay when WebGL is disabled or its context is lost.
-  function fallback(r, i) {
+  // Use the same racing poses on machines without hardware acceleration.
+  // A numbered sprite is never reused for a different candidate number.
+  const sheets = [];
+  let sheetTimer;
+  function loadSheets() {
+    if (dead || gl || numbers[0] !== 1 || numbers[1] !== 2) return;
+    for (const i of [0, 1]) {
+      if (sheets[i]) continue;
+      const image = sheets[i] = new Image();
+      image.decoding = 'async';
+      image.onload = () => { if (!dead && !gl && !raf) restart(); };
+      image.src = 'track/racer-' + (i + 1) + '.webp';
+    }
+  }
+  function fallback(r, i, rig) {
     if (r.x > 1720) return;
+    const sheet = sheets[i];
+    if (numbers[i] === i + 1 && sheet?.naturalWidth === 2016 && sheet.naturalHeight === 2016) {
+      const top = rig.shot === 'overhead';
+      const pose = r.winner ? 4 : !r.pace ? 5 : top ? 3 : rig.shot === 'chase' ? 2 : rig.shot === 'wide' ? 1 : 0;
+      const frame = 24 * pose + Math.floor(24 * frac(r.phase / (2 * PI)));
+      const scale = r.size / (r.winner ? 2.08 : 2.68);
+      const y = r.winner ? 443 : top ? 464 : 532;
+      ctx.drawImage(sheet, (frame % 12)*168, Math.floor(frame/12)*168, 168, 168,
+        r.x - 288 * scale, r.y - y * scale, 576 * scale, 576 * scale);
+      return;
+    }
+    // Number-safe vector fallback while an atlas loads or if a file is missing.
     ctx.save();
     ctx.translate(r.x, r.y);
     ctx.scale(r.size, r.size);
@@ -906,13 +955,27 @@ window.createIceTrack = function ($stage) {
       arc(0, 15, 10, 24, dark);
       ctx.restore();
     }
-    arc(0, -56, 46, 44, tints[i]);
+    ctx.translate(0, -1.8 * r.pace * cos(r.phase*2));
+    ctx.rotate(.078 * r.pace * sin(r.phase));
+    function tint(y, radius) {
+      const m = ctx.createRadialGradient(-12, y-10, 1, 0, y, radius);
+      m.addColorStop(0, i ? '#ff6874' : '#579fff');
+      m.addColorStop(.68, tints[i]);
+      m.addColorStop(1, i ? '#831336' : '#0a2965');
+      return m;
+    }
+    arc(0, -51, 43, 40, dark);
+    arc(0, -58, 44, 37, 'white');
+    arc(0, -62, 45, 37, tint(-63,47));
     arc(0, -110, 48, 46, '#05163d');
     arc(7, -101, 37, 29, 'white');
     arc(0, -108, 5, 7, '#06123c');
     arc(24, -108, 5, 7, '#06123c');
+    arc(2, -111, 2, 2, 'white');
+    arc(26, -111, 2, 2, 'white');
     arc(14, -97, 10, 5, 'orange');
-    arc(0, -143, 48, 20, tints[i]);
+    arc(0, -138, 51, 26, tint(-145,55));
+    arc(-24, -152, 8, 1.5, '#99daff');
     arc(0, -144, 15, 15, 'white');
     ctx.font = '900 23px Arial';
     ctx.textAlign = 'center';
@@ -968,14 +1031,24 @@ window.createIceTrack = function ($stage) {
     gl = null;
     canvas.hidden = true;
   }
-  function lose() {
+  function lose(event) {
+    event.preventDefault();
     failed = true;
     dispose();
     restart();
   }
+  function restore() {
+    failed = false;
+    restart();
+  }
   canvas.addEventListener('webglcontextlost', lose);
+  canvas.addEventListener('webglcontextrestored', restore);
+
+  // Limit pixels BEFORE scaling. Otherwise 4K projectors run at the same
+  // maximum resolution even after the quality controller steps down.
+  const pixelBudget = () => min(gl ? 2048 : 1440, $stage.clientWidth * (window.devicePixelRatio || 1));
   function size() {
-    const target = max(1, min(2048, Math.round($stage.clientWidth * devicePixelRatio * quality)));
+    const target = max(1, Math.round(pixelBudget() * quality));
     if (width !== target) {
       width = target;
       for (const context of [g, ctx]) {
@@ -986,6 +1059,24 @@ window.createIceTrack = function ($stage) {
       gl?.resize(width);
     }
   }
+  function resetSamples() {
+    frameCost = pressure = stable = 0;
+  }
+  // Tolerate single stalls, but react to sustained high frame cost. Hysteresis
+  // prevents a projector switching resolutions continually near the threshold.
+  function adapt(elapsed) {
+    if (elapsed > 500 || elapsed <= 0) return;
+    frameCost += (elapsed - frameCost) * (1 - Math.exp(-elapsed/260));
+    pressure = frameCost > 26 ? pressure + elapsed : max(0, pressure - elapsed);
+    stable = frameCost < 19 ? stable + elapsed : 0;
+    if (pressure > 600 && quality > .5) {
+      quality = max(.5, quality - .25);
+    } else if (stable > 10000 && quality < 1) {
+      quality += .25;
+    } else return;
+    resetSamples();
+    size();
+  }
   function frame(now, immediate = false) {
     raf = 0;
     if (dead || document.hidden) return;
@@ -993,23 +1084,13 @@ window.createIceTrack = function ($stage) {
     if (moving) raf = requestAnimationFrame(frame);
     const elapsed = last === null ? 0 : now - last;
     if (!immediate && last !== null && elapsed < 8) return;
-    // Drop resolution on overloaded projectors. Restore it after a smooth interval.
-    if (!immediate && last !== null && elapsed < 500) {
-      slow = elapsed > 48 ? max(0, slow) + elapsed : elapsed < 24 ? min(0, slow) - elapsed : 0;
-      if (slow > 550 && quality > 0.62) {
-        quality = max(0.6, quality - 0.2);
-        slow = 0;
-        size();
-      }
-      if (slow < -7000 && quality < 1) {
-        quality = min(1, quality + 0.2);
-        slow = 0;
-        size();
-      }
+    if (introFilm.classList.contains('running')) {
+      last = null;
+      return;
     }
-    const dt = moving ? min(0.5, max(0, elapsed / 1000)) : 0;
+    if (!immediate && last !== null) adapt(elapsed);
+    const dt = moving ? min(.095, max(0, elapsed / 1000)) : 0;
     last = moving ? now : null;
-    if (introFilm.classList.contains('running')) return;
     const age = moving ? max(0, (now - entered) / 1000) : 6;
     const t = moving ? now / 1000 : 0;
     ctx.clearRect(0, 0, 1600, 900);
@@ -1024,16 +1105,18 @@ window.createIceTrack = function ($stage) {
     if (gl) {
       try {
         gl.frame(rig.positions, t, rig);
-        iceGlint(rig);
       } catch {
         failed = true;
         dispose();
+        loadSheets();
       }
     }
-    if (!gl)
-      rig.positions.forEach((r, i) => {
-        if (r.size) fallback(r, i);
-      });
+    if (!gl) {
+      for (const i of rig.positions[0].y < rig.positions[1].y ? [0,1] : [1,0]) {
+        const r = rig.positions[i];
+        if (r.size) fallback(r, i, rig);
+      }
+    }
     if (moving) spray(t, age, rig);
   }
   function stopEffects() {
@@ -1048,7 +1131,7 @@ window.createIceTrack = function ($stage) {
     if (dead || !numbers.length) return;
     if (!enabled() || document.hidden) {
       last = null;
-      slow = 0;
+      resetSamples();
       hideFilm();
       stopEffects();
     }
@@ -1061,6 +1144,11 @@ window.createIceTrack = function ($stage) {
         failed = true;
         dispose();
       }
+    }
+    clearTimeout(sheetTimer);
+    if (!gl) {
+      if (failed || reduce.matches) loadSheets();
+      else sheetTimer = setTimeout(loadSheets, 750);
     }
     size();
     if (last === null) previousShot = '';
@@ -1131,12 +1219,15 @@ window.createIceTrack = function ($stage) {
     },
     destroy() {
       dead = true;
+      clearTimeout(sheetTimer);
+      for (const sheet of sheets) sheet.onload = null;
       cancelAnimationFrame(raf);
       stopEffects();
       watch.disconnect();
       reduce.removeEventListener('change', restart);
       document.removeEventListener('visibilitychange', restart);
       canvas.removeEventListener('webglcontextlost', lose);
+      canvas.removeEventListener('webglcontextrestored', restore);
       hideFilm();
       introFilm.onerror = introFilm.onended = introFilm.onplaying = null;
       introFilm.removeAttribute('src');

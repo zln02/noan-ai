@@ -10,7 +10,7 @@
   letter-spacing: -0.04em;
   --blue: #0352ff;
   --coral: #fb284f;
-  --lime: #dbff43;
+  --accent: #b0f8ff;
   --black: #071737;
 }
 #stage * {
@@ -45,42 +45,91 @@
 #print {
   z-index: 3;
 }
-#mast {
-  display: flex;
-  align-items: center;
-  position: absolute;
-  top: 4.4%;
-  left: 3.4%;
-  right: 3.4%;
-  gap: 1.05cqw;
-  filter: drop-shadow(0 0.15cqw 0.15cqw #001234c2);
-  white-space: nowrap;
-  font-size: 2cqw;
+/* The channel sign and the credit share a safe area. Keep the centre free
+   for the live call, including on a 4:3 projector with letterboxing. */
+#stage #mast {
+  position:absolute;
+  inset: 3.85% 3.25% auto;
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  white-space:nowrap;
+  line-height:1;
 }
-#mast strong {
-  font-weight: 900;
-  letter-spacing: -0.045em;
+#stage .race-title { width:29%; }
+#stage #mast strong {
+  display:block;
+  width:100%;
+  font-size:1.95cqw;
+  line-height:1.23;
+  font-weight:900;
+  letter-spacing:-.038em;
+  text-shadow:0 .11em .4em #00102e;
+  padding-left:1.24cqw;
+  border-left:.36cqw solid #77efff;
 }
-#mast span {
-  border-left: 0.11cqw solid #fffb;
-  padding-left: 1cqw;
-  font-size: 1.77cqw;
+#stage #mast strong.long-title {
+  white-space:normal;
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+  font-size:1.42cqw;
+  line-height:1.16;
 }
+#stage[data-win] #mast strong { border-color:#ffe097; }
+#stage #chip {
+  margin:.65cqw 0 0 1.62cqw;
+  font:700 1.61cqw/1.24 Station, sans-serif;
+  color:#e4f4ff;
+  letter-spacing:-.01em;
+  text-shadow:0 .08em .2em #001333, 0 0 .5em #001333;
+}
+#stage .station-id { display:grid; justify-items:end; gap:.55cqw; }
 #mast small {
-  font-size: 1.54cqw;
-  margin-left: auto;
-  letter-spacing: -0.01em;
-  display: flex;
-  gap: 0.6cqw;
-  align-items: center;
+  display:flex;
+  align-items:center;
+  font-size:1.34cqw;
+  letter-spacing:0;
+  color:white;
+  border-radius:.42cqw;
+  overflow:hidden;
+  background:#06152eed;
+  box-shadow:0 0 0 .08cqw #e1f5ff42;
 }
-#mast small:before {
-  content: '';
-  width: 0.72cqw;
-  height: 0.72cqw;
-  border-radius: 50%;
-  background: var(--lime);
-  box-shadow: 0 0 1cqw #cdff32;
+#mast small b {
+  display:block;
+  padding:.59cqw .8cqw;
+  color:#031730;
+  background:#99f0fe;
+  font-weight:900;
+}
+#stage[data-practice] #mast small b { background:#ffda7b; }
+#mast small i {
+  display:flex;
+  align-items:center;
+  gap:.52cqw;
+  font-style:normal;
+  padding:0 .84cqw;
+  font-weight:700;
+}
+#mast small i:empty { display:none; }
+#mast small i::before {
+  content:'';
+  border-radius:50%;
+  background:#65eabb;
+  width:.52cqw;
+  height:.52cqw;
+}
+#stage .voice-credit { display:none; }
+.clova-credit #stage .voice-credit {
+  display:block;
+  padding-right:.1cqw;
+  color:#f1f6ff;
+  font:700 1.12cqw/1.22 Station, system-ui, sans-serif;
+  letter-spacing:.006em;
+  text-shadow:0 .08em .25em #000819,0 0 .56em #00112b;
+}
+#stage #print {
+  background:linear-gradient(180deg,rgba(3,14,37,.83),rgba(3,17,42,.63) 9%,rgba(7,26,54,.21) 15%,transparent 21%);
 }
 #flash {
   position: absolute;
@@ -104,7 +153,7 @@
 }
 #flash em {
   font-size: 2.4cqw;
-  color: var(--lime);
+  color: var(--accent);
   display: block;
   letter-spacing: -0.045em;
   margin-top: 0.8cqw;
@@ -132,9 +181,9 @@
   letter-spacing: -0.045em;
   white-space: nowrap;
   padding: 0.68cqw 2.8cqw 0.57cqw;
-  background: var(--lime);
+  background: var(--accent);
   color: #061432;
-  clip-path: polygon(1.4cqw 0, calc(100% - 1.4cqw) 0, 100% 100%, 0 100%);
+  clip-path: polygon(1.15cqw 0, calc(100% - 1.15cqw) 0, 100% 100%, 0 100%);
   z-index: 1;
 }
 #match {
@@ -250,7 +299,7 @@
   letter-spacing: 0.004em;
   transform: skew(-7deg) scaleX(0.95);
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 0.26cqw 0 #0719324a;
+  text-shadow: 0 .035em .05em #041b4040;
   white-space: nowrap;
   margin-bottom: 0.17cqw;
 }
@@ -270,14 +319,14 @@
   gap: 1.45cqw;
   align-items: center;
   position: relative;
-  background: #051430;
+  background: #07162e;
   padding: 0 3.45cqw;
   font-size: 1.93cqw;
   letter-spacing: -0.025em;
   white-space: nowrap;
 }
 #ratio {
-  color: var(--lime);
+  color: var(--accent);
 }
 #count {
   font-variant-numeric: tabular-nums;
@@ -285,13 +334,13 @@
 #track {
   height: 0.7cqw;
   position: relative;
-  background: #364765;
+  background: #304765;
   flex: 1;
   overflow: hidden;
-  transform: skew(-12deg);
+  border-radius:.16cqw;
 }
 #track div {
-  background: var(--lime);
+  background: var(--accent);
   height: 100%;
   transform-origin: left;
   transition: transform 0.45s ease;
@@ -307,20 +356,8 @@
   );
 }
 #bad {
-  color: #cedbf5;
+  color: #e1eeff;
   font-size: 1.78cqw;
-}
-#chip {
-  position: absolute;
-  left: 3.45%;
-  top: 15%;
-  background: #061836f5;
-  color: white;
-  font-size: 1.75cqw;
-  padding: 0.74cqw 1.18cqw;
-  letter-spacing: -0.01em;
-  transform: skew(-9deg);
-  border-left: 0.4cqw solid var(--lime);
 }
 #stage[data-win] #chip,
 #chip:empty,
@@ -383,7 +420,7 @@
     #0061f3 0% 27%,
     white 27% 28%,
     #12295a 28% 60%,
-    var(--lime) 60% 69%,
+    var(--accent) 60% 69%,
     #fff 69% 70%,
     #f62548 70% 100%
   );
@@ -422,22 +459,6 @@
 #opener.running {
   visibility: visible;
 }
-#mast {
-  top: 3.5%;
-  font-size: 1.94cqw;
-}
-#mast span {
-  font-size: 1.75cqw;
-}
-#mast small {
-  font-weight: 800;
-  font-size: 1.58cqw;
-}
-#chip {
-  top: 11.45%;
-  font-size: 1.8cqw;
-  letter-spacing: -0.025em;
-}
 #flash {
   top: 4.3%;
   font-size: 4.75cqw;
@@ -459,24 +480,28 @@
 }
 #flag {
   font-weight: 900;
-  font-size: 2.31cqw;
+  font-size: 2.14cqw;
   padding: 0.57cqw 2.6cqw 0.54cqw;
   letter-spacing: -0.02em;
 }
 #match:before {
-  background: linear-gradient(105deg, #042c8d, #0349e2 68%, #0035b6);
+  background:
+    linear-gradient(112deg, transparent 62%, #bedfff1c 62.3%, transparent 75%),
+    linear-gradient(104deg, #092664, #0743b1 59%, #0065dc);
 }
 #match:after {
-  background: linear-gradient(105deg, #ae0934, #dc143b 30%, #a80032);
+  background:
+    linear-gradient(112deg, transparent 9%, #ffdcc818 9.3%, transparent 24%),
+    linear-gradient(104deg, #e32944, #b20936 46%, #740e30);
 }
 #match {
-  border-top: 0.23cqw solid #e5f2ff;
+  border-top: 0.17cqw solid #dcf3ff;
 }
 #match .team {
   gap: 0.15cqw;
 }
 #match .stats {
-  font-size: 2.73cqw;
+  font-size: 2.61cqw;
   font-weight: 800;
   letter-spacing: -0.035em;
 }
@@ -523,7 +548,7 @@
 }
 #stage[data-mode='turn'] #flash {
   top: 3.3%;
-  color: #edff95;
+  color: #ffedaa;
   font-size: 5.45cqw;
 }
 #stage[data-mode='turn'] #flash :is(span, h1) {
@@ -573,7 +598,7 @@
   opacity: 1;
 }
 #stage[data-mode='turn'] #flag {
-  background: linear-gradient(90deg, #fff, #ecff6c 27% 70%, #fff);
+  background: linear-gradient(90deg, #fff3ca, #ffdc79 30% 70%, #fff3ca);
 }
 #stage[data-mode='turn'] #match:before,
 #stage[data-mode='turn'] #match:after {
@@ -591,7 +616,7 @@
   content: '';
   display: block;
   height: 0.25cqw;
-  background: linear-gradient(90deg, transparent, #e7ff48, transparent);
+  background: linear-gradient(90deg, transparent, #ffe099, transparent);
   animation: popunderline 0.54s both;
 }
 @keyframes popunderline {
@@ -778,10 +803,10 @@
   gap: 1.48cqw;
 }
 #stage #match .team:first-child {
-  padding: 0 1.9cqw 0 2.2cqw;
+  padding: 0 1.6cqw 0 3.25cqw;
 }
 #stage #match .team:nth-child(2) {
-  padding: 0 2.2cqw 0 1.9cqw;
+  padding: 0 3.25cqw 0 1.6cqw;
 }
 #stage #match .members span {
   font-size: 1.65cqw;
@@ -789,7 +814,7 @@
   margin-bottom: 0.08cqw;
 }
 #stage #match .members strong {
-  font-size: 2.78cqw;
+  font-size: 2.72cqw;
   color: white;
   font-weight: 900;
 }
@@ -856,26 +881,6 @@
   left: 12.4cqw;
   right: auto;
 }
-#stage #mast strong {
-  max-width: 29%;
-  text-align: left;
-}
-#stage #mast small {
-  font-size: 1.47cqw;
-}
-.rink:not(.vs-offline) #stage #mast small:before {
-  display: block;
-}
-#stage #mast small {
-  background: #051435c9;
-  border-radius: 0.5cqw;
-  padding: 0.52cqw 0.88cqw;
-}
-#stage #chip {
-  top: 10.05%;
-  font-size: 1.68cqw;
-  padding: 0.54cqw 1cqw;
-}
 #stage #flash.tv-victory {
   display: block;
   z-index: 1;
@@ -922,36 +927,26 @@
   font-size: 2cqw;
   line-height: 1;
   gap: 1.65cqw;
-  padding: 0 2.6cqw;
+  padding: 0 3.25cqw;
 }
 #stage #bad {
-  font-size: 1.94cqw;
-  color: white;
+  font-size: 1.76cqw;
+  color: #d0ddf1;
 }
 #stage #track {
-  height: 0.91cqw;
+  height: 0.79cqw;
 }
-.rink.vs-offline #mast small {
-  background: #a71921;
-  color: white;
-}
-.rink.vs-offline #mast small:before {
-  display: none;
-}
-.rink.vs-offline #stage #chip {
-  background: #8a122d;
-}
-.rink.vs-offline #stage:after {
-  content: '연결 끊김 · 마지막 저장 기준';
-  display: block;
-  position: absolute;
-  top: 11.5%;
-  right: 3.35%;
-  background: #8d1734;
-  color: #fff;
-  font-size: 1.66cqw;
-  z-index: 5;
-  padding: 0.65cqw 0.92cqw;
+.rink.vs-offline #mast small i::before { background:#ff937d; }
+.rink.vs-offline #stage #chip { display:none; }
+.rink.vs-offline #stage .race-title::after {
+  content:'마지막 저장 기준';
+  display:inline-block;
+  margin-top:.52cqw;
+  background:#9e2534;
+  color:white;
+  padding:.49cqw .78cqw;
+  font-size:1.56cqw;
+  border-radius:.32cqw;
 }
 .vscreen.tv.rink:fullscreen {
   --controls: 0px;
@@ -1080,9 +1075,6 @@
 }
 
 /* The title can contain the school year. Reserve the middle for the live call. */
-#stage #mast strong {
-  flex: 0 1 auto;
-}
 #stage #flash:not(.tv-victory) > span {
   max-width: none;
 }
@@ -1108,16 +1100,16 @@
   background: linear-gradient(172deg, #fff1, transparent 46%, #0001);
 }
 #stage #match .members {
-  gap: 1.08cqw;
+  gap: .84cqw;
 }
 #stage #match .members span {
   font-weight: 700;
   letter-spacing: -0.02em;
   font-size: 1.5cqw;
-  color: #f2f6ff;
+  color: #e2efff;
 }
 #stage #match .points span {
-  font-size: 1.86cqw;
+  font-size: 1.78cqw;
 }
 #stage #match .points:not(.lane-num) {
   flex-basis: 8cqw;
@@ -1237,23 +1229,17 @@
     transparent 74%
   );
 }
-#stage #mast small {
-  letter-spacing: 0;
-}
 #stage #meter #bad:empty {
   display: none;
 }
 #stage #track div {
-  background: linear-gradient(90deg, #c4f826, #efff85);
+  background: linear-gradient(90deg, #2dc7f2, #b0f8ff);
 }
 #stage[data-win] #ratio {
   color: #ffe082;
 }
 #stage[data-win] #track div {
   background: linear-gradient(90deg, #f3b144, #ffe99b);
-}
-#stage #mast small:before {
-  flex: none;
 }
 .vscreen.tv.rink #air-panel .air-source {
   color: #bdffeb;
@@ -1348,14 +1334,6 @@
 }
 
 .tv #air-panel .air-feedback { overflow-wrap:anywhere }
-.vscreen.tv.clova-credit #stage::before {
-  display:block;
-  content:"CLOVA Dubbing · 조수빈 AI"; position:absolute; z-index:55;
-  right:3.4%; top:7.8%; left:auto; bottom:auto; width:auto; height:auto;
-  color:white; opacity:1; background:#061832bc; border-radius:5px; padding:.2em .55em;
-  font:600 clamp(10px,1vw,22px)/1.35 system-ui,sans-serif; pointer-events:none;
-}
-
 /* Keep both volume controls in view on the projector. */
 .vscreen.tv.rink #air-panel {
   width: min(380px, 92vw);

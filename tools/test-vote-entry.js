@@ -59,12 +59,19 @@ async function paper(page) {
 // A missing film or 3D engine must never block the count or announce early.
 async function broadcast(browser) {
   const page = await open(browser, 1280, "no-preference");
+  const sheets = new Set();
+  page.on("response", r => {
+    const name = new URL(r.url()).pathname;
+    if (/\/track\/racer-[12]\.webp$/.test(name) && r.ok()) sheets.add(name);
+  });
   await page.route("**/opening.mp4", route => route.abort());
   await page.goto(base + "#demo");
   await page.waitForSelector(".air-toggle");
   await page.evaluate(() => document.querySelector(".vscreen").dispatchEvent(new Event("broadcast-start")));
   await page.setViewportSize({width:1280,height:720});
   await page.waitForSelector(".lane-num", {timeout:15000});
+  assert.equal(await page.innerText("#mast small b"), "연습 방송");
+  assert.equal(sheets.size, 2, "Both racers need a fallback when Three.js is unavailable");
   const fits = await page.evaluate(() => {
     const bounds = selector => document.querySelector(selector).getBoundingClientRect();
     return bounds("#mast").top >= 0 && bounds(".vs-head").height === 0 &&
@@ -90,6 +97,13 @@ async function recordings(browser) {
   assert.deepEqual(audio, []);
   await page.click("a.preview");
   await page.waitForSelector('.air-toggle[aria-pressed="true"]', {timeout:15000});
+  await page.waitForSelector(".voice-credit:visible");
+  assert.ok(await page.evaluate(() => {
+    const rect = s => document.querySelector(s).getBoundingClientRect();
+    const credit = rect(".voice-credit");
+    return credit.top >= rect("#mast small").bottom && credit.right <= rect("#stage").right
+      && credit.left > rect("#flash").right;
+  }), "Keep the narrator credit below the channel status and clear of the headline");
   assert.equal(audio.length,34);
   assert.equal(new Set(audio).size,34);
   assert.ok(audio.every(file=>file.startsWith("/studio/vote/broadcast/")));
