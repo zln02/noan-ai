@@ -35,6 +35,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
   const sum = s => s.counts.reduce((a,b)=>a+b,0);
   let device, data, info, busy=false, reading=false, timer, watching, pending, editVersion, readyVersion;
   let connected=false, lastAck="", stopped=false;
+  const revisionReasons={entry:"처음 입력한 숫자 오류",recount:"투표지 다시 세기",register:"서명 명부 재확인"};
   const tapDelay=650;
   let cooling=false;
   const piles=()=>[...info.teams.map(t=>"기호 "+t.no+"번"),"무효표","따로 확인"];
@@ -302,7 +303,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
         <p class="tap-help">같은 줄의 <b>−1</b>로 이 기기에서 방금 센 표를 취소해요.</p>
         <details><summary>두 곳에 찍었거나 도장이 없으면?</summary><p>「따로 확인」을 누르고 다른 표와 섞이지 않게 보관하세요. 학교 규정에 따라 선관위가 함께 판단해요. 무효로 결정된 표만 「무효표」로 세세요.</p></details></section>
         ${admin?'<section class="sheet manage"><div class="barline"><h2>선관위 관리</h2>'+button("pause","입력 멈추기","outline")+'</div><p id="reconcile"></p>'+
-        '<div id="holds"></div>'+deductPanel()+'<details><summary>잘못 센 표 옮기기</summary><p>이미 센 표 한 장의 분류를 고칩니다. 전체 장수는 그대로예요.</p><div id="correction"></div></details>'+connections()+'</section>':""}`;
+        '<div id="holds"></div>'+revisionPanel()+deductPanel()+'<details><summary>잘못 센 표 옮기기</summary><p>이미 센 표 한 장의 분류를 고칩니다. 전체 장수는 그대로예요.</p><div id="correction"></div></details>'+connections()+'</section>':""}`;
     }else{
       const tie=data.counts[0]===data.counts[1];
       const balanced=data.signed===data.papers && sum(data)===data.papers && data.counts[3]===0;
@@ -345,12 +346,92 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
         return change(op,{pin});
       },e);
     }
+    if($("#revise"))bindRevision();
     if($("#correction")){
       const opts=piles().slice(0,3).map((v,i)=>'<option value="'+labels[i]+'">'+v+'</option>').join("");
       $("#correction").innerHTML='<div class="pair"><label>잘못 누른 곳<select id="from">'+opts+'</select></label><label>옮길 곳<select id="to">'+opts+'</select></label></div>'+button("correct","한 장 옮기기","wide");
       $("#to").selectedIndex=1;
     }
     window.scrollTo(0,0);
+  }
+  function revisionPanel(){
+    const options=Object.entries(revisionReasons).map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join("");
+    return '<p id="revised" role="status" hidden></p><details id="revision"><summary>개표 장수 정정</summary>'+
+      '<div id="revise-stop"><p>시작할 때 입력한 서명 수와 투표지 수를 고칩니다. 이미 센 표는 그대로 남아요.</p>'+
+      button("stop-all","입력 멈추기","wide outline")+'</div>'+
+      '<form id="revise" hidden autocomplete="off"><p id="revise-current"></p>'+
+      '<div class="pair">'+input("signed","명부 서명 (명)","",num)+input("papers","투표지 (장)","",num)+'</div>'+
+      '<p role="status" id="revise-preview"></p>'+
+      '<label>정정 사유<select name="reason" required><option value="">사유 선택</option>'+options+'</select></label>'+
+      pinField("선관위 번호 다시 입력")+
+      '<label class="check"><input type="checkbox" required name="agreed">명부와 투표지를 다시 확인했어요.</label>'+
+      '<p id="revise-error" role="alert" hidden></p>'+submit("장수 정정하기")+
+      '<p>기존 득표는 유지되고 정정 사유와 변경 전후 장수가 기록돼요. 저장 후에도 입력은 멈춰 있어요.</p></form></details>';
+  }
+  function bindRevision(){
+    const form=$("#revise"), f=form.elements;
+    const reset=()=>{form.reset();$("#revise-error").hidden=true};
+    $("#revision").ontoggle=e=>{if(!e.target.isConnected)return;if(!e.target.open)reset(); controls()};
+    form.oninput=e=>{
+      if(["signed","papers","reason"].includes(e.target.name))f.agreed.checked=false;
+      $("#revise-error").hidden=true;
+      controls();
+    };
+    form.onkeydown=e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();e.target.blur()}};
+    form.onsubmit=e=>{
+      e.preventDefault();
+      const version=+form.dataset.version, signed=+f.signed.value, papers=+f.papers.value;
+      if(busy||pending||!connected||!data.paused||version!==data.version||form.querySelector("button").disabled)return;
+      const reason=f.reason.value,pin=f.pin.value,previous=data.papers;
+      f.pin.value="";
+      run(async()=>{
+        const r=await boardCall("vote_room_revise",{p:{id,device,version,signed,papers,reason,pin}});
+        if(!r?.ok){
+          // A lost response might already be committed. Re-read, never repeat this write.
+          if(!r||r.reason==="changed")await update(await api({op:"read"}));
+          if(!$("#revise")||!data.paused)return;
+          const error=$("#revise-error");
+          error.hidden=false;
+          error.textContent=why[r?.reason]||"저장 여부를 확인할 수 없어요. 연결 후 현재 장수와 기록을 먼저 확인하세요.";
+          error.scrollIntoView({block:"nearest"});
+          return;
+        }
+        await update(r);
+        if(!$("#revision"))return;
+        $("#revision").open=false;
+        $("#revised").hidden=false;
+        $("#revised").textContent=previous+"장 → "+papers+"장 정정 완료. 확인 후 「다시 시작」을 누르세요.";
+        $('[data-act="pause"]').focus();
+      });
+    };
+  }
+  function revisionControls(locked){
+    const form=$("#revise"), f=form.elements;
+    $("#revise-stop").hidden=data.paused;
+    form.hidden=!data.paused;
+    if(form.dataset.version!==String(data.version)){
+      const stale=form.dataset.version && (f.signed.value||f.papers.value);
+      form.reset();
+      form.dataset.version=data.version;
+      $("#revised").hidden=true;
+      $("#revise-error").hidden=!stale;
+      if(stale)$("#revise-error").textContent="다른 입력이 반영됐어요. 장수를 다시 확인해 주세요.";
+      $("#revise-current").textContent="기준 "+data.papers+"장 · 이미 센 표 "+sum(data)+"장 · 전체 "+data.eligible+"명";
+    }
+    const s=+f.signed.value, b=+f.papers.value;
+    const hint=![s,b].every(n=>Number.isInteger(n)&&n>0)?"무효표를 포함해 실제 투표지를 세어 주세요.":
+      s!==b?"서명 수와 투표지 수가 달라요. 다시 확인해 주세요.":
+      b>data.eligible?"전체 "+data.eligible+"명보다 많아요.":
+      b<sum(data)?"이미 "+sum(data)+"장을 셌어요. 중복 입력이 있는지 확인하세요.":
+      b===data.papers?"현재 기준과 같은 장수예요.":"";
+    const preview=$("#revise-preview");
+    const text=hint||data.papers+"장 → "+b+"장 · 남은 표 "+(b-sum(data))+"장";
+    if(preview.textContent!==text)preview.textContent=text;
+    preview.classList.toggle("valid",!hint);
+    const submit=form.querySelector("button");
+    submit.disabled=locked||!data.paused||!!hint||!f.reason.value||!validElectionPin(f.pin.value)||!f.agreed.checked;
+    const title=hint?"장수 정정하기":b+"장으로 정정하기";
+    if(submit.textContent!==title)submit.textContent=title;
   }
   function deductPanel(){
     return '<details id="deduct"><summary>두 번 센 표 빼기</summary>'+
@@ -364,7 +445,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
   function deductionControls(locked){
     $("#stop-first").hidden=data.paused;
     $("#pick-one").hidden=!data.paused;
-    $('[data-act="stop-all"]').disabled=locked;
+    for(const b of app.querySelectorAll('[data-act="stop-all"]'))b.disabled=locked;
     const pile=$("#pile");
     if(pile.dataset.version!==String(data.version)){
       pile.value=""; pile.dataset.version=data.version;
@@ -430,7 +511,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     $(".tally").classList.toggle("freeze",data.paused||!connected);
     $(".tally").classList.toggle("saving",busy);
     $("#total").textContent="전체 "+n+" / "+data.papers+"장";
-    $("#remain").textContent="남은 표 "+left+"장"; $("progress").value=n;
+    $("#remain").textContent="남은 표 "+left+"장"; $("progress").max=data.papers; $("progress").value=n;
     $("#mine").textContent="기기 "+data.mine.num+"번 · 내 입력 "+data.mine.subtotal+"장";
     const notice=!connected?"연결을 확인하세요":data.paused?"선관위가 멈췄어요":pending?"저장 확인 중":lastAck||(done?"입력을 마쳤어요.":"한 장씩 누르고 저장 완료를 확인하세요.");
     if($("#ack").textContent!==notice)$("#ack").textContent=notice;
@@ -452,6 +533,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     if(mode!=="chair" || !data.mine.admin)return;
     const locked=busy||!!pending||!connected;
     deductionControls(locked);
+    revisionControls(locked);
     $('[data-act="pause"]').disabled=locked;
     const pause=$('[data-act="pause"]');
     if(pause.dataset.paused!==String(data.paused)){
@@ -464,7 +546,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     if(newlyDone && !review.hidden && !document.hidden && !$(".codes")?.matches(":not([hidden])")
       && $(".count-list").getBoundingClientRect().bottom>0)
       $(".review-actions").scrollIntoView({block:"nearest"});
-    $("#reconcile").textContent=left?"아직 세지 않은 표가 "+left+"장 남았어요.":hold?"따로 둔 표 "+hold+"장을 확인해 주세요.":"서명, 종이, 센 표 수가 모두 맞아요.";
+    $("#reconcile").textContent=data.paused?"입력 멈춤 · "+n+"장 집계 / 기준 "+data.papers+"장":left?"아직 세지 않은 표가 "+left+"장 남았어요.":hold?"따로 둔 표 "+hold+"장을 확인해 주세요.":"서명, 종이, 센 표 수가 모두 맞아요.";
     const html=hold?'<h2>따로 둔 표 '+hold+'장</h2><p>선관위가 함께 보고 한 장씩 옮겨 주세요.</p><div class="choices">'+
       [...info.teams.map(t=>"기호 "+t.no+"번"),"무효표"].map((s,i)=>button("to-"+labels[i],s)).join("")+"</div>":"";
     if($("#holds").dataset.count!==String(hold)) {$("#holds").innerHTML=html;$("#holds").dataset.count=hold}
@@ -624,9 +706,19 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       const r=await api({op:"read",log:true});if(!r?.ok)return message("연결을 확인해 주세요.");
       const el=document.createElement("a");
       const words={a:"기호 "+info.teams[0].no+"번",b:"기호 "+info.teams[1].no+"번",hold:"따로 확인",invalid:"무효",remove:"중복 한 장 빼기",undo:"내 입력 취소",review:"최종 확인",edit:"정보 수정",pause:"일시정지",resume:"재개",announce:"당선 발표",correct:"정정",resolve:"판정",count:"입력",reopen:"다시 세기",start:"시작"};
-      const lines=[["채널","구분","서명 인원","종이 수","순서","처리 시각 (한국)","기기","처리 내용",words.a,words.b,"무효","따로 확인"],
-        ...(r.log||[]).map(([v,n,action,counts,t])=>[code(),r.practice?"연습":"실전",r.signed,r.papers,v,
-          new Date(t).toLocaleString("sv-SE",{timeZone:"Asia/Seoul"}),n,action.split("/").map(x=>words[x]).join(" → "),...counts])];
+      // Walk backwards so pre-revision rows show the totals in force at the time.
+      let target=r.papers;
+      const rows=[...(r.log||[])].reverse().map(([v,n,action,counts,t])=>{
+        const parts=action.split("/");
+        const revision=parts[0]==="revise";
+        const desc=revision?"개표 장수 정정 "+parts[1]+"장 → "+parts[2]+"장":parts.map(x=>words[x]).join(" → ");
+        const row=[code(),r.practice?"연습":"실전",target,target,v,
+          new Date(t).toLocaleString("sv-SE",{timeZone:"Asia/Seoul"}),n,desc,...counts,revision?revisionReasons[parts[3]]:""];
+        if(revision)target=+parts[1];
+        if(action==="start")target=null;
+        return row;
+      }).reverse();
+      const lines=[["채널","구분","서명 인원","종이 수","순서","처리 시각 (한국)","기기","처리 내용",words.a,words.b,"무효","따로 확인","정정 사유"],...rows];
       el.href=URL.createObjectURL(new Blob(["\uFEFF"+lines.map(row=>row.join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}));
       el.download="개표기록-"+code()+".csv";el.click();setTimeout(()=>URL.revokeObjectURL(el.href),3000);
     });

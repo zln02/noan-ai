@@ -30,7 +30,8 @@ def rpc(db, op, device=None, **fields):
         request.setdefault("epoch",0)
     if device is not None:
         request["device"] = device
-    query = "select public.vote_room_remove(%s)" if op == "remove" else "select public.vote_room(%s)"
+    query = {"remove": "select public.vote_room_remove(%s)",
+             "revise": "select public.vote_room_revise(%s)"}.get(op, "select public.vote_room(%s)")
     result = db.execute(query, (Jsonb(request),)).fetchone()[0]
     assert isinstance(result, dict), (op, result)
     return result
@@ -235,12 +236,69 @@ def check_pin_upgrade(db):
     print("PASS existing channel, four or more digits, leading zero, long PIN, malformed PIN, lockout")
 
 
+def check_revision(db, uri):
+    v = ok(rpc(db, "create", OWNER, admin=ADMIN, join=JOIN, pin=PIN, labels=LABELS,
+               practice=False, eligible=63), "ready")
+    ok(rpc(db, "join", A, join=JOIN, pin=PIN), "ready")
+    ok(rpc(db, "join", OTHER_ADMIN, admin=ADMIN, pin=PIN), "ready")
+    fields = dict(op="revise", signed=58, papers=58, reason="recount", pin=PIN)
+    reject(rpc(db, **fields, device=OWNER, version=v))
+    v = ok(rpc(db, "start", OWNER, signed=63, papers=63, version=v), "counting")
+    for i, kind in enumerate(("a", "hold", "invalid"), 1):
+        v = ok(rpc(db, "count", A, kind=kind, seq=i), "counting")
+    reject(rpc(db, **fields, device=OWNER, version=v))
+    v = ok(rpc(db, "pause", OWNER, version=v), "counting")
+    job = dict(fields, device=OWNER, version=v)
+    for dev in (None, UNKNOWN, A):
+        reject(rpc(db, **dict(job, device=dev)))
+    for x in (None, "58", 58.5, False, 0, 2, -4, 63, 64, 10**100):
+        reject(rpc(db, **dict(job, signed=x, papers=x)))
+    for bad in (dict(signed=59), dict(papers=None), dict(reason=""), dict(reason="free text"),
+                dict(reason=None), dict(version=v-1), dict(pin=None)):
+        reject(rpc(db, **dict(job, **bad)))
+    for _ in range(5):
+        assert rpc(db, **dict(job, pin=WRONG))["reason"] == "pin"
+    assert rpc(db, **job)["reason"] == "locked"
+    assert rpc(db, "join", A, join=JOIN, pin=PIN)["reason"] == "locked"
+    db.execute("reset role")
+    db.execute("update private.vote_room set blocked_until=now()-interval '1 minute'")
+    db.execute("set role anon")
+    assert board(db, "counting", [1,0,1,1]) == v
+    results = race(uri, job, dict(job,device=OTHER_ADMIN))
+    assert sorted(x["ok"] for x in results) == [False, True]
+    reject(rpc(db, **job))
+    state = rpc(db, "read", OWNER, log=True)
+    v = ok(state, "counting", [1,0,1,1])
+    assert state["signed"] == state["papers"] == 58 and state["paused"]
+    assert state["eligible"] == 63 and state["epoch"] == 2
+    assert [row[2] for row in state["log"] if row[2].startswith("revise/")] == ["revise/63/58/recount"]
+    assert "log" not in rpc(db,"read",A,log=True)
+    assert "log" not in rpc(db,"read",log=True)
+    reject(rpc(db, "count", A, kind="a", seq=4, epoch=2))
+    v = ok(rpc(db, **dict(job, signed=59, papers=59, reason="entry", version=v)), "counting")
+    v = ok(rpc(db, **dict(job, signed=3, papers=3, reason="register", version=v)), "counting")
+    v = ok(rpc(db, "resume", OWNER, version=v), "counting")
+    reject(rpc(db, "review", OWNER, version=v))
+    v = ok(rpc(db, "resolve", OWNER, kind="a", version=v), "counting", [2,0,1,0])
+    v = ok(rpc(db, "review", OWNER, version=v), "review")
+    reject(rpc(db, **dict(job, version=v)))
+    v = ok(rpc(db, "announce", OWNER, pin=PIN, version=v), "announced")
+    reject(rpc(db, **dict(job, version=v)))
+    assert board(db, "announced", [2,0,1,0]) == v
+    print("PASS paused revision, PIN lockout, chair only, simultaneous edits, history, holds, final lock")
+
+
 def check(uri):
     with connect(uri) as db:
         LIVE["install"](db)
         db.execute(MIGRATION.read_text())
         db.execute((MIGRATION.parent / "20261217201000_vote_room_remove.sql").read_text())
         check_pin_upgrade(db)
+        db.execute((MIGRATION.parent / "20261220154500_vote_room_revise.sql").read_text())
+        db.execute("set role anon")
+        check_revision(db, uri)
+        db.execute("reset role")
+        db.execute("truncate private.vote_room cascade")
         db.execute("set role anon")
         check_ready(db)
         check_counts(db, uri)

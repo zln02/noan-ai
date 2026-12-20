@@ -117,3 +117,18 @@
   .paper-room .pr main .tally .tally-row .plus {gap:5px;padding-inline:6px}
   .paper-room .pr main .tally .tally-row .plus .candidate-line>span>small {min-height:2.52em;display:grid;align-items:center}
 }
+
+@media screen {
+  .pr #revision[open] {padding-bottom:8px}
+  .pr #revision[open] summary {color:var(--blue)}
+  .pr #revise label {display:block}
+  .pr #revise label.check {display:flex}
+  .pr #revise .pair {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .pr #revise .pair label {margin:0}
+  .pr #revise-current {color:var(--ink);font-weight:700}
+  .pr :is(#revise-preview,#revise-error,#revised) {padding:12px;border-radius:12px;word-break:keep-all;color:#784009;background:#fff2db}
+  .pr :is(#revise-preview.valid,#revised) {color:#0d664f;background:#e5f7ef;font-weight:700}
+  .pr #revise-error {color:#932810;background:#fff1ed}
+  .pr #revise button {min-height:52px}
+  .pr .manage [data-act=pause] {scroll-margin-block:90px}
+}

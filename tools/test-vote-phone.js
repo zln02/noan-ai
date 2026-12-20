@@ -24,6 +24,15 @@ function reply(p){
   }
   const mine=operators.get(p.device);
   if(!mine) return {...election,counts:election.phase==="review"?null:election.counts,updated:new Date()};
+  if(["pause","resume","revise"].includes(p.op)){
+    assert(mine.admin && p.version===election.version);
+    if(p.op==="revise"){
+      if(p.pin!==pin)return {ok:false,reason:"pin"};
+      assert(election.paused && p.papers===p.signed && p.reason==="recount");
+      election.papers=election.signed=p.papers;
+    }else election.paused=p.op==="pause";
+    election.version++;
+  }
   if(["start","review","announce","reopen"].includes(p.op)){
     if(!mine.admin) throw Error("Counter attempted to manage a room");
     if(p.op==="announce" && p.pin!==pin) return {ok:false,reason:"pin"};
@@ -47,11 +56,13 @@ async function open(browser,url,width){
   await page.addInitScript(()=>Object.defineProperty(navigator,"clipboard",{value:{writeText:async v=>{window.saved=v}}}));
   await page.route("**/*",async r=>{
     const req=r.request(), u=new URL(req.url());
-    if(u.pathname==="/rest/v1/rpc/vote_room") {
+    if(["/rest/v1/rpc/vote_room","/rest/v1/rpc/vote_room_revise"].includes(u.pathname)) {
       const headers={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"POST, OPTIONS"};
       headers["access-control-allow-headers"]="authorization,apikey,content-type";
       if(req.method()==="OPTIONS")return r.fulfill({status:204,headers});
-      return r.fulfill({json:reply(req.postDataJSON().p),headers});
+      const args=req.postDataJSON().p;
+      if(u.pathname.endsWith("_revise"))args.op="revise";
+      return r.fulfill({json:reply(args),headers});
     }
     if(u.origin!=="https://vote.test" || req.method()!=="GET") {errors.push(u.pathname);return r.abort();}
     const file=path.join(root,u.pathname);
@@ -104,6 +115,9 @@ async function check(page,name){
     await phone.fill("#start [name=papers]","1");
     assert.ok(await phone.isDisabled("#start button"));
     await phone.fill("#start [name=papers]",papersBefore);
+    // Start one short and correct the number after two ballots, from the chair phone.
+    await phone.fill("#start [name=signed]","4");
+    await phone.fill("#start [name=papers]","4");
     await phone.check("#start input[type=checkbox]");
     await phone.tap("#start button");
     await phone.waitForSelector(act("a"));
@@ -128,7 +142,44 @@ async function check(page,name){
       });
     });
     await screen.setViewportSize({width:1280,height:844});
-    for(const [p,a] of [[phone,"a"],[helper,"b"],[phone,"a"],[helper,"b"],[phone,"b"]]){
+    const steps=[[phone,"a"],[helper,"b"],[phone,"a"],[helper,"b"],[phone,"b"]];
+    for(const [index,[p,a]] of steps.entries()){
+      if(index===2){
+        await phone.bringToFront();
+        await phone.waitForFunction(()=>document.querySelector("#total").textContent==="전체 2 / 4장");
+        assert.equal(await helper.locator("#revision").count(),0);
+        await phone.tap("#revision summary");
+        await phone.tap("#revise-stop button");
+        await phone.waitForSelector("#revise input[name=signed]");
+        const field=name=>"#revise [name="+name+"]";
+        await phone.fill(field("signed"),"1");
+        await phone.fill(field("papers"),"1");
+        assert.match(await phone.innerText("#revise-preview"),/이미 2장/);
+        await phone.fill(field("signed"),"5");
+        assert.match(await phone.innerText("#revise-preview"),/달라요/);
+        await phone.fill(field("papers"),"5");
+        await phone.selectOption(field("reason"),"recount");
+        await phone.check(field("agreed"));
+        await phone.fill(field("pin"),"1111");
+        await phone.press(field("pin"),"Enter");
+        assert.equal(election.papers,4);
+        await phone.tap("#revise button");
+        await phone.waitForSelector("#revise-error:not([hidden])");
+        assert.equal(election.papers,4);
+        assert.equal(await phone.inputValue(field("pin")),"");
+        await phone.fill(field("pin"),pin);
+        await check(phone,"revision");
+        await phone.tap("#revise button");
+        await phone.waitForSelector("#revised:not([hidden])");
+        assert.equal(election.papers,5);
+        assert(election.paused);
+        assert.deepEqual(election.counts,[1,1,0,0]);
+        assert.equal(await phone.getAttribute("progress","max"),"5");
+        await phone.tap(act("pause"));
+        await screen.bringToFront();
+        await screen.waitForFunction(()=>document.querySelector("#count")?.textContent==="개표 2 / 5장");
+        await phone.bringToFront();
+      }
       await p.bringToFront();
       await p.tap(act(a));
       await p.waitForSelector(".saving",{state:"detached"});
@@ -166,6 +217,6 @@ async function check(page,name){
     await check(phone,"winner");
     await check(screen,"winner-tv");
     assert.deepEqual(election.counts,[2,3,0,0]);assert.deepEqual(errors,[]);
-    console.log("PASS",engine.name(),"1280px wall and desk, 390px chair, 320px helper, 5 papers, no pre-release, PIN, announcement");
+    console.log("PASS",engine.name(),"1280px wall and desk, 390px chair, 320px helper, 4 to 5 revision, no pre-release, PIN, announcement");
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
