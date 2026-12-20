@@ -79,11 +79,13 @@ window.createStationShow = function (host, board) {
             <small role="status"><b></b><i></i></small>
           </div>
         </div>
-        <div id="standby"><span class="school-sign"></span><strong>학생회 선거</strong><b>개표방송</b></div>
+        <div id="standby"><span class="school-sign"></span><strong>학생회 임원 선거</strong><b>개표방송</b></div>
         <div id="flash"></div>
         <div id="band">
           <div id="flag"></div><div id="match"></div>
-          <div id="meter"><span id="ratio"></span><div id="track"><div></div></div><span id="count"></span><span id="bad"></span></div>
+          <div id="confirm"><strong></strong><span></span></div>
+          <div class="champions"></div><div id="result"></div>
+          <div id="meter"><span id="count"></span><div id="track"><div></div></div><span id="ratio"></span><span id="bad"></span></div>
         </div>
       </div>
       <div id="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -92,7 +94,7 @@ window.createStationShow = function (host, board) {
   const stage = $('#stage'),
     flash = $('#flash'),
     flag = $('#flag');
-  const card = () => `<div class="team"><div class="sheet"><div class="stats"><strong></strong><i></i><b></b></div>
+  const card = () => `<div class="team"><div class="sheet"><div class="stats"><strong></strong></div>
     <div class="members"></div></div><div class="points"></div><b class="gain" hidden></b></div>`;
   $('#match').innerHTML = card() + card();
   const tiles = Array.from($('#match').children);
@@ -127,11 +129,12 @@ window.createStationShow = function (host, board) {
   }
   function fit() {
     if (dead) return;
-    const rows = stage.querySelectorAll('#mast strong,.members,.stats,.champions,.points');
+    const rows = stage.querySelectorAll(
+      '#mast strong,#standby strong,.members strong,.champions strong,.points,#meter,#result'
+    );
     for (const row of rows) row.style.removeProperty('transform');
     const factors = Array.from(rows, (row) => {
-      const withinTeam = row.matches('.members,.stats');
-      const available = withinTeam ? row.parentElement.clientWidth : row.clientWidth;
+      const available = row.clientWidth;
       return available > 0 && row.scrollWidth > available + 1 ? available / row.scrollWidth : 1;
     });
     rows.forEach((row, i) => {
@@ -148,23 +151,21 @@ window.createStationShow = function (host, board) {
     flash.replaceChildren();
     flash.classList.toggle('tv-victory', win);
     if (win) {
-      part(flash, 'em', '당선을 축하합니다');
-      part(flash, 'h1', title);
-      const winners = part(flash, 'div');
-      winners.className = 'champions';
-      roster(winners, names);
+      const heading = part(flash, 'h1');
+      part(heading, 'span', title.replace(/ 당선$/, ''));
+      heading.append(' ');
+      part(heading, 'b', '당선');
+      part(flash, 'em', '축하합니다!');
+      roster($('.champions'), names);
     } else {
+      $('.champions').replaceChildren();
       if (title) part(flash, 'span', title);
       if (sub) part(flash, 'em', sub);
     }
-    animate(
-      flash,
-      [
-        { opacity: 0, translate: '0 .8cqw' },
-        { opacity: 1, translate: '0 0' },
-      ],
-      win ? 640 : 290
-    );
+    // Repainting the margin must not replay the entire headline on each vote.
+    if (win || stage.dataset.mode !== 'counting') {
+      animate(flash, [{ opacity: 0, translate: '0 .8cqw' }, { opacity: 1, translate: '0 0' }], win ? 540 : 230);
+    }
   }
   function signal() {
     const status = $('.vs-status').textContent;
@@ -225,6 +226,7 @@ window.createStationShow = function (host, board) {
     } else if (ready) {
       mode = 'ready';
       title = '개표 시작 대기';
+      $('#standby strong').textContent = d.title || '학생회 임원 선거';
       const sign = $('#standby .school-sign');
       sign.textContent = d.school || '노안중학교';
       sign.classList.toggle('long',sign.textContent.length > 8);
@@ -269,41 +271,39 @@ window.createStationShow = function (host, board) {
     stage.dataset.mode = mode;
     stage.dataset.wide = String(numbers[idx]).length === 2 ? 'yes' : 'no';
     stage.toggleAttribute('data-win', win);
+    const hiddenScores = !visible && !ready;
+    stage.toggleAttribute('data-check', hiddenScores);
+    stage.dataset.total = String(total);
+    const school = d.school || '노안중학교';
+    const election = d.title || '학생회 임원 선거';
     const name = $('#mast strong');
-    const titleText = d.title || '학생회 임원 선거';
-    if (name.textContent !== titleText) {
-      name.textContent = titleText;
-      name.classList.toggle('long-title', Array.from(titleText).length > 14);
-    }
+    const caption = ready ? '개표 시작 전' : school;
+    name.textContent = caption;
+    name.classList.toggle('long-title', caption.length > 14);
+    $('#chip').textContent = !ready && (win || hiddenScores || election !== '학생회 임원 선거') ? election : '';
     signal();
-    const counting = visible && !hold && !win && left > 0;
-    $('#chip').textContent =
-      counting && total > 0 && !title.endsWith('장 남음') ? '개표 중　' + fmt(left) + '장 남음' : '';
-    const badge = win
-      ? '최종 결과'
-      : intro
-        ? '선관위 확인 완료'
-        : ready
-          ? '후보 소개'
-          : hold
-            ? '확인할 표 ' + fmt(hold) + '장'
-            : d.paused || d.blocked || !visible
-              ? '결과 발표 대기'
-              : !gap && valid && left
-                ? '득표 현황'
-                : status;
-    if (flag.textContent !== badge) {
-      flag.textContent = badge;
-      animate(
-        flag,
-        [
-          { opacity: 0.6, scale: '.94' },
-          { opacity: 1, scale: '1' },
-        ],
-        260
-      );
+    const complete = expected > 0 && total === expected;
+    const awaiting = d.phase === 'review' && !d.paused && !d.blocked;
+    flag.textContent = win ? '두 팀 모두에게 큰 박수를 보내 주세요' : awaiting ? '발표 대기' : '';
+    $('#confirm strong').textContent = !hiddenScores ? '' : intro ? '선관위 확인 완료'
+      : awaiting ? '선관위 최종 확인 중' : title;
+    $('#confirm span').textContent = !hiddenScores ? '' : intro ? '잠시 후 당선 팀을 발표합니다'
+      : d.paused ? '선관위가 확인하는 동안 개표를 잠시 멈춥니다'
+      : awaiting && complete ? '투표지 수와 집계가 맞는지 확인한 뒤 결과를 발표합니다'
+      : '선관위가 집계를 확인하고 있습니다';
+    // Keep interim tallies visible through the last paper. In the confirmation
+    // phase the source withholds candidate totals, so no cached scores are shown.
+    const call = hiddenScores && !intro ? '' : title || (visible && !hold ? '개표 중' : '');
+    if (!sub && visible && !win && !hold && gap && left) sub = fmt(gap) + '표 차';
+    headline(call, sub, win, win ? teams[idx] : null);
+    const result = $('#result');
+    result.replaceChildren();
+    if (win) {
+      part(result, 'b', '최종 집계');
+      [a, b].forEach((n, i) => part(result, 'span', '기호 ' + numbers[i] + '번　' + fmt(n) + '표'));
+      part(result, 'span', '무효 ' + fmt(bad) + '표');
+      part(result, 'span', '총 ' + fmt(total) + '장');
     }
-    headline(title, sub, win, win ? teams[idx] : null);
     const summary = $('.rink-summary');
     const overview = document.createDocumentFragment();
     part(
@@ -329,7 +329,6 @@ window.createStationShow = function (host, board) {
           ? n - last.counts[i]
           : 0;
       const number = '기호 ' + numbers[i] + '번';
-      tile.classList.toggle('champion', win && idx === i);
       if (diff > 0 && !motion.matches && tile.animate) {
         // Highlight only the credited side. Keep every digit in place.
         tile.animate([
@@ -340,8 +339,6 @@ window.createStationShow = function (host, board) {
       }
       const share = shares ? (shares[i] / 10).toFixed(1) + '%' : '';
       tile.querySelector('.stats strong').textContent = number;
-      tile.querySelector('.stats b').textContent = share;
-      tile.querySelector('.stats i').hidden = !share;
       roster(tile.querySelector('.members'), teams[i]);
       pts.classList.toggle('lane-num', visible);
       pts.replaceChildren();
@@ -349,7 +346,7 @@ window.createStationShow = function (host, board) {
       if (visible) {
         pts.textContent = n;
         part(pts, 'span', '표');
-      } else part(pts, 'span', '—');
+      }
       if (fresh || !visible || win) {
         delta.hidden = !diff || motion.matches;
         clearTimeout(delta.timer);
@@ -373,7 +370,7 @@ window.createStationShow = function (host, board) {
       const heading = part(line, 'b', number);
       if (visible) {
         part(heading, 'strong', fmt(n) + '표');
-        part(heading, 'span', share);
+        if (share) part(heading, 'span', '득표율 ' + share);
       }
       if (win && idx === i) line.classList.add('elected');
       teams[i].forEach((name, j) => {
@@ -382,17 +379,15 @@ window.createStationShow = function (host, board) {
         member.append(name);
       });
     }
-    const percent = expected
-      ? Math.min(total < expected ? 99.9 : 100, Math.round(ratio * 1000) / 10).toFixed(1)
-      : '';
-    $('#ratio').textContent = ready ? '잠시 후 개표가 시작됩니다' : expected ? '개표율 ' + percent + '%' : '개표 준비';
-    $('#count').textContent = expected ? fmt(total) + ' / ' + fmt(expected) + '장' : '서명과 투표지 확인';
+    $('#count').textContent = ready ? '잠시 후 개표를 시작합니다' : expected
+      ? '전체 ' + fmt(expected) + '장 중 ' + fmt(total) + '장 개표' : '개표 준비';
+    $('#ratio').textContent = !expected || ready ? '' : complete ? '집계 완료' : fmt(left) + '장 남음';
     $('#bad').textContent = visible ? '무효 ' + fmt(bad) + '표' : '';
     if (visible && bad) part(overview, 'p', '무효 ' + fmt(bad) + '표');
     summary.replaceChildren(overview);
     $('#track div').style.transform = 'scaleX(' + ratio + ')';
     $('#track').style.setProperty('--marks', Math.min(100, expected || 1));
-    $('.vs-index').textContent = win ? '선관위 최종 확인' : visible ? '득표율은 유효표 기준' : status;
+    $('.vs-index').textContent = win ? '선관위 최종 확인' : visible ? '한 팀에 한 표' : status;
     fit();
     track?.update({
       mode,

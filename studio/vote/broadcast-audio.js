@@ -175,7 +175,7 @@ function createResultRoll(context) {
       const strength = (.22 + .17*u + .23*u**6) * (i%4===0 ? 1 : .79);
       hit(at, 142+(i%2)*33+11*u, strength, .078-.031*u, i%2);
     }
-    // The last syllable ends near 2.49s. Swell only in the announcer's gap.
+    // The recorded introduction ends at 1.84s, the team number starts at 2.49s.
     hit(impact, 58, .87, .36, 0);
     hit(impact+.013, 109, .62, .23, 1);
     const lateEcho = Math.round((side ? .087 : .103) * rate);
@@ -189,8 +189,27 @@ function createResultRoll(context) {
       if (t<-.105) samples[i] += (band-floor)*.56*Math.exp((t+.105)*4.1);
       if (t>=0) samples[i] += (.26*(hiss-band) + .19*band)*Math.exp(-4*t);
       const room = i > rate*.103 ? samples[i-lateEcho]*.23 + samples[i-earlyEcho]*.19 : 0;
-      samples[i] = Math.tanh(samples[i]+room) * Math.min(1,(size-i)/960);
+      // Fade even the room reflections to silence for a breath before the hit.
+      const rest = t < 0 ? Math.max(0, Math.min(1, (-t-.14)/.055)) : 1;
+      samples[i] = Math.tanh(samples[i]+room) * rest * Math.min(1,(size-i)/960);
     }
+  }
+  return clip;
+}
+
+// A short blade scrape. A moving band of noise leaves the voice's low mids clear.
+function createIceSwish(context) {
+  const rate = 32000, size = Math.round(rate*.32);
+  const clip = context.createBuffer(2, size, rate);
+  let fast = 0, slow = 0;
+  const left = clip.getChannelData(0), right = clip.getChannelData(1);
+  for (let i=0; i<size; i++) {
+    const u = i/size;
+    fast += (.72-.38*u)*(Math.random()*2-1-fast);
+    slow += .22*(fast-slow);
+    const scrape = (fast-slow)*Math.sin(Math.PI*u)**2*(1-u);
+    left[i] = scrape*(1-.56*u);
+    right[i] = scrape*(.44+.56*u);
   }
   return clip;
 }
@@ -311,13 +330,14 @@ window.createBroadcastAudio = function (host) {
     if (enabled && audible() && !track && !isFinal()) score();
     autoStart();
   }
-  let ctx, bed, mic, track, speech, cueId = 0, enabled = false, offline = false, closed = false;
+  let ctx, mixBus, bed, mic, track, speech, cueId = 0, enabled = false, offline = false, closed = false;
   let tally = null, line = '', voiceStart = 0;
   let finalPlayed = false, queued = '';
   const usedExtras = new Set();
   const supports = key => recordings.has(key);
   let followTimer, lastSpokeAt = -Infinity;
-  let tieTimer, lastBallotAt = -Infinity, lastTieAt = -Infinity;
+  let ballotTimer, lastBallotAt = -Infinity, lastTieAt = -Infinity, lastPassAt = -Infinity;
+  let iceClip, ice;
   let stage = '', current = '';
   const isFinal = () => moment === 'victory';
   const audible = () => enabled && !closed && !offline && !document.hidden && stage !== 'quiet';
@@ -348,36 +368,53 @@ window.createBroadcastAudio = function (host) {
   intro.setAttribute('aria-hidden', 'true');
   intro.innerHTML = '<i></i><strong>선관위 최종 확인</strong><b>당선 팀 발표</b><i></i>';
   host.append(intro);
-  let revealTimer, revealDeadline, drumClip, drum, drumBus;
+  let revealTimer, revealDeadline, drumClip, drum;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const resultDuration = 3;
   function stopRoll() {
     if (!drum) return;
-    drumBus.gain.cancelScheduledValues(ctx.currentTime);
-    drumBus.gain.setTargetAtTime(0,ctx.currentTime,.008);
+    drum.envelope.gain.cancelScheduledValues(ctx.currentTime);
+    drum.envelope.gain.setTargetAtTime(0,ctx.currentTime,.008);
     drum.stop(ctx.currentTime+.04);
     drum = null;
   }
   function drumRoll() {
-    if (!drumClip || !+music.value) return;
+    if (!pack || !drumClip || !+music.value) return;
     const node = ctx.createBufferSource();
     node.buffer = drumClip;
+    const drumBus = node.envelope = ctx.createGain();
     node.connect(drumBus);
+    drumBus.connect(mixBus);
     node.onended = () => {
-      node.disconnect();
+      node.disconnect(); drumBus.disconnect();
       if (drum === node) drum = null;
     };
     drum = node;
-    const now = ctx.currentTime, level = music.value/100;
+    const now = ctx.currentTime;
     // Let the roll swell between the announcer's introduction and the number.
-    drumBus.gain.cancelScheduledValues(now);
-    drumBus.gain.setValueAtTime(level*.81, now);
-    drumBus.gain.linearRampToValueAtTime(level*.51, now+.6);
-    drumBus.gain.linearRampToValueAtTime(level*.60, now+2.46);
-    drumBus.gain.linearRampToValueAtTime(level*1.24, now+2.78);
-    drumBus.gain.setValueAtTime(level*1.24, now+3.06);
-    drumBus.gain.linearRampToValueAtTime(level*.43, now+3.17);
+    drumBus.gain.setValueAtTime(.92, now);
+    drumBus.gain.linearRampToValueAtTime(.43, now+.75);
+    drumBus.gain.linearRampToValueAtTime(.52, now+2.55);
+    drumBus.gain.linearRampToValueAtTime(1.2, now+2.81);
+    drumBus.gain.setValueAtTime(1.12, now+3.07);
+    drumBus.gain.linearRampToValueAtTime(.23, now+3.22);
     node.start(now);
+  }
+  function swish() {
+    if (ice || !pack || !+music.value || ctx.state !== 'running') return;
+    const node = ctx.createBufferSource();
+    node.buffer = iceClip;
+    node.connect(mixBus);
+    node.onended = () => {
+      node.disconnect();
+      if (ice === node) ice = null;
+    };
+    ice = node;
+    node.start();
+  }
+  function stopSwish() {
+    ice?.stop();
+    ice = null;
   }
   function endIntro() {
     clearTimeout(revealTimer);
@@ -427,26 +464,32 @@ window.createBroadcastAudio = function (host) {
   }
   function levels() {
     if (!ctx || ctx.state === "closed") return;
-    const talking = speech && +voice.value > 0;
-    const volume = !audible() ? 0 : music.value / 100 * (isFinal() ? 1.24 : moment === 'review' ? .62 : moment === 'ready' ? .47 : 1);
     mic.gain.setTargetAtTime(voice.value / 100, ctx.currentTime, .015);
-    bed.gain.cancelScheduledValues(ctx.currentTime);
-    bed.gain.setTargetAtTime(volume * (talking ? .31 : 1), ctx.currentTime, !audible() ? .012 : talking ? .045 : .26);
+    mixBus.gain.setTargetAtTime(audible() ? music.value / 100 : 0, ctx.currentTime, .015);
+  }
+  // Keep fader movements independent of both the crossfade and the voice envelope.
+  function duck() {
+    const now = ctx.currentTime, gain = bed.gain;
+    gain.cancelScheduledValues(now);
+    if (!speech) {
+      gain.setTargetAtTime(1, now, .36);
+      return;
+    }
+    const attack = Math.max(now, voiceStart-.14);
+    gain.setTargetAtTime(isFinal() ? .22 : .26, attack, .045);
+    // The recordings have ~440ms of tail silence. Recover gently inside it.
+    gain.setTargetAtTime(1, voiceStart+speech.buffer.duration-.30, .38);
   }
   for (const slider of [voice, music]) slider.oninput = () => {
     slider.parentNode.querySelector('output').textContent = slider.value + '%';
     if (slider === voice && !+voice.value) stopVoice();
-    if (slider === music && drum) {
-      drumBus.gain.cancelScheduledValues(ctx.currentTime);
-      drumBus.gain.setTargetAtTime(+music.value/150, ctx.currentTime, .012);
-    }
     levels(); display();
   };
 
   function stopVoice() {
     stopRoll();
     clearTimeout(followTimer);
-    clearTimeout(tieTimer);
+    clearTimeout(ballotTimer);
     queued = '';
     endIntro();
     cueId++;
@@ -457,11 +500,13 @@ window.createBroadcastAudio = function (host) {
       old.envelope.gain.setTargetAtTime(0, ctx.currentTime, .009);
       old.stop(ctx.currentTime + .045);
       speech = null;
+      duck();
     }
     current = line = '';
     levels(); display();
   }
   function silence() {
+    stopSwish();
     fadeOut(.025);
     describeMusic();
     stopVoice();
@@ -493,12 +538,11 @@ window.createBroadcastAudio = function (host) {
   function prepareAudio() {
     if (ctx) return;
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    mic = ctx.createGain(); bed = ctx.createGain();
-    mic.gain.value = bed.gain.value = 0;
-    mic.connect(ctx.destination); bed.connect(ctx.destination);
-    drumBus = ctx.createGain();
-    drumBus.connect(ctx.destination);
+    mic = ctx.createGain(); bed = ctx.createGain(); mixBus = ctx.createGain();
+    mic.gain.value = mixBus.gain.value = 0;
+    mic.connect(ctx.destination); bed.connect(mixBus); mixBus.connect(ctx.destination);
     drumClip = createResultRoll(ctx);
+    iceClip = createIceSwish(ctx);
   }
 
   function fadeOut(seconds) {
@@ -529,8 +573,11 @@ window.createBroadcastAudio = function (host) {
     }
     node.connect(bus);
     bus.connect(bed);
+    // Apply each cue's trim on its own side of the fade, including delayed starts.
+    const trim = final ? 1.06 : moment === 'review' ? .62 : moment === 'ready' ? .47 : .92;
     bus.gain.setValueAtTime(0,now);
-    bus.gain.linearRampToValueAtTime(1,now + (change && !final ? .85 : .09));
+    if (delay) bus.gain.setValueAtTime(0,now+delay);
+    bus.gain.linearRampToValueAtTime(trim,now + delay + (change && !final ? .85 : .18));
     track = {key:moment,node,gain:bus.gain};
     node.onended = () => {
       node.disconnect(); bus.disconnect();
@@ -556,36 +603,26 @@ window.createBroadcastAudio = function (host) {
     line = commentary[clip] || commentary[key] || text[key];
     lastSpokeAt = performance.now();
     if (commentary[key]) usedExtras.add(key);
-    // The candidate number begins 2.49 s into the recorded line. Leave a
-    // short opening for the drum accent before the first syllable.
-    const delay = !intro.hidden ? Math.max(.01,(revealDeadline-performance.now())/1000 - 2.35)
-      : pack && +music.value && isFinal() ? .65 : .12;
+    // Number at +3.25s, clear of the downbeat. Let the opening music lead in.
+    const delay = !intro.hidden ? Math.max(.01,(revealDeadline-performance.now())/1000 - 2.24)
+      : pack && +music.value && (isFinal() || key==='start') ? .65 : key==='turn' ? .19 : .1;
     speech = playVoice(buffer, delay);
+    duck();
     speech.onended = () => {
       if (id !== cueId) return;
       speech = null; current = line = '';
-      const follow = {close:'wait',win1:'applause',win2:'applause',win:'applause',applause:'thanks'}[key];
+      const follow = {win1:'applause',win2:'applause',win:'applause',applause:'thanks'}[key];
       if (follow && supports(follow)) {
         const from = stage;
         followTimer = setTimeout(() => {
           if (!audible() || id !== cueId || stage !== from || speech || queued) return;
-          if (key==='close' && (!tally || tally.total!==tally.expected)) return;
           speak(follow);
-        },key==='close'?5800:1750);
+        },key==='applause'?3200:2150);
       }
       endIntro();
       levels(); display();
     };
     levels();
-    if (!intro.hidden && +music.value) {
-      const downbeat = voiceStart+2.35;
-      bed.gain.setValueAtTime(music.value/100*.68,downbeat);
-      bed.gain.setTargetAtTime(music.value/100*.36,downbeat+.13,.04);
-    } else if (delay > .5 && +music.value) {
-      // Let the opening or victory sting land before ducking the music.
-      bed.gain.setValueAtTime(music.value / 100 * 1.25, ctx.currentTime);
-      bed.gain.setTargetAtTime(music.value / 100 * .29, ctx.currentTime + delay - .17, .04);
-    }
     display();
   }
 
@@ -600,7 +637,9 @@ window.createBroadcastAudio = function (host) {
     if (!isFinal()) finalPlayed = false;
     if (!audible()) return;
     if (stage !== prev) {
-      lastTieAt = lastBallotAt = -Infinity;
+      lastTieAt = lastBallotAt = lastPassAt = -Infinity;
+      clearTimeout(ballotTimer);
+      stopSwish();
       if (prev.startsWith('win')) silence();
       if (isFinal()) {
         finalPlayed = true;
@@ -610,6 +649,8 @@ window.createBroadcastAudio = function (host) {
         return;
       }
       score();
+      // The close recording already asks for verification. Let it finish.
+      if (stage === 'review' && prev === 'counting' && current === 'close') return;
       if (stage === 'ready') stopVoice();
       else if (stage !== 'counting') speak(stage);
       else if (prev === 'ready' && tally && ratio < 1) speak('start');
@@ -619,7 +660,8 @@ window.createBroadcastAudio = function (host) {
     if (stage !== 'counting') return;
     score();
     if (!tally || !before || corrected(before,tally)) {
-      clearTimeout(tieTimer);
+      stopSwish();
+      clearTimeout(ballotTimer);
       clearTimeout(followTimer);
       if (queued || current) stopVoice();
       return;
@@ -627,11 +669,12 @@ window.createBroadcastAudio = function (host) {
     const now = performance.now();
     const advanced = count.total > before.total;
     const interval = now - lastBallotAt;
-    if (advanced) { lastBallotAt = now; clearTimeout(tieTimer); }
+    if (advanced) { lastBallotAt = now; clearTimeout(ballotTimer); }
     const cue = queued || current;
     // Let a countdown finish across ordinary ballots, but never start it late.
     const waiting = queued || (speech && ctx.currentTime < voiceStart);
     const sign = Math.sign(count.a-count.b);
+    if (sign !== Math.sign(before.a-before.b)) stopSwish();
     const left = count.expected-count.total;
     const gap = Math.abs(count.a-count.b);
     if ((['tie','equal'].includes(cue) && sign) ||
@@ -645,27 +688,47 @@ window.createBroadcastAudio = function (host) {
     if (beat === 'tie' && !sign) {
       // Totals update immediately. Wait out a fast burst before speaking a tie.
       // A subsequent distinct ballot, hold, correction or phase change cancels it.
-      if (now - lastTieAt < 8500 || (speech && current !== 'turn')) return;
-      clearTimeout(tieTimer);
-      tieTimer = setTimeout(() => {
+      if (now - lastTieAt < 20000 || speech || queued) return;
+      clearTimeout(ballotTimer);
+      ballotTimer = setTimeout(() => {
         if (audible() && tally && tally.total === count.total && tally.a === tally.b &&
             !speech && !queued && +voice.value) {
           lastTieAt = performance.now();
-          const again = usedExtras.has('tie') && supports('equal');
+          const again = usedExtras.has('tie') && supports('equal') && !usedExtras.has('equal');
           usedExtras.add('tie');
           speak(again ? 'equal' : 'tie');
         }
       }, interval < 620 ? 750 : 160);
       return;
     }
-    if ((beat==='turn' && sign) || (beat==='five' && left===5)) {
+    // The station's turn cue already excludes joins, corrections and holds.
+    // A flurry of reversals gets a single accent, never a queue of team numbers.
+    if (beat==='turn' && sign) {
+      if (now-lastPassAt < 4200) return;
+      lastPassAt = now;
+      swish();
+      speak('turn');
+      return;
+    }
+    // Avoid back-to-back 'late' and 'five' on smaller ballots.
+    if (beat==='late' && left<=7) return;
+    if (beat==='five' && left===5) {
       speak(beat);
     } else if (!speech && !queued && ['quarter','half','late','ten'].includes(beat)) {
       speak(beat);
     } else if (!speech && !queued && !beat) {
       const call = extraCall(before,count,usedExtras);
-      if (call && supports(call) && !usedExtras.has(call) &&
-          (call==='first' || call==='last' || now-lastSpokeAt >= 5300)) speak(call);
+      if (!call || !supports(call) || usedExtras.has(call)) return;
+      if (['first','last','third','stretch'].includes(call)) {
+        speak(call);
+      } else if (now-lastSpokeAt >= 5500 && left > 5) {
+        // A margin can change faster than its recording. Only speak it after
+        // a settled ballot. The next ballot or stage cancels this timer.
+        const delay = call === 'guide' ? 0 : 1100;
+        ballotTimer = setTimeout(() => {
+          if (audible() && tally?.total === count.total && !speech && !queued) speak(call);
+        },delay);
+      }
     }
   }
   // Do not restart the victory sequence on each network poll or tab switch.

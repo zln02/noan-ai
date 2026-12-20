@@ -58,6 +58,28 @@ async function paper(page) {
   assert.equal(await page.evaluate(() => localStorage.getItem("schoolvote.index.v2")), null);
 }
 
+// Sample the actual rail pixels, including a correction and a full restart.
+async function rinkLights(browser) {
+  const page = await open(browser, 1280);
+  await page.addScriptTag({path:path.join(dir, "rink-light.js")});
+  const changes = [0, 1, 31, 32, 31, 63, 0];
+  const visible = await page.evaluate(totals => {
+    const light = window.createRinkLight();
+    const rink = document.createElement("canvas");
+    rink.width = 1600;
+    rink.height = 603;
+    const context = rink.getContext("2d", {willReadFrequently:true});
+    return totals.map((total, t) => {
+      context.clearRect(0, 0, rink.width, rink.height);
+      light(context, t, "wide", 0, 1, 1, 0, {expected:63, total, reduced:true});
+      const line = context.getImageData(0, 254, rink.width, 1).data;
+      return Array.from({length:63}, (_, i) => line[4 * Math.round(224 + i * 1152 / 62) + 1] > 150);
+    });
+  }, changes);
+  assert.deepEqual(visible, changes.map(n => Array.from({length:63}, (_, i) => i < n)));
+  await page.context().close();
+}
+
 // A missing film or 3D engine must never block the count or announce early.
 async function broadcast(browser) {
   const page = await open(browser, 1280, "no-preference");
@@ -90,6 +112,9 @@ async function broadcast(browser) {
     null, {timeout:18000});
   await page.click(".tv-trigger");
   await page.waitForSelector(".tv-hold");
+  assert.equal(await page.textContent("#confirm strong"), "선관위 최종 확인 중");
+  assert.equal(await page.textContent("#count"), "전체 63장 중 63장 개표");
+  assert.ok(await page.isHidden("#match"));
   assert.equal(await page.evaluate(() => document.getElementById("wipe").getAnimations({subtree:true}).length), 0);
   assert.equal(await page.locator(".tv-victory").count(), 0);
   await page.click(".tv-trigger");
@@ -98,6 +123,8 @@ async function broadcast(browser) {
   await page.waitForSelector(".tv-victory");
   assert.equal(await page.locator("#wipe").getAttribute("data-cut"), "gold");
   assert.match(await page.innerText(".tv-victory h1"), /기호 2번 팀 당선/);
+  assert.deepEqual(await page.locator(".champions strong").allTextContents(), ["구름","바람","하늘"]);
+  assert.match(await page.textContent("#result"), /무효 1표/);
   await page.context().close();
 }
 
@@ -198,6 +225,7 @@ async function booth(page) {
       await booth(page);
       await page.context().close();
     }
+    await rinkLights(browser);
     await broadcast(browser);
     await recordings(browser);
     await missingSound(browser, false);

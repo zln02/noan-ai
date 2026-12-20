@@ -144,6 +144,9 @@ window.createRacers = function (T, canvas, numbers) {
   ]);
   const beak = sculpt((x, y, z) => [x * (1 - .38 * z), y - .27*z*z, z]);
   const jersey = sculpt((x, y, z) => [x * (1 - .1*y), y, z * (1 - .10*y)]);
+  const smilingEye = new T.TubeGeometry(new T.CatmullRomCurve3(
+    [[-6,-2,0], [-3,2,1], [0,3,1], [3,2,1], [6,-2,0]].map(v => new T.Vector3(...v))
+  ), 12, 1.95, 7, false);
   function curve(p, color, points, thick) {
     const path = new T.CatmullRomCurve3(points.map(point => new T.Vector3(...point)));
     return shape(p, new T.TubeGeometry(path, 12, thick, 6, false), color, [0,0,0]);
@@ -211,9 +214,7 @@ window.createRacers = function (T, canvas, numbers) {
       feet = [];
     const shell = finish(col, 'shell');
     const sc = [scarf(body, col, 1), scarf(body, col, 0)];
-    const eyes = [],
-      happy = [],
-      brows = [];
+    const eyes = [];
     const ribbon = group(body),
       medal = group(ribbon);
     const bronze = new T.MeshStandardMaterial({ color: 0xffc145, roughness: 0.26, metalness: 0.36 });
@@ -279,31 +280,24 @@ window.createRacers = function (T, canvas, numbers) {
     for (const s of [-1,1]) {
       const eye = group(head);
       eye.position.set(s * 16.6, -7.6, 44.4);
-      eyes.push(eye);
       ball(eye, pupil, [0, 0, 0], [8, 8.9, 4.9]);
       ball(eye, 0x355985, [0, -3.7, 3.2], [5.25, 4.25, 1.36]);
       ball(eye, white, [2.9, -3.25, 4.33], [1.46, 1.5, 0.78]);
-      const smile = new T.CatmullRomCurve3(
-        [
-          [-6, -2, 0],
-          [-3, 2, 1],
-          [0, 3, 1],
-          [3, 2, 1],
-          [6, -2, 0],
-        ].map((v) => new T.Vector3(...v))
-      );
-      happy.push(shape(head, new T.TubeGeometry(smile, 12, 1.85, 7, false), navy, [s * 16.6, -7, 47]));
-      const brow = ball(head, navy, [s * 17, 5.3, 43.2], [7.6, 1.7, 1.7]);
-      brow.rotation.z = s * 0.32;
-      brows.push(brow);
-      ball(eye, white, [-2.25, 2.4, 4.65], [2.78, 2.78, .96]);
-      const blush = ball(head, finish(0xff7994, 'down'), [s * 25, -17, 41.9], [7.65, 4.4, 1.65]);
-      blush.rotation.y = s * .56;
-      ball(head, 0xffeace, [s * 23, -16, 44.4], [1.16, .77, .6]);
+      const glint = ball(eye, white, [-2.25, 2.4, 4.65], [2.78, 2.78, .96]);
+      const happy = shape(head, smilingEye, navy, [s * 16.6, -7, 46]);
+      happy.rotation.y = s * .39;
+      const brow = ball(head, navy, [s * 17, 2, 45], [7.6, 1.7, 1.7]);
+      const cheek = group(head);
+      cheek.position.set(s * 25, -17, 41.3);
+      cheek.rotation.y = s * .56;
+      ball(cheek, finish(0xff7994, 'down'), [0, 0, 0], [8.4, 4.6, 2]);
+      ball(cheek, 0xffeace, [-s * 2, 1, 1.95], [1.6, .9, .6]);
+      eyes.push({ s, eye, glint, happy, brow, cheek });
     }
     const lower = shape(head, beak, 0xe07610, [0, -19, 46.5], [7.7, 3.6, 8.3]);
-    const mouth = ball(head, 0x672520, [0, -18.8, 47.2], [6.9, 3.7, 8.1]);
-    shape(head, beak, amber, [0, -15.7, 47], [8.55, 4.1, 9.6]);
+    const mouth = ball(head, 0x672520, [0, -18.8, 47.2], [6.9, 3.7, 7.6]);
+    const tongue = ball(head, 0xff8391, [0, -22, 54], [4.1, 1.6, .9]);
+    const upper = shape(head, beak, amber, [0, -15.7, 47], [8.55, 4.1, 9.6]);
     ball(head, shell, [0, 16, -2], [51, 36, 47]);
     // Twin markings over the helmet follow the same surface in close-ups.
     for (const side of [-1, 1]) {
@@ -347,7 +341,6 @@ window.createRacers = function (T, canvas, numbers) {
       [0, 0, 0]
     );
 
-    let focus = 0;
     return function (d, t, rig) {
       const { x, y, size, pace, winner, energy, phase: u } = d;
       const wave = sin(u),
@@ -360,12 +353,28 @@ window.createRacers = function (T, canvas, numbers) {
       const hop = rig.age - 0.45;
       const jump = winner ? max(0, 1 - ((hop - 0.33) / 0.33) ** 2) : 0;
       const bend = winner ? max(0, 1 - abs(hop + 0.1) / 0.12) + 0.68 * max(0, 1 - abs(hop - 0.73) / 0.14) : 0;
-      const idle = rig.waiting ? rig.age % 10 : 0;
-      const smile = (idle > 8.35 && idle < 9.2) || winner && ((rig.age > 0.46 && rig.age < 2.75) || (rig.age > 4 && rig.age % 5 > 4.1));
-      const sprint = rig.shot === 'chase' && pace > 0;
-      focus = pace ? focus + (Number(sprint) - focus) * (1 - Math.exp(-rig.dt * 12)) : 0;
-      const breath = pace ? 0.01 * glide : 0.016 * sin(3.1 * t + i * 1.8);
-      const cheer = winner ? min(1, max(0, hop * 4 + 0.5)) : 0;
+      const closing = rig.curtain != null && rig.shot === 'front' && !winner && !pace;
+      const idle = !closing && rig.waiting ? rig.age % 10 : 0;
+      const waveAt = closing ? rig.curtain - 2.4 : idle - (i ? 4.2 : .7);
+      const hello = max(0, min(1, waveAt * 2, ((closing ? 2.5 : 3) - waveAt) * 2));
+      const bowAt = closing ? (rig.curtain - .4) / 2 : (idle - 7.8) / 1.8;
+      const bow = bowAt > 0 && bowAt < 1 ? sin(PI * bowAt) ** 2 : 0;
+      // A chase close-up alone never signals a pass. Both react at the
+      // crossing, then only the skater who pulled ahead gives a flipper pump.
+      const pass = pace && rig.passing && (rig.leader === 0 || rig.leader === 1);
+      const drive = pass ? rig.drive : 0;
+      const release = pass ? min(1, max(0, (rig.age - .86) / .29)) : 0;
+      const surprise = drive * (1 - release);
+      const delight = rig.leader === i ? drive * release : 0;
+      const cheer = winner ? min(1, max(0, hop * 4 + .5)) : 0;
+      const joy = max(bow, delight, cheer, hello * .5);
+      const smile = bow > .56 || delight > .64 ||
+        (winner && ((rig.age > .46 && rig.age < 2.75) || rig.age % 5 > 4.1));
+      const effort = rig.shot === 'chase' || rig.duel ? 1.1 : .83;
+      const focus = min(1, strength * effort) * (1 - surprise - delight);
+      const rest = !pace && !rig.waiting && !winner && !closing;
+      const inhale = sin(t * (rest ? 2.1 : 3.1) + i * 1.8);
+      const breath = pace ? .009 * glide + .01 * sin(t * 4.6 + i) : (rest ? .011 : .016) * inhale;
       const lean = rig.bank + (i ? -0.018 : 0.018),
         face = rig.face;
       const bob = winner ? 1.7 * sin(3 * t) : pace * (1.15 - glide * 3.2);
@@ -374,11 +383,9 @@ window.createRacers = function (T, canvas, numbers) {
       base.rotation.order = 'YXZ';
       base.rotation.y = winner ? 0.04 * sin(t * 3) : face + wave * 0.082 * strength;
       base.scale.setScalar(size);
-      body.scale.y = 1 + breath - bend * 0.075 + jump * 0.025;
-      body.scale.x = 1 - breath * 0.48 + bend * 0.04;
-      head.position.y = 113 + 1.3 * cos(u + 0.65) * strength;
-      lower.position.y = smile ? -21.8 : -19 - focus * 0.65;
-      mouth.visible = smile;
+      body.scale.y = 1 + breath - bend * .075 + jump * .025 + .034 * surprise;
+      body.scale.x = 1 - breath * .48 + bend * .04 - .025 * surprise;
+      head.position.y = 113 + 1.3 * cos(u + .65) * strength + 67 * breath + 3 * surprise;
       pin(shade, x, y + 1, winner ? 52 : -285);
       shade.quaternion.copy(look);
       shade.scale.set((143 - 46 * jump) * size, (23 + 22 * rig.pitch) * size, 1);
@@ -394,26 +401,47 @@ window.createRacers = function (T, canvas, numbers) {
       body.rotation.z = winner ? 0.055 * sin(t * 4.3) : lean + .145 * transfer - energy * .04;
       body.rotation.y = winner ? 0 : -.075 * swing * strength;
       body.rotation.x = winner ? 0 : 0.045 + 0.31 * strength + energy * 0.075 + 0.09 * abs(lean) * strength;
+      // Slide the eyes along the curved face so the far one stays seated.
+      const glance = (i ? -1 : 1) * (pace || idle ? max(0, sin(t * 1.8 - i * .67)) ** 5 : 0);
+      const gaze = 2.2 * glance * (1 - drive) - 2 * surprise;
       const blink = (t + i * 1.51) % 3.72;
-      happy.forEach((v) => (v.visible = smile));
-      eyes.forEach((v) => (v.visible = !smile));
-      for (const brow of brows) {
-        brow.visible = focus > 0.04 && sprint;
-        brow.scale.y = max(0.1, 1.13 * focus);
+      const lid = blink > 3.56 && drive < .1 && !jump ? max(.08, abs(blink - 3.64) / .08) : 1;
+      for (const { s, eye, glint, happy, brow, cheek } of eyes) {
+        happy.visible = smile;
+        eye.visible = !smile;
+        eye.position.x = s * 16.6 + gaze;
+        eye.position.z = 44.4 - s * gaze * .45;
+        eye.scale.x = 1 + .16 * surprise;
+        eye.scale.y = lid * (1 - .23 * focus + .25 * surprise - .09 * joy);
+        glint.scale.x = glint.scale.y = 2.78 + .85 * surprise + .54 * joy;
+        brow.visible = focus > .08;
+        brow.rotation.z = s * (.14 + .25 * focus);
+        brow.scale.y = 1.8 * focus;
+        cheek.scale.set(1 + .28 * joy, 1 + .38 * joy + .22 * surprise, 1 + .2 * joy);
+        cheek.position.y = -17 + 2.7 * joy - 1.5 * surprise;
       }
-      for (let eye of eyes) eye.scale.y = blink > 3.56 ? max(0.08, abs(blink - 3.64) / 0.08) : 1;
-      head.rotation.y = winner ? rig.yaw + 0.08 * sin(t * 2.3) : -0.33 * (face - rig.yaw) + 0.06 * cos(u * 0.5);
-      if (rig.shot === 'front' && !winner && !pace) {
-        head.rotation.y += (i ? -1 : 1) * 0.22 * max(0, sin(t * 1.7 - i * 0.67)) ** 3;
-      }
-      head.rotation.x = -rig.pitch * 0.72 - body.rotation.x * 0.5 - 0.042 + 0.025 * cos(u * 2);
-      head.rotation.z = winner ? 0.06 * sin(t * 3) : -lean * .34 - transfer * .055;
-      head.rotation.x -= focus * .045;
-      // Equal time on each side. Greet the stands, then bow together.
-      const waveAt = idle - (i ? 4.2 : .7);
-      const hello = waveAt>0 && waveAt<3 ? min(1, waveAt*2, (3-waveAt)*2) : 0;
-      const bow = idle>7.8 && idle<9.6 ? sin(PI*(idle-7.8)/1.8)**2 : 0;
-      if (rig.waiting) {
+      // A round gasp opens into a wide grin. Keep the bill closed at rest.
+      const open = surprise + joy;
+      const width = 1 + .24 * joy - .18 * surprise;
+      upper.scale.x = 8.55 * width;
+      upper.position.y = -15.7 + 1.2 * open;
+      lower.scale.x = 7.7 * width;
+      lower.position.y = -19 - 5.7 * open;
+      lower.rotation.x = .21 * open;
+      mouth.visible = open > .12;
+      mouth.position.y = -18.8 - 2.1 * open;
+      mouth.scale.set(6.9 * width, 2.4 + 2.7 * open, 7.6);
+      tongue.visible = joy > .55;
+      tongue.position.y = lower.position.y + 1.6;
+      tongue.scale.x = 4.1 * joy;
+      const turn = (pace ? .11 : .22) * glance * (1 - drive) - .22 * drive;
+      head.rotation.y = winner ? rig.yaw + .08 * sin(t * 2.3)
+        : -.33 * (face - rig.yaw) + (rest ? 0 : .06 * cos(u * .5)) + turn;
+      head.rotation.x = -rig.pitch * .72 - body.rotation.x * .5 - .042 + (rest ? .015 * inhale : .025 * cos(u * 2));
+      head.rotation.z = winner ? .095 * sin(t * 3) : -lean * .34 - transfer * .055 - .12 * delight;
+      head.rotation.x -= focus * .045 + .12 * surprise;
+      body.rotation.x -= .115 * surprise + .08 * delight;
+      if (rig.waiting || closing) {
         head.rotation.z += (i ? 1 : -1) * .14*hello;
         head.rotation.x += .16*bow;
         body.rotation.x += .31*bow;
@@ -427,8 +455,10 @@ window.createRacers = function (T, canvas, numbers) {
               ? 0.38 + cheer * (1.88 + 0.45 * sin(t * (s > 0 ? 6.4 : 4.9) + s * 0.45))
               : 0.29 + 0.35 * strength + 0.4 * abs(lean)) +
           0.27 * lean;
+        if (!winner) arm.rotation.z += s * (breath * 3 + .46 * surprise + (s < 0 ? 1.31 : .31) * delight);
         if (hello && s === (i ? 1 : -1)) arm.rotation.z += s*hello*(1.82+.34*sin(9*waveAt));
-        arm.rotation.x = winner ? -0.4 : 0.28 + strength * (0.32 + 1.18 * swing * s);
+        arm.rotation.x = winner ? -.4 : .28 + strength * (.32 + 1.18 * swing * s);
+        if (s < 0) arm.rotation.x *= 1 - delight;
       }
       for (let [shoe, s] of feet) {
         const push = s * wave * strength,
