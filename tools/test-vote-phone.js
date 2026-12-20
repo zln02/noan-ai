@@ -1,0 +1,163 @@
+/* Browser exercise with fake papers. Every route, including POSTs, is local.
+   Run after installing Playwright, with PW_ENGINE=webkit for the second engine. */
+const {chromium,webkit}=require("playwright");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const engine=process.env.PW_ENGINE==="webkit"?webkit:chromium;
+const base="https://vote.test/studio/vote/index.html";
+const root=path.resolve(__dirname,"..");
+const pin="372184"; // Only the local mock accepts this value.
+const operators=new Map(), errors=[];
+let election,adminKey,helperKey;
+function reply(p){
+  if(p.op==="create"){
+    adminKey=p.admin; helperKey=p.join;
+    election={ok:true,phase:"ready",practice:true,eligible:p.eligible,labels:p.labels,
+      version:1,epoch:0,signed:0,papers:0,paused:false,counts:[0,0,0,0],
+      expires:new Date(Date.now()+3600000).toISOString()};
+  }
+  if(p.op==="create"||p.op==="join"){
+    const admin=adminKey===p.admin;
+    if(p.pin!==pin||(!admin && helperKey!==p.join)) return {ok:false,reason:"pin"};
+    operators.set(p.device,{admin,num:operators.size+1,seq:0,subtotal:0,undo:null});
+  }
+  const mine=operators.get(p.device);
+  if(!mine) return {...election,counts:election.phase==="review"?null:election.counts,updated:new Date()};
+  if(["start","review","announce","reopen"].includes(p.op)){
+    if(!mine.admin) throw Error("Counter attempted to manage a room");
+    if(p.op==="announce" && p.pin!==pin) return {ok:false,reason:"pin"};
+    election.phase={start:"counting",review:"review",announce:"announced",reopen:"counting"}[p.op];
+    if(p.op==="start"){election.papers=p.papers;election.signed=p.signed;}
+    election.version++;
+  }
+  if(p.op==="count"){
+    const i=["a","b","invalid","hold"].indexOf(p.kind);
+    assert.ok(i>=0);assert.equal(p.seq,mine.seq+1);
+    election.counts[i]++;election.version++;
+    Object.assign(mine,{seq:p.seq,subtotal:mine.subtotal+1,event:p.event,undo:i+1});
+  }
+  return {...election,mine,updated:new Date(),devices:mine.admin?Array.from(operators.values(),o=>[o.num,o.subtotal]):undefined};
+}
+async function open(browser,url,width){
+  const page=await browser.newPage({serviceWorkers:"block",viewport:{width,height:844},reducedMotion:"reduce",
+    hasTouch:width<500,isMobile:width<500});
+  page.setDefaultTimeout(22000);
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.addInitScript(()=>Object.defineProperty(navigator,"clipboard",{value:{writeText:async v=>{window.saved=v}}}));
+  await page.route("**/*",async r=>{
+    const req=r.request(), u=new URL(req.url());
+    if(u.pathname==="/rest/v1/rpc/vote_room") {
+      const headers={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"POST, OPTIONS"};
+      headers["access-control-allow-headers"]="authorization,apikey,content-type";
+      if(req.method()==="OPTIONS")return r.fulfill({status:204,headers});
+      return r.fulfill({json:reply(req.postDataJSON().p),headers});
+    }
+    if(u.origin!=="https://vote.test" || req.method()!=="GET") {errors.push(u.pathname);return r.abort();}
+    const file=path.join(root,u.pathname);
+    if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!file.startsWith(root+"/studio/vote/"))
+      return r.fulfill({status:204});
+    return r.fulfill({path:file});
+  });
+  await page.goto(url);return page;
+}
+async function check(page,name){
+  await page.evaluate(()=>document.fonts.ready);
+  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+  assert.ok(overflow<=1,name+" overflows by "+overflow+"px");
+  if(process.env.TEST_SHOTS)await page.screenshot({path:path.join(process.env.TEST_SHOTS,name+".png")});
+}
+(async()=>{
+  const browser=await engine.launch(engine===chromium?{channel:"chrome",args:["--mute-audio"]}:{executablePath:process.env.PW_WEBKIT});
+  try{
+    const pc=await open(browser,base+"#try",1280);
+    await pc.fill("#setup input",pin);
+    await pc.click("#setup [type=submit]");
+    await pc.waitForSelector("#display");
+    const chair=pc.url();
+    const wall=await pc.getAttribute("#display","href");
+    const act=a=>'[data-act="'+a+'"]';
+    await pc.click(act("qr-chair"));
+    await pc.waitForSelector("#code svg");
+    await pc.click(act("copy-chair"));
+    assert.ok((await pc.evaluate(()=>saved))===chair);
+    await pc.click(act("qr"));
+    await pc.click(act("copy-scan"));
+    const scan=await pc.evaluate(()=>saved);
+    assert.ok(scan.includes("#scan=")&&scan!==chair);
+    await pc.click(act("hide-code"));
+    assert.equal(await pc.locator("#code svg").count(),0);
+    await check(pc,"connect");
+    const phone=await open(browser,chair,390);
+    const helper=await open(browser,scan,320);
+    for(const p of [phone,helper]){
+      await p.bringToFront();
+      await p.fill("#entry input",pin);
+      await p.tap("#entry button");await p.waitForSelector("#signal");
+      await check(p,p===helper?"helper":"chair");
+    }
+    assert.equal(await helper.locator(".device-links,#decision,#start").count(),0);
+    await phone.bringToFront();
+    await phone.check("#start input[type=checkbox]");
+    await phone.tap("#start button");
+    await phone.waitForSelector(act("a"));
+    await helper.bringToFront();
+    await helper.waitForSelector(act("b"));
+    const screen=await open(browser,wall,1280);
+    await screen.waitForSelector("#match");
+    await check(phone,"count");
+    // Exercise long Korean labels with a single synthetic roster. The next
+    // confirmed snapshot rebuilds the real names from the mock response.
+    await screen.evaluate(async()=>{
+      await document.fonts.ready;
+      const names=["햇살","반짝별","은하수별","하늘빛구름","바람개비","푸른바다"];
+      document.querySelectorAll("#match .members strong").forEach((n,i)=>n.textContent=names[i]);
+    });
+    await screen.setViewportSize({width:1366,height:768});
+    await screen.waitForFunction(()=>{
+      const items=Array.from(document.querySelectorAll("#match .members :is(span,strong)"));
+      return items.length===12 && items.every(item=>{
+        const rect=item.getBoundingClientRect(), box=item.parentElement.getBoundingClientRect();
+        return rect.width>0 && rect.left>=box.left-1 && rect.right<=box.right+1;
+      });
+    });
+    await screen.setViewportSize({width:1280,height:844});
+    for(const [p,a] of [[phone,"a"],[helper,"b"],[phone,"a"],[helper,"b"],[phone,"b"]]){
+      await p.bringToFront();
+      await p.tap(act(a));
+      await p.waitForSelector(".saving",{state:"detached"});
+    }
+    await phone.waitForSelector(act("review"));
+    await helper.bringToFront();
+    await helper.waitForSelector("#finish");
+    assert.equal(await helper.locator(act("review")).count(),0);
+    await check(phone,"complete");
+    await check(helper,"helper-complete");
+    await screen.bringToFront();
+    await screen.waitForSelector("#stage[data-total='5'][data-check]");
+    assert.ok(await screen.isHidden("#match"));
+    assert.equal(await screen.locator(".lane-num,.champions strong,.rink-summary .elected").count(),0);
+    await phone.bringToFront();
+    await phone.tap(act("review"));
+    await phone.waitForSelector("#decision");
+    await check(phone,"review");
+    await phone.tap("#decision button");assert.equal(election.phase,"review");
+    await phone.check("#decision input[type=checkbox]");
+    await phone.fill("#decision input[name=pin]","1111");
+    await phone.tap("#decision button");
+    await phone.waitForSelector("#paper-note:not([hidden])");
+    assert.equal(election.phase,"review");
+    assert.equal(await screen.locator("[data-win]").count(),0);
+    await phone.fill("#decision input[name=pin]",pin);
+    await phone.tap("#decision button");
+    await phone.waitForSelector(act("certificates"));
+    await screen.bringToFront();
+    await screen.waitForSelector("#stage[data-win]");
+    assert.match(await phone.innerText("h1"),/기호 2번 팀 당선/);
+    assert.deepEqual(await screen.locator(".champions strong").allTextContents(),["구름","바람","하늘"]);
+    await check(phone,"winner");
+    await check(screen,"winner-tv");
+    assert.deepEqual(election.counts,[2,3,0,0]);assert.deepEqual(errors,[]);
+    console.log("PASS",engine.name(),"1280px wall and desk, 390px chair, 320px helper, 5 papers, no pre-release, PIN, announcement");
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});

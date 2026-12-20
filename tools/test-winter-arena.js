@@ -24,15 +24,20 @@ const dir=path.resolve(__dirname,'../studio/vote');
         for(const width of [720,1440]) {
           racing.resize(width);
           for(const leader of [0,1]) {
-            for(const [shot,t] of [['film',0],['film',5.6],['approach',1],['rail',2],['wide',.54],
-              ['tie',.44],['chase',.07],['chase',.69],['chase',1.6],['overhead',.9],['front',1.15]]) {
+            for(const [shot,t] of [['film',0],['film',5.6],['approach',1],['rail',2],['trail',.24],['trail',3],['crane',2.45],['blades',.11],['blades',2.8],['wide',.54],
+              ['tie',.44],['chase',.07],['chase',.69],['chase',1.6],['overhead',.9],['front',1.15],
+              ...[0,.6,1.45,1.8,2.3,4].map(t=>['line',t])]) {
               const rig={shot,inBowl:true,dt:.016,time:t,age:t,arc:t*.45,passing:shot==='chase',
                 leader,remaining:shot==='overhead'?1:32,fraction:.73,difference:leader?-2:2,
                 faceOff:shot==='tie',drive:.7,bank:0,power:1,positions:[0,1].map(i=>
                   ({x:800,y:455,size:2,phase:t*7.2+i*2.35,pace:.8,winner:false,energy:.29,depth:0}))};
               if(shot==='film')rig.crane=t;
+              if(shot==='line')Object.assign(rig,{crossing:t,lunge:t>.9&&t<2.4?1:0,detail:.5,
+                leader:-1,remaining:0,difference:0,fraction:1,lineAngle:1.5,arc:1.5+.067*(t-1.5)});
               racing.frame(rig.positions,t,rig);
               for(const p of rig.positions) {
+                if(shot==='line' && !(p.iceY>60 && p.iceY<558 && p.iceX>125 && p.iceX<1475))
+                  throw Error('Clipped skate at '+t+'s: '+p.iceX+', '+p.iceY);
                 if(!(p.x>0 && p.x<1600 && p.y>0 && p.y<750 && p.size>0))
                   throw Error('Skater outside frame in '+shot+' '+p.x+','+p.y);
               }

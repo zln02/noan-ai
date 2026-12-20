@@ -10,6 +10,11 @@ window.createIceDuel = function(stage) {
     clash:[[.63,'clash'],[2.01,'summon'],[3.39,'crystal']],
     pass:[[1.74,'pass']], vault:[[1.14,'vault']], spiral:[[1.14,'spiral']], dash:[[.51,'dash']]
   };
+  // The opening contact is always at .63 s. Vary the choreography before
+  // that point too, since a one-second tie seldom reaches the second round.
+  const duels = ['shield','orbit','leap','frost','comet'];
+  const passes = ['sling','bank','flyby'];
+  let meetings=0, overtakes=0;
   let active, lastClash = -Infinity, alternate = false;
   function stop() { active = null; }
   function start(cue, time, leader) {
@@ -20,11 +25,13 @@ window.createIceDuel = function(stage) {
       lastClash=time;
       alternate=!alternate;
     }
-    active={kind,time,leader,alternate,next:0};
+    const play=kind==='clash' ? duels[meetings++ % duels.length] :
+      kind==='pass' ? passes[overtakes++ % passes.length] : kind;
+    active={kind,play,time,leader,alternate,next:0};
   }
   function take(t, running, leader, left) {
     if (!active) return;
-    const {kind, time, leader:owner}=active;
+    const {kind, play, time, leader:owner}=active;
     const u=Math.max(0,t-time);
     const duel=kind==='clash', pass=kind==='pass';
     if(!running || left<=0 || (duel && leader!==-1) || (pass && leader!==owner) ||
@@ -48,10 +55,15 @@ window.createIceDuel = function(stage) {
       // the air. Both spring back on contact, with equal height and hang time.
       const summon = roundTwo && u<3.28;
       const leap = summon && i===1;
-      const spin = kind==='spiral' || (pass && owner===i) ||
+      const first=duel && !roundTwo;
+      const together=first && play==='orbit';
+      const spin = together || kind==='spiral' || (pass && owner===i && play!=='bank') ||
         (roundTwo && (leap || (!summon && i===0)));
       let liftOff=duel ? .64 : pass ? .98 : kind==='spiral' ? .34 : .31+i*.11;
       let flight=duel ? .39 : spin ? .76 : .66;
+      if (first && play==='leap') { liftOff=.21; flight=.82; }
+      if (together) { liftOff=.17; flight=.77; }
+      if (first && play==='comet') { liftOff=.46; flight=.58; }
       if (roundTwo) {
         liftOff = summon ? 1.83 : 3.53;
         flight = summon ? .95 : .86;
@@ -60,16 +72,18 @@ window.createIceDuel = function(stage) {
       const enabled=kind!=='dash' && (!pass || owner===i) && (!summon || leap);
       const land=u-liftOff-flight;
       const air=enabled ? 4*p*(1-p) : 0;
-      const height=air*(roundTwo ? .62 : duel ? .26 : spin ? .70 : .54);
+      const height=air*(roundTwo ? .62 : first && play==='leap' ? .82 :
+        together ? .46 : first && play==='comet' ? .51 : duel ? .26 : spin ? .70 : .54);
       const crouch=enabled ? gate(u,liftOff-.23,liftOff-.078,liftOff-.06,liftOff+.1)
         +.69*gate(land,-.09,.04,.08,.27) : .68*charge;
       const rotation=enabled && spin ? (i?1:-1)*Math.PI*2*smooth(p/.69) : 0;
-      const cast=duel ? Math.max(gate(u,.08,.32,.67,.93),charge*(1-.85*air)) : 0;
+      const cast=duel ? Math.max(gate(u,.08,.32,.67,.93),charge*(1-.85*air)) *
+        (together || (first && play==='leap') ? 1-air : 1) : 0;
       const dash=kind==='dash' ? gate(u,.02,.47,1.01,1.74) : 0;
       const brace=roundTwo ? charge*(1-castOut) : opening*(i ? .6 : .96)*(1-smooth((u-.31)/.27));
       return {p,land:enabled?land:null,air,height,crouch,rotation,cast,dash,spin,brace};
     });
-    return {kind,u,moves,alternate:active.alternate,opening,contact,charge,castOut,burst};
+    return {kind,play,u,moves,alternate:active.alternate,opening,contact,charge,castOut,burst};
   }
-  return {start,take,stop,reset(){stop();lastClash=-Infinity;alternate=false;}};
+  return {start,take,stop,reset(){stop();lastClash=-Infinity;alternate=false;meetings=overtakes=0;}};
 };

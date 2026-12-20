@@ -137,6 +137,16 @@ assert.equal(extra(sample(31,31),sample(32,31)),"");
 assert.equal(extra(sample(30,31),sample(31,30)),"");
 assert.equal(extra(sample(30,31),sample(30,31)),"");
 assert.equal(extra(sample(30,31),sample(30,31,1)),"");
+const recap = (a,b,used=[]) => context.afterTie(a,b,new Set(used),
+  new Set(['caught','caughtAgain','break1','break2']));
+const even=sample(10,10);
+assert.equal(recap(even,sample(11,10)),'caught');
+assert.equal(recap({...even,numbers:[2,1]},{...sample(11,10),numbers:[2,1]},['caught']),'break2');
+assert.equal(recap(even,sample(10,11),['caught']),'caughtAgain');
+assert.equal(recap(sample(0,0),sample(1,0)),'');
+assert.equal(recap(even,sample(11,9)),'');
+assert.equal(recap(even,sample(11,10,1)),'');
+assert.equal(recap(sample(31,31),sample(32,31)),'');
 const expanded=new Set(["pass1","pass2"]);
 assert.equal(clip("turn",{a:4,b:3,numbers:[2,1]},expanded),"pass2");
 assert.equal(clip("turn",{a:1,b:2,numbers:[2,9]},expanded),"turn");
@@ -169,8 +179,12 @@ for(const pair of [[1,1],[0,2],[1,100]]) {
 for (const [a,b] of [[1,0],[1,1],[1,2],[2,2],[3,2]]) {
   const view = snapshot("counting",[a,b,0],{races:[{counts:[a,b,0],numbers:[1,2],total:a+b}]});
   assert.equal(view.final,false);
-  assert.equal(view.turned,a+b===3 || a+b===5);
-  if (a+b===5) assert.equal(view.beat,"close");
+  assert.equal(view.turned,a+b===3);
+  if (a+b===5) {
+    assert.equal(view.beat,"close");
+    assert.equal(view.sealed,true);
+    assert.equal(view.counts,null);
+  }
 }
 assert.equal(snapshot("counting",[2,3,0],{delayed:true}).counts,null);
 assert.equal(snapshot("announced",[2,3,0],{delayed:true}).cue, "win2");
@@ -264,3 +278,43 @@ for (const seconds of [1,1.5,2]){
   assert.ok(!accents.includes('crystal'));
 }
 console.log('PASS · 63 papers at 1 / 1.5 / 2 seconds, five first hits, one pass');
+
+// Ordinary coverage should not run through a fixed playlist. Technical
+// events can always interrupt, including two consecutive ties.
+vm.runInNewContext(fs.readFileSync(path.join(base,"vote/track-camera.js"),"utf8"),context);
+const desk=context.createRaceDirector();
+for(const gpu of [false,true]){
+  for(const seconds of [1,1.5,2]){
+    desk.reset();
+    const seen=[];
+    for(let frame=0;frame<60*seconds*30;frame++){
+      const t=frame/30, n=1+Math.floor(t/seconds);
+      const shot=desk.select(t,n,63,n%5+1,gpu,'');
+      assert.ok(shot);
+      if(shot===seen.at(-1))continue;
+      assert.ok(!seen.slice(-3).includes(shot),'recent angle '+shot);
+      seen.push(shot);
+    }
+    assert.equal(desk.select(200,61,63,1,gpu,''),'overhead');
+    assert.equal(desk.select(201,62,63,0,gpu,'front'),'front');
+    assert.equal(desk.select(202,62,63,1,gpu,'chase'),'chase');
+    for(const angle of ['crane','blades','trail'])assert.equal(seen.includes(angle),gpu);
+    assert.ok(new Set(seen).size>=(gpu?8:5));
+    assert.notDeepEqual(seen.slice(0,6),seen.slice(6,12));
+  }
+}
+duelClock.reset();
+const collisions=[],reversals=[];
+for(let i=0;i<5;i++) {
+  const time=i*4;
+  duelClock.start('tie',time,-1);
+  const first=duelClock.take(time+.63,true,-1,19);
+  assert.ok(first.contact>.99);
+  collisions.push(first.play);
+  duelClock.start('turn',time+1,i%2);
+  reversals.push(duelClock.take(time+1.42,true,i%2,18).play);
+  assert.equal(duelClock.take(time+1.44,true,-1,17),undefined);
+}
+assert.equal(new Set(collisions).size,5);
+assert.equal(new Set(reversals.slice(0,3)).size,3);
+console.log('PASS · camera history, five distinct ties, three passes and fallback');

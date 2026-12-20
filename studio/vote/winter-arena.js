@@ -394,6 +394,13 @@ window.createWinterArena = function(T, renderer, scene, actors) {
       roll=-.105*sin(PI*ease(time/4.6));
       centerY=327+36*ease(time/3.44);
       fov=50-15*ease(time/4.61);split=1.35;advance=0;
+    } else if(rig.crossing!=null) {
+      const u=rig.crossing, reach=rig.lunge, rise=ease((u-2.35)/2.2);
+      // Pull alongside the line, follow the blade extension, then crane up.
+      advance=0;split=1.16; angle=1.51-.56*reach-.63*rise;
+      distance=7.05-.45*reach+1.83*rise;
+      alt=7.64-4.36*reach+5.31*rise;roll=-.055*reach;
+      fov=41+rise*5;centerY=296-12*reach;targetHeight=.66;
     } else if(duel) {
       const rush=ease(time/.85);
       distance=6.84-rush*.91;angle=.045*sin(time*2.15);alt=1.24-.32*rush;
@@ -407,10 +414,23 @@ window.createWinterArena = function(T, renderer, scene, actors) {
       distance=6.27+.98*sweep-.12*finish;
       roll=-.13*sweep+.074*sin(time*2.8)*finish;
       split=1.27+.085*sweep;centerY=349+10*finish-21*sweep;fov=39+5.35*sweep;
+    } else if(shot==='trail'){
+      // A travelling reverse angle. Frame the ribbons as the pair bank away
+      // from the camera. Never swap the red and blue lanes on the score strip.
+      angle=2.87-.29*u; alt=3.6-1.96*u;distance=7.9-.8*u;
+      split=1.46;advance*=.72;roll=-.051+.092*u;fov=40;centerY=320;
+    } else if(shot==='crane'){
+      // Swing out over the stands without losing either blade behind a rail.
+      angle=.24+.92*u; alt=2.8+7.7*u;distance=8.4-3.1*u;
+      split=1.36;advance*=.72;roll=.07-.16*u;fov=42;centerY=345-20*u;
+    } else if(shot==='blades'){
+      const pull=ease(time/2.8);
+      angle=-.33+.37*pull;alt=.33+.35*pull;distance=6.4-1.22*pull;
+      advance*=.42;split=1.28;fov=36;roll=.044-.058*pull;centerY=358;
     } else if(bird){
-      angle=1.57;alt=isGoal?8.3:10.2-u*2.85;distance=isGoal?3.77:4.9;
+      angle=1.57;alt=isGoal?9.1:10.2-u*2.85;distance=isGoal?3.77:4.9;
       split=1.13; advance=Math.sign(delta)*min(1.77,abs(delta)*.55);
-      fov=39;roll=isGoal?0:-.075+.14*u;centerY=322;
+      fov=39;roll=isGoal?0:-.075+.14*u;centerY=isGoal?295:322;
     } else if(wide){
       angle=1.18+.29*sin(time*.76);
       alt=4.6+.95*cos(time*.75);distance=8.45+.35*sin(time*.8);
@@ -444,6 +464,31 @@ window.createWinterArena = function(T, renderer, scene, actors) {
         distance=6.86-.62*gather+.52*impact;
         centerY=378+34*air;
         roll=.018*impact*sin((clock-.59)*30);
+        // Keep both skaters at equal depth on a tie. All five lenses land
+        // on the same two-shot before the optional second exchange.
+        const mix=1-ease((clock-.88)/.52);
+        const throwIn=ease(clock/.64);
+        if(trick.play==='orbit'){
+          alt+=mix*(5.35-1.68*throwIn);
+          distance+=mix*1.12;
+          roll-=mix*.098*cos(PI*throwIn);
+          split+=mix*.35;
+          centerY-=mix*36;
+        }else if(trick.play==='leap'){
+          alt-=mix*.72; distance+=mix*(1.03-.52*throwIn);
+          centerY+=mix*(54*air+12);
+          split+=mix*.27;
+        }else if(trick.play==='frost'){
+          alt+=mix*(.7+6.95*throwIn);
+          distance-=mix*1.78*throwIn;
+          split+=mix*.29;
+          centerY-=mix*51*throwIn;
+        }else if(trick.play==='comet'){
+          alt+=mix*2.51*(1-throwIn);
+          distance+=mix*(1.04-1.67*throwIn);
+          centerY+=mix*28*air;
+          fov+=mix*1.4;
+        }
         const unfold=ease((clock-1.09)/.81);
         const lock=ease((clock-2.61)/.75);
         const recoil=ease((clock-3.39)/.36);
@@ -468,6 +513,18 @@ window.createWinterArena = function(T, renderer, scene, actors) {
         centerY=359+61*air;
         fov=37+2.75*air;
       } else if(kind==='pass'){
+        // All paths cross on the true reversal and keep the same lead.
+        const sweep=sin(PI*ease(clock/1.31));
+        const exit=ease((clock-1.14)/1.18);
+        if(trick.play==='bank'){
+          angle=.28-.8*sweep+.27*exit;
+          distance=7.8-1.28*exit; alt=.48+1.45*sweep;
+          roll=.095*sweep;fov=38;
+        }else if(trick.play==='flyby'){
+          angle=1.36-.96*exit;alt=7.98-6.9*exit;
+          distance=6.7+.75*sweep;roll=.064-.15*exit;
+          centerY=324+25*exit;
+        }
         distance+=1.21*air;
         centerY+=66*air;
         fov+=2.64*air;
@@ -484,7 +541,12 @@ window.createWinterArena = function(T, renderer, scene, actors) {
     if(film || !rig.numbers) pose=transition=null;
     else {
       const id=trick?.kind || (duel ? 'tie' : passing ? 'pass' : shot);
-      if(pose && pose.id!==id)transition={from:pose.values,time:t,duration:duel?.19:passing?.32:.43};
+      if(pose && pose.id!==id){
+        // Switch from the reverse on a cut. Travelling through a side-on view
+        // of both lanes at skate height would hide the second racer.
+        const reverse=pose.id==='trail'||id==='trail'||id==='line';
+        transition=reverse ? null : {from:pose.values,time:t,duration:duel?.19:passing?.32:.58};
+      }
       let values=[angle,alt,distance,roll,fov,split,advance,targetHeight,centerY];
       if(transition){
         const alpha=ease((t-transition.time)/transition.duration);
@@ -504,7 +566,7 @@ window.createWinterArena = function(T, renderer, scene, actors) {
     camera.up.copy(up);camera.lookAt(aim);camera.rotateZ(roll);camera.updateMatrixWorld();
     const paths=rig.positions.map((p,i)=>{
       const sign=i?1:-1, phase=p.phase;
-      const r=13.4+sign*split+.091*sin(phase-.25);
+      const r=13.4+sign*split+.091*sin(phase-.25)*(1-(rig.lunge||0));
       const theta=a-sign*advance/r;
       const pos=new T.Vector3(r*cos(theta),0,r*sin(theta));
       const move=trick?.moves[i];
@@ -519,7 +581,8 @@ window.createWinterArena = function(T, renderer, scene, actors) {
 
       local.copy(camera.position).sub(pos);
       const heading=-theta;
-      const side=Math.atan2(local.dot(normal),local.dot(tangent));
+      // On the reverse angle keep the head aligned with the forward stride.
+      const side=shot==='trail' ? 0 : Math.atan2(local.dot(normal),local.dot(tangent));
       const pitch=Math.atan2(alt-.81,Math.hypot(local.x,local.z));
       p.skate={pos,heading,side,pitch};
       const screen=pos.clone().project(camera);
@@ -531,7 +594,7 @@ window.createWinterArena = function(T, renderer, scene, actors) {
     rig.bank=.163+.042*cos(a*2.33)+.036*rig.drive;
     rig.pitch=Math.atan2(alt-.84,distance);
     rig.yaw=-a-angle;rig.face=-a;
-    floor.material.uniforms.finish.value=a+(.184+min(abs(advance),1.25)*.053+(isGoal&&rig.remaining===1?-.035:0));
+    floor.material.uniforms.finish.value=rig.lineAngle ?? a+(.184+min(abs(advance),1.25)*.053+(isGoal&&rig.remaining===1?-.035:0));
     floor.material.uniforms.banner.value=Number(isGoal&&!film);
     carve(rig.positions[0].phase,t,paths,rig.drive||0);
     return camera;
@@ -545,16 +608,21 @@ window.createWinterArena = function(T, renderer, scene, actors) {
     const m=new T.Mesh(g,new T.MeshBasicMaterial({color:new T.Color(colour).convertSRGBToLinear()}));
     gala.add(m);return m;
   }
+  // Four instanced arcs instead of a hundred separate lamp draws per pass.
+  const lampGeometry=new T.SphereGeometry(.028,6,4);
+  const lampMaterial=new T.MeshBasicMaterial({color:new T.Color(0xfff2c6).convertSRGBToLinear()});
+  const matrix=new T.Matrix4();
   for(let j=0;j<4;j++) {
     const radius=2.05+j*.245;
     const hoop=goldShape(new T.TorusGeometry(radius,j===0?.024:.009,6,128,Math.PI),j===1?0xf1ae41:0xffdf94);
     hoop.position.set(0,.04,-.87-j*.31);crowns.push(hoop);
+    const pins=new T.InstancedMesh(lampGeometry,lampMaterial,25);
     for(let k=0;k<=24;k++){
       const a=PI*k/24;
-      const pin=goldShape(new T.SphereGeometry(.028,6,4),0xfff2c6);
-      pin.position.set(cos(a)*radius,.04+sin(a)*radius,hoop.position.z);
-      hoop.attach(pin);
+      pins.setMatrixAt(k,matrix.makeTranslation(cos(a)*radius,sin(a)*radius,0));
     }
+    pins.frustumCulled=false;
+    hoop.add(pins);
   }
   const haloP=[],haloC=[];
   for(let j=0;j<4;j++)for(let k=0;k<=24;k++){
@@ -585,20 +653,20 @@ window.createWinterArena = function(T, renderer, scene, actors) {
      }`}));
   gala.add(fan);
   function awardCamera(rig,t) {
-    const salute=rig.curtain!=null;
-    const u=rig.time;
+    const u=rig.age, together=rig.salute ?? (rig.curtain==null ? 0 : 1);
     const lift=ease(u/.92),high=ease(u/2.8);
-    const yaw=salute?.036*sin(u*.91):.53*(1-high)-.089*sin(u*.84);
-    const distance=salute?6.55-.45*sin(u*1.15):6.88-1.26*high+.26*sin(u*1.24);
-    const h=salute?1.56:2.85-1.58*high+.26*sin(u*1.45);
-    const stageY=salute?0:.135*lift;
+    const mix=(a,b)=>a+(b-a)*together;
+    const yaw=mix(.53*(1-high)-.089*sin(u*.84),.036*sin(u*.91));
+    const distance=mix(6.88-1.26*high+.26*sin(u*1.24),6.55-.45*sin((u-8)*1.15));
+    const h=mix(2.85-1.58*high+.26*sin(u*1.45),1.56);
+    const stageY=.135*lift*(1-together);
     const focusY=.83+stageY;
     const x=13.4,z=0;
     gala.position.set(x,0,z);
     gala.rotation.y=.57*yaw;
     crowns.forEach((c,i)=>c.scale.y=.07+.93*ease((u-.06*i)/.88));
     camera.fov=36;camera.updateProjectionMatrix();
-    camera.projectionMatrix.elements[9]=(salute?335:319+96*(1-lift))/450-1;
+    camera.projectionMatrix.elements[9]=mix(319+96*(1-lift),335)/450-1;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.position.set(x+distance*sin(yaw),h,z+distance*cos(yaw));
     camera.lookAt(x,focusY,z);camera.updateMatrixWorld();
@@ -606,10 +674,11 @@ window.createWinterArena = function(T, renderer, scene, actors) {
     rig.pitch=elevation;rig.yaw=yaw;
     for(let i=0;i<2;i++){
       const p=rig.positions[i];
-      const r=salute?(i?1:-1)*(1.59-.805*rig.five):0;
-      const pos=new T.Vector3(x+r,stageY,z);
+      const lead=i===rig.leader, lane=1.59-.805*(rig.five||0);
+      const r=(i?1:-1)*mix(lead?0:7.6,lane);
+      const pos=new T.Vector3(x+r,lead ? stageY : 0,z);
       if(p.size>0)pos.toArray(marks,i*3);
-      p.podium={yaw,pos,elevation};
+      p.podium={yaw,pos,elevation,lift:1-together};
     }
     return camera;
   }
@@ -641,9 +710,9 @@ window.createWinterArena = function(T, renderer, scene, actors) {
   const plate=new T.WebGLRenderTarget(800,450,{stencilBuffer:false});
   const screen=new T.OrthographicCamera(-1,1,1,-1,0,1),lens=new T.Scene();
   const focus=new T.ShaderMaterial({
-    depthTest:false,depthWrite:false,uniforms:{image:{value:plate.texture},aperture:{value:.8},clock:{value:0}},
+    depthTest:false,depthWrite:false,uniforms:{taps:{value:12},image:{value:plate.texture},aperture:{value:.8},clock:{value:0}},
     vertexShader:`varying vec2 uvp;void main(){uvp=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader:`uniform sampler2D image; uniform float clock,aperture;varying vec2 uvp;
+    fragmentShader:`uniform sampler2D image; uniform int taps; uniform float clock,aperture;varying vec2 uvp;
       void main(){
         vec2 uv=uvp;
         vec3 c=texture2D(image,uv).xyz;
@@ -651,6 +720,7 @@ window.createWinterArena = function(T, renderer, scene, actors) {
         vec3 glow=vec3(0.);
         float weight=1.;
         for(int j=0;j<12;j++) {
+          if(j>=taps)break;
           float a=2.39996*float(j);
           vec2 disk=vec2(cos(a),sin(a))*sqrt(float(j)+.31);
           vec3 l=texture2D(image,uv+texel*disk*aperture*1.52).rgb;
@@ -661,7 +731,7 @@ window.createWinterArena = function(T, renderer, scene, actors) {
         }
         c/=weight;
         vec2 p=uv-vec2(.5,.64);
-        c=c*vec3(.87,.92,1.03)+.022*glow+vec3(.006,.02,.038);
+        c=c*vec3(.87,.92,1.03)+.022*glow*(12./float(taps))+vec3(.006,.02,.038);
         c*=1.-.56*dot(p,p);
         gl_FragColor=vec4(c,1.);
       }`
@@ -670,7 +740,7 @@ window.createWinterArena = function(T, renderer, scene, actors) {
   lens.add(new T.Mesh(quad,focus));
   function draw(rig){
     const size=resolution.value;renderer.getDrawingBufferSize(size);
-    const low=size.x<1100;
+    const low=size.x<960;
     if((plate.width===800)===low){
       plate.setSize(low?480:800,low?270:450);
       target.setSize(low?320:512,low?180:288);
@@ -679,13 +749,16 @@ window.createWinterArena = function(T, renderer, scene, actors) {
     const clear=renderer.autoClear;
     // The viewpoint moves inside the rail. Background and bokeh are rendered
     // to a separate plate. Faces, marks, skates and scores retain native focus.
-    const focal=rig.court?1.12:rig.faceOff?.49:rig.shot==='overhead'?.17:rig.shot==='wide'?.31:.41;
+    const focal=rig.court?1.12:rig.faceOff?.49:rig.shot==='overhead'?.17:rig.shot==='wide'?.31:rig.shot==='blades'?.91:.41;
     focus.uniforms.aperture.value=rig.crane!=null?.18+.62*ease(rig.crane/4.2):focal;
     focus.uniforms.clock.value=clock.value;
+    focus.uniforms.taps.value=rig.detail<=.5?5:rig.detail<=.75?8:12;
     const oldColor=renderer.getClearColor(new T.Color()),oldAlpha=renderer.getClearAlpha();
     renderer.setClearColor(0x071732,1);
     const f=1/(2*Math.tan(camera.fov*PI/360));
     field.scale.y=actors.scale.y=-1;
+    // Tiny hairs are sub-pixel in the reflected pass. Keep the solid silhouette.
+    camera.layers.disable(1);
     mirror.value=-1;floor.visible=false;flakes.visible=false;
     for(const l of trails)l.ribbon.visible=false;
     scale.value=target.height*f;
@@ -693,6 +766,7 @@ window.createWinterArena = function(T, renderer, scene, actors) {
     renderer.render(scene,camera);
     renderer.setRenderTarget(old);
     field.scale.y=actors.scale.y=1;
+    camera.layers.enable(1);
     mirror.value=1;
     actors.visible=false;spray.visible=false;gala.visible=false;
     renderer.setRenderTarget(plate);scale.value=plate.height*f;
@@ -710,5 +784,8 @@ window.createWinterArena = function(T, renderer, scene, actors) {
     renderer.autoClear=clear;grandstand.visible=true;crowd.visible=true;haze.visible=true;
     renderer.setClearColor(oldColor,oldAlpha);
   }
-  return {prepare,draw,dispose(){target.dispose();plate.dispose();quad.dispose();focus.dispose();frost.dispose();}};
+  return {prepare,draw,dispose(){
+    for(const hoop of crowns)hoop.children[0].dispose?.();
+    target.dispose();plate.dispose();quad.dispose();focus.dispose();frost.dispose();
+  }};
 };

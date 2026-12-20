@@ -736,44 +736,44 @@
   transform-origin:0 100%;
 }
 #match::after { z-index: 2; }
-#match .sheet {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1.04cqw;
-  width: 31.6cqw;
+/* Both lanes read president, grade 2, grade 1. Only the score is mirrored. */
+#match .score-line {
+  display:grid; justify-items:center; align-content:center; gap:.08cqw;
+  flex:0 0 12cqw; margin-inline:.4cqw; position:relative; z-index:2;
 }
-#match .team:last-child .sheet {align-items:flex-end}
 #match .stats {
-  font-size:2.07cqw;
-  padding:.39cqw 1.75cqw .38cqw 1.23cqw;
-  background:linear-gradient(100deg,#065cdb,#0572cc);
-  clip-path:polygon(0 0,100% 0,90% 100%,0 100%);
+  display:flex;align-items:center;justify-content:center;white-space:nowrap;
+  padding:.34cqw .95cqw;border-radius:2cqw;font-size:1.95cqw;font-weight:900;
+  color:#042e74;background:#e9f6ff;letter-spacing:-.035em;
 }
+#match .team:last-child .stats {color:#8c0826;background:#fff4eb}
 #match .stats strong, #band strong, #band b {font-weight:900}
-#match .team:last-child .stats {
-  padding-inline:1.75cqw 1.23cqw;
-  background:linear-gradient(100deg,#c71c40,#d92649);
-  clip-path:polygon(10% 0,100% 0,100% 100%,0 100%);
-}
 #match .members, #band .champions {
   width:100%;
   grid-template-columns:repeat(3,minmax(0,1fr));
   text-align:center;
   align-items:center;
 }
-#match .members {display:grid;gap:1cqw}
+#match .members {
+  display:grid;flex:1;min-width:0;isolation:isolate;
+}
 #match .members div, .champions div {
   min-width:0;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:.58cqw;
-  white-space:nowrap;
+  display:flex; position:relative;
+  flex-direction:column; align-items:center;
+  gap:.66cqw;white-space:nowrap;
 }
-#match .members span {font-size:1.84cqw; color:#d8e8ff}
-#match .team:last-child .members span {color:#ffe2e6}
-#match .members strong, .champions strong {font-size:3.13cqw;width:100%;text-align:center}
+#match .members div+div::before, #band .champions div+div::before {
+  position:absolute; content:'';top:3%;bottom:3%;left:0;width:.1cqw;
+  background:linear-gradient(transparent,#e5f2ff77 30% 70%,transparent);
+}
+#match .members span {font-size:1.76cqw; color:#b9e1ff; font-weight:700}
+#match .team:last-child .members span {color:#ffdde3}
+#match .team .members div:first-child span {color:#ffe4a0;font-weight:900}
+#match .members :is(strong,span), #band .champions strong {
+  width:max-content;max-width:none;transform-origin:center;
+}
+#match .members strong {font-size:3.12cqw;letter-spacing:-.018em;text-shadow:0 .12cqw .32cqw #040d3066}
 #match .points {
   width:12cqw;
   text-align:center;
@@ -864,13 +864,9 @@
 #standby .school-sign.long {font-size:1.6cqw;word-break:keep-all;overflow-wrap:anywhere}
 #standby strong {font-size:3.95cqw;margin:1.1cqw 0 .65cqw;width:100%;white-space:nowrap}
 #standby b {font-weight:900;font-size:6.55cqw;letter-spacing:-.073em}
-#stage[data-mode='ready'] #match .sheet {width:100%;align-items:center}
-#stage[data-mode='ready'] #match .members strong {font-size:3.87cqw}
-#stage[data-mode='ready'] #match .members span {font-size:2cqw}
-#stage[data-mode='ready'] #match .stats {
-  padding:.3cqw 2cqw;
-  clip-path:polygon(8% 0,100% 0,92% 100%,0 100%);
-}
+#stage[data-mode='ready'] #match .score-line {flex-basis:10.5cqw}
+#stage[data-mode='ready'] #match .members strong {font-size:3.42cqw}
+#stage[data-mode='ready'] #match .members span {font-size:1.88cqw}
 #stage[data-mode='ready'] #meter {justify-content:center}
 #stage[data-mode='ready'] #count {color:white}
 #stage[data-mode='ready'] #count::before, #flag:not(:empty)::before {
@@ -995,12 +991,6 @@
   color:#fbffff; text-shadow:0 .2cqw #acfcff,0 .4cqw #5983bf,0 .55cqw #274988,0 .72cqw 1.4cqw #031532a8;
 }
 #stage[data-movie] #band {height:24.5%;grid-template-rows:69% 31%;background:#040e25;}
-#stage[data-movie] #match .sheet {flex-direction:row;gap:1.34cqw;}
-#stage[data-movie] #match .stats {font-size:1.86cqw;flex:none;padding:.56cqw 1.1cqw;}
-#stage[data-movie] #match .members strong {font-size:2.98cqw;}
-#stage[data-movie] #match .members span {font-size:1.54cqw;}
-#stage[data-movie] #match .team:last-child .sheet {flex-direction:row-reverse}
-#stage[data-movie] #meter {font-size:1.84cqw;}
 #stage[data-movie] #match .team::before {height:.21cqw}
 #stage[data-movie] #match .team:first-child::after {border-width:.21cqw}
 #stage[data-movie] #ground {background:center bottom 9cqw/cover no-repeat url(winter-night.jpg)}
@@ -1020,6 +1010,9 @@
   width:100%;top:11cqw;left:0; padding:0;filter:none;
 }
 #stage[data-gala] #flash.tv-victory h1 {
+  /* The split title animates on each side of the podium. Keep the old
+     perspective off this zero-size wrapper so the letters stay legible. */
+  animation:none;
   display:block;white-space:nowrap;font-size:0;text-align:left;
   padding-inline:4.75cqw 6cqw;
 }
@@ -1076,24 +1069,52 @@
 #stage #match .team:first-child::after {background:#0356d9}
 #stage #match .team:last-child::after {background:#cb1128}
 #stage #match .team::before {box-shadow:0 0 1.8cqw #c7faffaa;height:.2cqw}
-#stage #match .stats {background:none;clip-path:none; padding:0; color:#c1deff; font-weight:900}
-#stage #match .team:last-child .stats {color:#ffd9df}
-#stage #match .sheet {gap:.74cqw}
-#stage #match .points {font-size:8.75cqw;letter-spacing:-.03em}
+#stage #match .points {font-size:7.68cqw;letter-spacing:-.03em;padding-bottom:.15cqw}
 #stage #match .points[data-digits="3"] {font-size:6.82cqw}
 #stage #match .points[data-digits="4"] {font-size:5.2cqw}
 #stage #match .points[data-digits="5"] {font-size:4.1cqw}
-#stage #match .gain {top:.6cqw; font-size:1.8cqw;padding:.18cqw .55cqw}
 #stage:not([data-check],[data-win],[data-movie]) #band {height:28%;grid-template-rows:73% 27%}
 #stage:not([data-check],[data-win],[data-movie]) :is(#corner,#ice,#opener) {height:72%}
-#stage:not([data-check],[data-win],[data-movie]) #match .members div {gap:.18cqw}
-#stage:not([data-check],[data-win],[data-movie]) #match .members span {font-size:1.97cqw}
-#stage:not([data-check],[data-win],[data-movie]) #match .members strong {font-size:3.05cqw}
-#stage #meter {font-size:2.18cqw;background:#04102b}
+/* The numbers remain on a fixed baseline when the camera cuts. */
+#stage #meter {
+  background:#04102b;
+  font-size:2.28cqw;
+  gap:1.65cqw;
+  padding-inline:2.8cqw;
+}
+#stage #count, #stage #ratio {white-space:pre; letter-spacing:-.025em}
+#count b, #ratio b, #result strong {
+  display:inline-block;
+  vertical-align:-.07em;
+  font:900 3.48cqw/1 Station,sans-serif;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.02em;
+  text-align:right;
+}
+#count b, #ratio b {min-width:calc(var(--places) * .61em)}
+#count span {font-size:2.57cqw; color:#f6fcff}
+#ratio b {color:#ffdf89; margin-right:.13em}
+#stage #meter #track {height:1.24cqw}
+#stage[data-check] #count b {font-size:3.78cqw}
+#stage #result strong {font-size:2.85cqw; color:#ffdf89}
+#stage .studio-credit {
+  font:700 1.04cqw/1.1 Station,sans-serif;
+  color:white;
+  background:#06152ecc;
+  border-radius:.34cqw;
+  padding:.28cqw .54cqw;
+  letter-spacing:.01em;
+}
+#stage:not([data-mode=ready],[data-win]) .studio-credit {display:none}
+.vscreen.tv.rink .vs-foot .air-caption {min-width:0;white-space:normal;word-break:keep-all}
+.vscreen.tv.rink .air-caption :is(b,strong) {flex-shrink:0}
+@media (prefers-reduced-motion: reduce) {
+  #stage #track div {transition:none}
+}
 #stage #ratio:empty {display:none}
 #stage[data-mode=review]:not([data-check]) #flash {font-size:3.65cqw}
 #stage[data-mode=review]:not([data-check]) #flash em {font-size:2.35cqw}
-#audit-art {display:none;position:absolute;top:22.5%;left:50%;width:13.7cqw;transform:translateX(-50%);filter:drop-shadow(0 0 1.2cqw #0e326a)}
+#audit-art {display:none;position:absolute;top:17.5%;left:50%;width:16.2cqw;transform:translateX(-50%);filter:drop-shadow(0 0 1.2cqw #0e326a)}
 #stage[data-audit] #audit-art {display:block}
 #stage[data-audit] #confirm,#stage[data-mode=announce] #confirm {
   position:relative; gap:1.26cqw;overflow:hidden;text-align:center;
@@ -1124,10 +1145,10 @@
 
 @keyframes ink-scan {0%{transform:translateX(-85%)}52%,100%{transform:translateX(85%)}}
 
-/* Projector typography. Keep the number next to its score in either lane. */
-#stage:not([data-movie]) #match .sheet {gap:.4cqw;align-items:flex-end}
-#stage:not([data-movie]) #match .team:last-child .sheet {align-items:flex-start}
-#stage:not([data-movie]) #match .stats {font-size:2.45cqw;line-height:1;color:white}
+/* Use the outer edge for the change. Keep all three names on one baseline. */
+#stage #match .team {padding-inline:1.4cqw 2.45cqw}
+#stage #match .team:last-child {padding-inline:2.45cqw 1.4cqw}
+#stage #match .gain {top:.5cqw;font-size:1.53cqw;padding:.18cqw .57cqw}
 #stage #match .team:first-child .gain {left:3cqw;right:auto}
 #stage #match .team:last-child .gain {right:3cqw;left:auto}
 #stage[data-gala][data-curtain] #flag {
@@ -1135,3 +1156,8 @@
   font-size:2.55cqw;padding:.52cqw 5.8cqw;line-height:1.2;letter-spacing:-.04em;
 }
 #stage[data-win] #result {font-size:2.1cqw}
+
+#stage[data-audit][data-finish] #audit-art {display:none}
+#stage[data-gala] .champions div span {font-size:2.23cqw}
+#stage[data-gala] .champions div strong {letter-spacing:.035em}
+.rink .rink-summary small {overflow-wrap:anywhere}

@@ -1,10 +1,72 @@
 /* The renderer has no storage or network except for its opening film and artwork.
    Numbers, animation state and timing come from the visible scoreboard. */
+// Choose only on a cut. A held shot keeps its own clock across new ballots.
+// Recent angles and previously used cuts matter more than a fixed running order.
+function createRaceDirector() {
+  const lengths = {wide:4.5, rail:3.7, front:2.9, overhead:2.65, chase:3.3,
+    approach:3.8, trail:3.25, crane:4.25, blades:2.95};
+  const opening = ['wide','rail','crane','approach','trail','front','blades','overhead'];
+  const racing = ['trail','wide','blades','crane','rail','overhead','approach','front'];
+  const sprint = ['blades','trail','rail','crane','chase','wide','approach','front'];
+  const flat = ['wide','rail','overhead','approach','front'];
+  const lastSeen = new Map(), links = new Map();
+  let current, until, special, cuts, wasClose;
+  function reset() {
+    current = special = '';
+    until = cuts = 0;
+    wasClose = false;
+    lastSeen.clear();
+    links.clear();
+  }
+  reset();
+  function set(shot, now, hold, event) {
+    if (shot !== current) {
+      links.set(current + '/' + shot, cuts);
+      lastSeen.set(shot, ++cuts);
+      current = shot;
+    }
+    special = event;
+    until = now + hold;
+    return shot;
+  }
+  function select(now, count, expected, gap, live3D, event) {
+    if (event) {
+      if (event !== special) set(event, now, 0, event);
+      return current;
+    }
+    const left = expected-count;
+    if (left <= 2) return set('overhead',now,0,'finish');
+    const near = gap <= 1;
+    if (!special && now < until) return current;
+    const ratio = count/expected;
+    const choices = !live3D ? flat : ratio < .28 ? opening : ratio < .77 ? racing : sprint;
+    let pick, best = -Infinity;
+    for (const [rank,shot] of choices.entries()) {
+      const ago = cuts-(lastSeen.get(shot) ?? -8);
+      if (ago < 3 || (shot==='overhead' && left<8)) continue;
+      const repeated = cuts-(links.get(current+'/'+shot) ?? -30) < 20;
+      const high = ['wide','crane','overhead','trail'];
+      const contrast = high.includes(shot) !== high.includes(current);
+      const drama = near && ['blades','rail','front'].includes(shot);
+      const points = Math.min(ago,10)*.83 - rank*.48 - (repeated?6:0)
+        + (contrast?2:0) + (drama?1.4:0) + (near!==wasClose && shot==='crane'?1.3:0);
+      if (points > best) { pick=shot; best=points; }
+    }
+    wasClose=near;
+    // Give a big move room to land. Use shorter views on the final straight.
+    const span = lengths[pick] + (ratio<.32?.48:ratio>.76?-.35:0);
+    return set(pick,now,span,'');
+  }
+  return {select,reset};
+}
+
+
 window.createIceTrack = function ($stage) {
   'use strict';
   const $ = (q) => $stage.querySelector(q);
   const light = window.createRinkLight?.();
   const night = window.createWinterShow?.();
+  const director = createRaceDirector();
   const action = window.createIceDuel?.($stage);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const { sin, cos, PI, min, max } = Math;
@@ -35,6 +97,7 @@ window.createIceTrack = function ($stage) {
     pressure = 0,
     stable = 0,
     quality = 1,
+    resolution = 1,
     filmRunning = false;
   const g = $('#ground').getContext('2d'),
     side = $('#ice'),
@@ -50,8 +113,8 @@ window.createIceTrack = function ($stage) {
     stride = 0,
     travel = 0,
     lastEvent = 0,
-    runningSince = 0,
-    lastCut = 0;
+    lastCut = 0,
+    finishAt = -Infinity, finishArc = 0, finishStep = 0;
   // Integral of the skating cadence. Sample both ends of a frame so even
   // a dropped frame includes the whole push, glide and acceleration.
   function distance(s, chase, pass) {
@@ -63,50 +126,36 @@ window.createIceTrack = function ($stage) {
     const diff = score[0] - score[1],
       left = expected - c;
     const leader = diff > 0 ? 0 : diff < 0 ? 1 : -1;
-    let shot = 'wide';
-    if (mode === 'ready') shot = 'front';
-    else if (mode === 'win') shot = leader !== -1 && c && !left ? 'podium' : 'front';
-    else if (mode === 'review' || mode === 'pause' || !c) shot = 'front';
-    else if (mode === 'turn' && age < 2.85) shot = 'chase';
-    else if (mode === 'tie') shot = 'front';
-    else if (mode === 'half' && age < 2.3) shot = 'overhead';
-    else if ((left === 0 || left === 1 || left === 2) && mode !== 'review') shot = 'overhead';
-    else if ((left === 4 || left === 3) && age < 3) shot = 'approach';
-    else if ((mode === 'five' || left === 5) && age < 2.9) shot = 'chase';
-    else if (c >= expected * 0.7 && c < expected * 0.85 && age < 5.2) shot = 'approach';
-    else if (c === Math.round(expected * 0.24) && age < 2.8 && c > 5) shot = 'chase';
-    else if (c > 0 && left > 0 && runningSince > 0 && t > runningSince + 5) {
-      const cycle = (t - runningSince - 5) % 19;
-      shot = cycle < 4.2 ? 'approach' : cycle < 7.2 ? 'wide' : cycle < 9.6 ? 'overhead' : cycle < 13.9 ? 'rail' : cycle < 16.3 ? 'wide' : 'front';
-    }
-    // Never cut back and forth between two camera angles on consecutive ballots.
-    if (
-      mode === 'counting' &&
-      c &&
-      left > 2 &&
-      previousShot &&
-      t - lastEvent < 1.65 &&
-      ['wide', 'approach', 'overhead', 'rail', 'front'].includes(previousShot)
-    )
-      shot = previousShot;
     const trick = action?.take(t, !paused && c>0, leader, left);
-    if(trick)shot=({clash:'front',pass:'chase',vault:'rail',spiral:'approach',dash:'chase'})[trick.kind];
+    let shot = 'front';
+    if (mode === 'win') shot = leader !== -1 && c && !left ? 'podium' : 'front';
+    else if (c && mode!=='review' && mode!=='pause' && !paused && mode!=='announce') {
+      const event = trick ? ({clash:'front',pass:'chase',vault:'rail',spiral:'approach',dash:'chase'})[trick.kind]
+        : mode==='turn' && age<2.85 ? 'chase' : mode==='tie' && age<5.1 ? 'front' : '';
+      shot = director.select(t,c,expected,Math.abs(diff),!!gl?.arena,event);
+    }
     if (mode === 'announce') shot = 'reveal';
     if (paused && mode !== 'win')
       shot = mode === 'turn' ? 'chase' : !c || !left || mode === 'tie' ? 'front' : 'wide';
     // Give both teams a single bow on the applause cue; the final tally stays on screen.
-    const curtain = mode === 'win' && !paused && age >= 8 && age < 13.2;
+    const endTime=t-finishAt;
+    const finish=!paused && mode==='review' && endTime>=0 && endTime<4.75;
+    if (finish) shot='line';
+    $stage.toggleAttribute('data-finish',finish);
+    const curtain = mode === 'win' && !paused && leader !== -1 && c && !left && age >= 8 && age < 13.2;
     if (curtain) shot = 'front';
     const awards = !!night && mode === 'win' && (shot === 'podium' || curtain);
     $stage.toggleAttribute('data-gala', awards);
     $stage.toggleAttribute('data-movie', !!night && mode === 'ready');
     $stage.toggleAttribute('data-curtain', curtain);
+    const play = trick?.play || '';
+    if ($stage.dataset.play !== play) $stage.dataset.play = play;
     const change = shot !== previousShot;
     if (change) {
-      if (previousShot && !paused && mode === 'counting' && c && left > 0 && t - lastCut > 1.5) {
+      if (!gl?.arena && previousShot && !paused && mode === 'counting' && c && left > 0 && t - lastCut > 1.5) {
         cut(shot === 'overhead' ? 'scan' : 'glide', t, leader);
       }
-      if (curtain || (previousShot === 'front' && shot === 'podium' && age >= 13.2))
+      if (!gl?.arena && (curtain || (previousShot === 'front' && shot === 'podium' && age >= 13.2)))
         cut('glide',t,leader);
       $stage.dataset.shot = shot;
       previousShot = shot;
@@ -155,8 +204,9 @@ window.createIceTrack = function ($stage) {
     rig.awards = awards;
     rig.faceOff = !!night && !!rig.duel;
     if(trick?.kind==='clash')rig.faceOff=true;
+    rig.detail = quality;
     rig.audit = $stage.hasAttribute('data-audit');
-    rig.verify = !!night && mode === 'review' && !paused && (rig.audit || (!!c && !left));
+    rig.verify = !!night && mode === 'review' && (rig.audit || (!paused && !!c && !left));
     rig.numbers=numbers;
     rig.pulse=paused ? -1 : (t-ballotAt)/.92;
     rig.side=ballotSide;
@@ -165,7 +215,18 @@ window.createIceTrack = function ($stage) {
     const baseX = (racers[0].x + racers[1].x) / 2;
     const plan = (x, y, k) => ({ x, y, size: k });
     let pan = 0;
-    if (awards && curtain) {
+    if (finish) {
+      // No score input here. Both skates share a neutral finish line, even
+      // if the last ballot was invalid or changed who was in front.
+      const u=endTime;
+      const reach=smooth((u-.34)/.94)*(1-smooth((u-2.07)/.67));
+      const x=800 + 465*(smooth(u/3.1)-.5);
+      rig.crossing=u;
+      rig.lunge=reach;
+      rig.face=.97; rig.pitch=.64; rig.power=.75;
+      rig.stride=finishStep+5.2*min(u,.6)+1.37*max(0,u-.6)+3.4*max(0,u-2.19);
+      for (const sign of [-1,1]) positions.push(plan(x,364+sign*110,1.34+.16*reach));
+    } else if (awards && curtain) {
       const h=rig.curtain;
       const inward=smooth((h-.08)/1.13)*(1-smooth((h-1.55)/.94));
       rig.face=0; rig.yaw=0; rig.pitch=.035; rig.power=0;
@@ -183,6 +244,9 @@ window.createIceTrack = function ($stage) {
       const glideIn=paused?1:ease(age/1.85);
       rig.face=0; rig.pitch=.04;rig.yaw=0;rig.power=0;
       for(const sign of [-1,1]) positions.push(plan(800+sign*(575-54*glideIn),616,2.34+.28*glideIn));
+    } else if (rig.audit) {
+      // The skaters have left the track. No placement or score hint until approval.
+      for (const sign of [-1,1]) positions.push(plan(800+sign*350,420,0));
     } else if(rig.verify || rig.ceremonyFocus) {
       const zoom=rig.verify?ease(s/2.1):smooth(age/releaseSeconds);
       rig.face=0;rig.pitch=.01;rig.yaw=0;rig.power=0;
@@ -343,13 +407,22 @@ window.createIceTrack = function ($stage) {
       const p = positions[i];
       p.depth = rig.focal ? (p.y - 450) * 1.68 + rig.drive * 108 : 0;
       p.winner = shot === 'podium' && i === leader;
-      p.pace = pace;
+      p.pace = finish ? .79 : pace;
       p.energy = go * racers[i].energy;
       p.phase = rig.stride + i * 2.35;
     }
     // Keep score timing independent from the camera. Advance the rink
     // angle continuously, including through changes in race speed.
     rig.court=!!(gl?.arena && rig.awards && !paused);
+    // Pull back, let the second skater join the bow, then push in for the
+    // final photo. The podium, number and score never change owners.
+    if (rig.court) {
+      rig.salute=smooth((age-7.36)/1.05)*(1-smooth((age-12.55)/1.15));
+      if (rig.salute>0) {
+        positions[1-leader].size=2.32;
+        positions[leader].winner=rig.salute<.98;
+      }
+    }
     rig.inBowl=!!gl?.arena && !!go && !paused && !awards &&
       !rig.ceremonyFocus && mode!=='review' && mode!=='ready';
     // The flat fallback uses the same flight envelope in screen space.
@@ -358,6 +431,15 @@ window.createIceTrack = function ($stage) {
       p.y-=trick.moves[i].height*p.size*100;
     });
     rig.arc=travel*.45+1.32;
+    if(finish) {
+      // Integrate a speed ramp, not a frame counter. Both leading blades
+      // cross at 1.5 s. Return to cruising speed as the camera lifts.
+      const u=endTime;
+      const delta=.067*(u-1.5)-.165*max(0,1-u/.86)**2+.084*max(0,u-2.12)**2;
+      rig.lineAngle=finishArc+.02;
+      rig.arc=finishArc+delta;
+      rig.inBowl=!!gl?.arena;
+    }
     // Share the same visual phase with the light desk and projected rink.
     rig.festival = c && left>0 && !paused && go ? {
       aurora: smooth((c/expected-.22)/.07),
@@ -365,9 +447,9 @@ window.createIceTrack = function ($stage) {
       sprint: smooth((c/expected-.79)/.09),
       duel: trick?.kind==='clash' ? smooth(trick.u/.49)*(1-smooth((trick.u-4.24)/.81)) : 0
     } : null;
-    rig.remaining=left;
+    rig.remaining=finish ? 0 : left;
     rig.difference=diff;
-    rig.fraction=expected?c/expected:0;
+    rig.fraction=finish ? 1 : expected?c/expected:0;
     return rig;
   }
   function pathLine(c, col, thick, coords) {
@@ -567,6 +649,15 @@ window.createIceTrack = function ($stage) {
     if (rig.faceOff) {
       night.faceOff(g,rig,t,quality);
       contact(rig);
+      return;
+    }
+    if (rig.crossing!=null) {
+      const line=800-(rig.crossing-1.5)*144;
+      g.fillStyle='#0a3568';g.fillRect(0,0,1600,670);
+      for(let j=0;j<29;j++)for(let k=0;k<3;k++) {
+        g.fillStyle=(j+k)%2 ? '#164377' : '#ceeaff';
+        g.fillRect(line+k*22,22*j,22,22);
+      }
       return;
     }
     if (rig.verify && rig.audit) return night.audit(g,t,quality);
@@ -1081,6 +1172,7 @@ window.createIceTrack = function ($stage) {
   }
   function spray(t, a, rig) {
     if((night && state==='ready') || rig.faceOff || rig.ceremonyFocus) return;
+    if (rig.crossing!=null) return;
     if (rig.awards) return night.celebrate(ctx,rig,t,quality);
     if(night && ['chase','rail'].includes(rig.shot)) night.straight(ctx,rig,t,quality);
     const victory = rig.shot === 'podium';
@@ -1318,7 +1410,8 @@ window.createIceTrack = function ($stage) {
   // maximum resolution even after the quality controller steps down.
   const pixelBudget = () => min(gl ? 2048 : 1440, $stage.clientWidth * (window.devicePixelRatio || 1));
   function size() {
-    const target = max(1, Math.round(pixelBudget() * quality));
+    const budget=pixelBudget();
+    const target = max(1, Math.round(max(min(budget,1280),budget*resolution)));
     if (width !== target) {
       width = target;
       for (const context of [g, ctx]) {
@@ -1332,17 +1425,23 @@ window.createIceTrack = function ($stage) {
   function resetSamples() {
     frameCost = pressure = stable = 0;
   }
-  // Tolerate single stalls, but react to sustained high frame cost. Hysteresis
-  // prevents a projector switching resolutions continually near the threshold.
+  // Budget particles before removing pixels. A cold shader, a tab wake-up or
+  // a voice cue is not sustained pressure. Do not rebuild targets on a reveal.
   function adapt(elapsed) {
-    if (elapsed > 500 || elapsed <= 0) return;
-    frameCost += (elapsed - frameCost) * (1 - Math.exp(-elapsed/260));
-    pressure = frameCost > 26 ? pressure + elapsed : max(0, pressure - elapsed);
-    stable = frameCost < 19 ? stable + elapsed : 0;
-    if (pressure > 600 && quality > .5) {
-      quality = max(.5, quality - .25);
-    } else if (stable > 10000 && quality < 1) {
-      quality += .25;
+    if (elapsed > 150 || elapsed <= 0) return;
+    const voting = total > 0 && expected - total > 5 &&
+      !['review','pause','announce','win'].includes(state);
+    frameCost += (Math.min(65, elapsed) - frameCost) * (1 - Math.exp(-elapsed/360));
+    pressure = frameCost > 35 ? pressure + elapsed : max(0, pressure - elapsed);
+    stable = frameCost < 23 ? stable + elapsed : 0;
+    if (pressure > 1300) {
+      if (quality > .5) quality -= .25;
+      else if (voting && resolution > .75) resolution -= .125;
+      else return;
+    } else if (stable > 8500 && voting) {
+      if (resolution < 1) resolution += .125;
+      else if (quality < 1) quality += .25;
+      else return;
     } else return;
     resetSamples();
     size();
@@ -1355,6 +1454,7 @@ window.createIceTrack = function ($stage) {
     const elapsed = last === null ? 0 : now - last;
     if (!immediate && last !== null && elapsed < 8) return;
     if (introFilm.classList.contains('running')) {
+      resetSamples();
       last = null;
       return;
     }
@@ -1397,7 +1497,9 @@ window.createIceTrack = function ($stage) {
       if(rig.passing)night?.straight(ctx,rig,t,quality);
       if(moving)night?.glide(ctx,rig,t);
     } else if (moving) spray(t, age, rig);
-    if(moving && rig.trick)night?.duelEffects?.(ctx,rig,quality);
+    if (moving && rig.trick) night?.duelEffects?.(ctx,rig,quality);
+    if (moving && rig.inBowl && !rig.trick && rig.crossing==null) night?.credit(ctx,rig);
+    if (rig.crossing!=null || (rig.audit && moving)) night?.finish(ctx, t-finishAt);
   }
   function stopEffects() {
     for (const layer of [bank, side, canvas, g.canvas]) {
@@ -1411,6 +1513,7 @@ window.createIceTrack = function ($stage) {
     if (dead || !numbers.length) return;
     if(!enabled() || document.hidden)action?.stop();
     if (!enabled() || document.hidden) {
+      finishAt=-Infinity;
       last = null;
       resetSamples();
       hideFilm();
@@ -1432,7 +1535,7 @@ window.createIceTrack = function ($stage) {
       else sheetTimer = setTimeout(loadSheets, 750);
     }
     size();
-    if (last === null) previousShot = '';
+    if (last === null) { previousShot = ''; director.reset(); }
     frame(performance.now(), true);
   }
   let ballotAt=-Infinity, ballotSide=-1, releaseSeconds = 2.9;
@@ -1447,13 +1550,17 @@ window.createIceTrack = function ($stage) {
     numbers = data.numbers;
     const now = performance.now(),
       prev = state;
+    if (mode!=='review' || !enabled() || document.hidden) finishAt=-Infinity;
+    else if (data.finish && prev!=='review' && !first && total>0) {
+      finishAt=now/1000; finishArc=travel*.45+1.32+.27; finishStep=stride;
+    }
     lamps.expected = data.expected;
     lamps.total = mode === 'ready' ? 0 : data.total;
     const hidden = !data.counts;
     const next = hidden ? [0, 0] : data.counts.slice(0, 2);
     const count = hidden ? 0 : data.total;
-    if (!count || !total) runningSince = count ? now / 1000 : 0;
-    if (count || !['ready', 'start', 'counting'].includes(mode)) hideFilm();
+    if (!count || !total || mode==='pause' || mode==='review') director.reset();
+    if (filmRunning && (count || !['ready', 'start', 'counting'].includes(mode))) hideFilm();
     if (mode === 'ready' && prev !== 'ready') played = false;
     if (
       !played &&
@@ -1504,8 +1611,8 @@ window.createIceTrack = function ($stage) {
         else if (mode === 'review' && count === expected) cut('bell', t, leader);
         else if (oldTotal === 0 && count === 1) cut('launch', t, leader);
         else if (mode === 'five') cut('bell', t, leader);
-        else if (['quarter', 'half', 'late', 'ten'].includes(mode)) cut('scan', t, leader);
-        else if (mode === 'tie' && prev !== mode && t - lastCut > .5) cut('duel', t, leader);
+        else if (['quarter', 'half', 'ten'].includes(mode) && t-lastCut>2.4) cut('scan', t, leader);
+        else if (mode === 'tie' && prev !== mode && t - lastCut > 6) cut('duel', t, leader);
       }
     }
     for (let i = 0; i < 2; i++) {
@@ -1521,7 +1628,9 @@ window.createIceTrack = function ($stage) {
     score = next;
     const needsScene = !gl && !failed && window.THREE && window.createRacers;
     // Refresh static shots too, including corrections in reduced-motion mode.
-    if (!raf || needsScene || mode !== prev || (!total && oldTotal) || !previousShot) restart();
+    // A running loop consumes the latest state at the next paint. Avoid
+    // drawing two full scenes in a single refresh on every change of lead.
+    if (!raf || needsScene || !enabled() || !previousShot || hidden || mode==='win' && prev!==mode) restart();
   }
   const watch = new ResizeObserver(restart);
   watch.observe($stage);

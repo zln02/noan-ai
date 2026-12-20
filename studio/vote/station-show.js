@@ -42,7 +42,8 @@ function publicRace(state, labels, readCue, now) {
     ratio,
     beat,
     count,
-    turned: live && !!readCue.turned,
+    turned: live && total < expected && !!readCue.turned,
+    sealed: live && total === expected,
     final,
     title: labels.title,
     school: typeof labels.school === 'string' && labels.school.trim() ? labels.school.trim() : '노안중학교',
@@ -55,7 +56,7 @@ function publicRace(state, labels, readCue, now) {
     expected,
     total,
     hold: live ? hold : 0,
-    counts: live || final ? [a, b, invalid] : null,
+    counts: (live && total < expected) || final ? [a, b, invalid] : null,
   };
 }
 
@@ -64,7 +65,7 @@ window.createStationShow = function (host, board) {
   host.classList.add('rink');
   const $ = (q) => host.querySelector(q);
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const roles = ['회장', '2학년 부회장', '1학년 부회장'];
+  const roles = ['2학년 회장', '2학년 부회장', '1학년 부회장'];
   const fmt = (n) => n.toLocaleString('ko-KR');
   board.innerHTML = `
     <div id="stage">
@@ -77,6 +78,7 @@ window.createStationShow = function (host, board) {
           <div class="race-title"><strong></strong><div id="chip"></div></div>
           <div class="station-id">
             <small role="status"><b></b><i></i></small>
+            <span class="studio-credit">CLOVA Dubbing</span>
           </div>
         </div>
         <div id="standby"><span class="school-sign"></span><strong>학생회 임원 선거</strong><b>개표방송</b></div>
@@ -105,8 +107,9 @@ window.createStationShow = function (host, board) {
   const stage = $('#stage'),
     flash = $('#flash'),
     flag = $('#flag');
-  const card = () => `<div class="team"><div class="sheet"><div class="stats"><strong></strong></div>
-    <div class="members"></div></div><div class="points"></div><b class="gain" hidden></b></div>`;
+  const card = () => `<div class="team"><div class="members"></div>
+    <div class="score-line"><div class="stats"><strong></strong></div><div class="points"></div></div>
+    <b class="gain" hidden></b></div>`;
   $('#match').innerHTML = card() + card();
   const tiles = Array.from($('#match').children);
   let display = null,
@@ -141,11 +144,14 @@ window.createStationShow = function (host, board) {
   function fit() {
     if (dead) return;
     const rows = stage.querySelectorAll(
-      '#mast strong,#standby strong,.members strong,.champions strong,.points,#meter,#result'
+      '#mast strong,#standby strong,.members strong,.members span,.champions strong,.points,#meter,#result'
     );
     for (const row of rows) row.style.removeProperty('transform');
     const factors = Array.from(rows, (row) => {
-      const available = row.clientWidth;
+      // Names are centred at their intrinsic width, then fitted around the
+      // centre of their own cell, including four-syllable and long names.
+      const cell = row.closest('.members,.champions');
+      const available = cell ? row.parentElement.clientWidth - 2 : row.clientWidth;
       return available > 0 && row.scrollWidth > available + 1 ? available / row.scrollWidth : 1;
     });
     rows.forEach((row, i) => {
@@ -256,10 +262,7 @@ window.createStationShow = function (host, board) {
     } else if (event === 'turn' && gap) {
       mode = 'turn';
       title = '기호 ' + numbers[idx] + '번 역전';
-    } else if (!left) {
-      mode = 'review';
-      title = valid && !gap ? '두 팀 동점' : fmt(total) + '장 개표 완료';
-      sub = '최종 확인 전';
+
     } else if (valid && !gap) {
       mode = 'tie';
       title = '동점';
@@ -294,17 +297,19 @@ window.createStationShow = function (host, board) {
     $('#chip').textContent = !ready && (win || hiddenScores || election !== '학생회 임원 선거') ? election : '';
     signal();
     const complete = expected > 0 && total === expected;
-    const awaiting = d.phase === 'review' && !d.paused && !d.blocked;
+    const awaiting = (d.sealed || d.phase === 'review') && !d.paused && !d.blocked;
     flag.textContent = win ? '두 팀 모두에게 박수를 보내 주세요' : '';
     stage.toggleAttribute('data-audit', awaiting && hiddenScores);
     $('#confirm strong').textContent = !hiddenScores ? '' : intro ? '선관위 확인 완료'
+      : d.sealed ? (hold ? '따로 둔 표 확인 중' : fmt(total) + '장 개표 완료')
       : awaiting ? '선관위 최종 확인 중' : title;
     $('#confirm span').textContent = !hiddenScores ? '' : intro ? '잠시 후 결과를 공개합니다'
       : d.paused ? '선관위가 확인하는 동안 개표를 잠시 멈춥니다'
+      : d.sealed ? '선관위가 확인한 뒤 결과를 발표합니다'
       : awaiting && complete ? '투표지 수와 개표 결과를 대조하고 있어요'
       : '선관위가 집계를 확인하고 있습니다';
-    // Keep interim tallies visible through the last paper. In the confirmation
-    // phase the source withholds candidate totals, so no cached scores are shown.
+    // From the last paper through verification, clear scores in both the
+    // projector and portrait summary. The private committee still sees totals.
     if (visible && !hold && mode==='counting' && gap && left && !title)
       title = '기호 ' + numbers[idx] + '번 선두';
     const call = hiddenScores && !intro ? '' : title || (visible && !hold ? '개표 중' : '');
@@ -316,7 +321,9 @@ window.createStationShow = function (host, board) {
       part(result, 'b', '기호 ' + numbers[idx] + '번 당선');
       [a, b].forEach((n, i) => part(result, 'span', '기호 ' + numbers[i] + '번　' + fmt(n) + '표'));
       part(result, 'span', '무효 ' + fmt(bad) + '표');
-      part(result, 'span', '총 ' + fmt(total) + '장');
+      const finalTotal = part(result, 'span', '총 ');
+      part(finalTotal, 'strong', fmt(total));
+      finalTotal.append('장');
     }
     const summary = $('.rink-summary');
     const overview = document.createDocumentFragment();
@@ -334,7 +341,7 @@ window.createStationShow = function (host, board) {
       const diff =
         fresh &&
         visible &&
-        last?.count &&
+        last?.counts &&
         !win &&
         !last.hold &&
         !hold &&
@@ -363,6 +370,7 @@ window.createStationShow = function (host, board) {
       }
       if (fresh || !visible || win) {
         delta.hidden = !diff || motion.matches;
+        if (delta.hidden) delta.textContent='';
         clearTimeout(delta.timer);
         if (!delta.hidden) {
           delta.textContent = (diff > 0 ? '+' : '−') + Math.abs(diff);
@@ -393,26 +401,43 @@ window.createStationShow = function (host, board) {
         member.append(name);
       });
     }
-    $('#count').textContent = ready ? '잠시 후 개표를 시작합니다' : expected
-      ? '전체 ' + fmt(expected) + '장 중 ' + fmt(total) + '장 개표' : '개표 준비';
-    $('#ratio').textContent = !expected || ready ? '' : complete ? (hold ? '확인할 표 '+hold+'장' : '') : fmt(left) + '장 남음';
+    // One paper is one team, including invalid papers in the overall count.
+    // Keep the number slots steady when the remaining count falls below ten.
+    const counted = $('#count'), remaining = $('#ratio');
+    counted.replaceChildren();
+    remaining.replaceChildren();
+    if (!expected || ready) {
+      counted.textContent = ready ? '잠시 후 개표를 시작합니다' : '개표 준비';
+    } else {
+      $('#meter').style.setProperty('--places', String(fmt(expected).length));
+      counted.append('개표 ');
+      part(counted, 'b', fmt(total));
+      counted.append(' / ');
+      part(counted, 'span', fmt(expected) + '장');
+      if (!complete || hold) {
+        remaining.append(complete ? '확인할 표 ' : '남은 표 ');
+        part(remaining, 'b', fmt(complete ? hold : left));
+        remaining.append('장');
+      }
+    }
     $('#bad').textContent = visible ? '무효 ' + fmt(bad) + '표' : '';
     if (visible && bad) part(overview, 'p', '무효 ' + fmt(bad) + '표');
     summary.replaceChildren(overview);
     $('#track div').style.transform = 'scaleX(' + ratio + ')';
     $('#track').style.setProperty('--marks', Math.min(100, expected || 1));
     $('.vs-index').textContent = win ? '선관위 최종 확인' : visible ? '한 팀에 한 표' : status;
-    fit();
     track?.update({
       mode,
       numbers,
       expected,
       total,
       counts: visible ? d.counts : null,
+      finish: d.sealed && !hold && d.beat === 'close',
       releaseSeconds,
       cue: fresh && (event==='turn' ? d.turned : event===d.beat) ? event : '',
       newEvent: fresh && !!event && (event !== 'turn' || d.turned),
     });
+    fit();
   }
   function result(e) {
     intro = !!e.detail;

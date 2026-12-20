@@ -10,6 +10,8 @@ window.createRacers = function (T, canvas, numbers) {
     flat = new T.OrthographicCamera(-800, 800, 450, -450, 1, 5000),
     // At the rink centre both lenses frame exactly the same 1600 × 900 area.
     track = new T.PerspectiveCamera(2 * Math.atan(450 / 2400) * 180 / PI, 16 / 9, 1, 5000);
+  flat.layers.enable(1);
+  track.layers.enable(1);
   let camera = flat;
   camera.position.set(0, 465, 2400);
   camera.lookAt(0, 0, 0);
@@ -197,7 +199,9 @@ window.createRacers = function (T, canvas, numbers) {
         #include <encodings_fragment>
         }`
     }));
-    return shape(owner,coats.get(key),materials.get(id),[0,0,0]);
+    const tuft=shape(owner,coats.get(key),materials.get(id),[0,0,0]);
+    tuft.layers.set(1);
+    return tuft;
   }
   function puff(p,pos,scale,paint,count,depth,face=false) {
     const o=ball(p,wool(paint,face?'face':'pile',face?[1.9,1.1]:[1,.6]),pos,scale);
@@ -452,6 +456,7 @@ window.createRacers = function (T, canvas, numbers) {
         if(d.podium) holder.position.copy(d.podium.pos);
         else pin(holder,x,y,-3);
         holder.scale.setScalar(d.podium ? .01 : size);
+        if(d.podium) holder.scale.y *= d.podium.lift;
         holder.rotation.y = 0.18 * t;
       }
       ribbon.visible = !!winner;
@@ -561,6 +566,17 @@ window.createRacers = function (T, canvas, numbers) {
           if(delight && side===-1)arm.rotation.z-=delight*1.44;
         }
       }
+      if(rig.lunge){
+        const k=rig.lunge;
+        body.rotation.x+=.39*k;
+        body.rotation.z*=1-.86*k;
+        head.rotation.x-=.29*k;
+        body.position.y-=5.6*k;
+        for(const [arm,side] of arms) {
+          arm.rotation.x+=((side===inward ? -1.26 : 1.38)-arm.rotation.x)*k;
+          arm.rotation.z*=1-.62*k;
+        }
+      }
       if(move) {
         const {rotation,crouch,dash,spin}=move;
         const wind=move.brace ? 2*move.brace-cast : cast*(1-2*Math.min(1,Math.max(0,(rig.trick.u-.3)/.22)));
@@ -614,6 +630,15 @@ window.createRacers = function (T, canvas, numbers) {
           shoe.rotation.x=-.42*lift;
           shoe.rotation.y=s*(.027+.355*p)-.14*lift;
           shoe.rotation.z=.048+s*(.045+.11*p)+lift*.18;
+          if(rig.lunge) {
+            const k=rig.lunge, leading=s===inward;
+            shoe.position.z+=((leading?32:-29)-shoe.position.z)*k;
+            shoe.position.x+=(s*13-shoe.position.x)*k;
+            shoe.position.y+=((leading?.08:3)-shoe.position.y)*k;
+            shoe.rotation.y*=1-k;
+            shoe.rotation.x+=((leading?.04:-.32)-shoe.rotation.x)*k;
+            shoe.rotation.z*=1-k;
+          }
           if(move) {
             const k=Math.min(1,air*1.49);
             // On a spin cross the free foot behind the supporting leg.
@@ -679,7 +704,21 @@ window.createRacers = function (T, canvas, numbers) {
     venue?.dispose();
     r.dispose();
   }
+  let density=1;
   function render(who,t,rig){
+    if(rig.audit && rig.crossing==null) {
+      if(inBowl)venue.prepare(rig,t);
+      inBowl=false;
+      r.clear();
+      return;
+    }
+    // Tufts are randomly distributed. Reduce complete pairs of triangles
+    // before reducing the resolution of the image or touching the clock.
+    if (density!==(rig.detail||1)) {
+      density=rig.detail||1;
+      for(const coat of coats.values())
+        coat.setDrawRange(0,6*Math.floor(coat.attributes.position.count*density/6));
+    }
     const tracking=venue?.prepare(rig,t);
     inBowl=!!tracking;
     if(tracking)camera=tracking;
@@ -694,17 +733,16 @@ window.createRacers = function (T, canvas, numbers) {
     arena:!!venue,
     resize: (w) => r.setSize(w, Math.round((w * 9) / 16), false),
     frame: (who,t,rig) => {
-      // Warm all three GPU passes while waiting. Both skaters stay neutral.
-      // No score events, stage mutations, film or audio. The actual waiting
-      // frame overwrites the back buffer before the browser can present it.
+      // Warm the track, the medal material and both podium geometries
+      // offscreen. Never show these unscored frames on the projector.
       if(!primed && venue && rig.waiting && !rig.noMotion){
         primed=true;
         r.compile(scene,camera);
         for(const court of [false,true]){
-          const positions=who.map(p=>({...p,winner:false}));
+          const positions=who.map(p=>({...p,winner:court}));
           const sample={...rig,positions,inBowl:!court,court,waiting:false,
-            shot:'front',curtain:court?0:undefined,five:0,time:0,dt:0,
-            festival:{spires:1},numbers:null};
+            shot:court?'podium':'front',leader:0,salute:court?.75:0,
+            age:1.2,five:0,time:0,dt:0,festival:{spires:1},numbers:null};
           render(positions,t,sample);
         }
       }

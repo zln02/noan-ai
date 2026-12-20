@@ -106,6 +106,15 @@ async function broadcast(browser) {
     return bounds("#mast").top >= 0 && bounds(".vs-head").height === 0 &&
       bounds("#meter").bottom <= bounds(".vs-foot").top + 1;
   });
+  assert.ok(await page.evaluate(() => {
+    const meter = document.querySelector('#meter').getBoundingClientRect();
+    return ['#count b','#ratio b'].every(selector => {
+      const number = document.querySelector(selector);
+      const box = number.getBoundingClientRect();
+      return parseFloat(getComputedStyle(number).fontSize) >= meter.width * .034 &&
+        box.top >= meter.top - 1 && box.bottom <= meter.bottom + 1;
+    });
+  }), 'Both paper counts must remain prominent and fit the band');
   assert.ok(fits, "The control bar must not cover the count at 720p");
   assert.equal(await page.locator(".projecting").count(), 0);
   await page.waitForFunction(() => document.getElementById("wipe").dataset.cut === "launch",
@@ -115,13 +124,15 @@ async function broadcast(browser) {
   assert.equal(await page.textContent("#confirm strong"), "선관위 최종 확인 중");
   assert.equal(await page.textContent("#flag"), "");
   assert.ok(await page.locator("#audit-art").isVisible());
-  assert.equal(await page.textContent("#count"), "전체 63장 중 63장 개표");
+  assert.equal(await page.textContent("#count"), "개표 63 / 63장");
   assert.ok(await page.isHidden("#match"));
   assert.equal(await page.evaluate(() => document.getElementById("wipe").getAnimations({subtree:true}).length), 0);
   assert.equal(await page.locator(".tv-victory").count(), 0);
   await page.click(".tv-trigger");
   await page.waitForSelector("#stage[data-mode=announce]");
   assert.ok(await page.locator("#audit-art").isHidden());
+  assert.equal(await page.textContent(".air-caption span"),"학생회 임원 선거 결과입니다.");
+  assert.ok((await page.textContent(".studio-credit")).includes("CLOVA Dubbing"));
   assert.equal(await page.textContent("#confirm strong"), "선관위 확인 완료");
   assert.equal(await page.locator(".lane-num").count(), 0);
   await page.waitForSelector(".tv-victory");
@@ -150,11 +161,11 @@ async function recordings(browser) {
     return layer("wipe") < layer("print");
   }), "Cuts must remain behind live scores and headlines");
   assert.ok(!audio.some(file=>file.endsWith("/pair.mp3")));
-  assert.equal(audio.length,33);
-  assert.equal(new Set(audio).size,33);
+  assert.equal(audio.length,38);
+  assert.equal(new Set(audio).size,38);
   assert.ok(audio.every(file=>file.startsWith("/studio/vote/broadcast/")));
   assert.equal(await page.locator(".air-dock input[type=file]").count(), 0);
-  assert.match(await page.textContent(".air-feedback"), /해설 음성 32개 연결됨/);
+  assert.match(await page.textContent(".air-feedback"), /해설 음성 37개 연결됨/);
   assert.match(await page.textContent(".air-score"), /행사 음악/);
   assert.ok(await page.locator(".air-caption").isHidden());
   await page.click(".tv-trigger");
@@ -179,7 +190,7 @@ async function missingSound(browser, all) {
   await page.route(pattern,r=>r.fulfill({status:404}));
   await page.goto(base+"#demo");
   await page.waitForSelector(".air-retry:not([hidden])",{state:"attached",timeout:15000});
-  assert.match(await page.textContent(".air-feedback"),all ? /못했어요/ : /31개 연결됨/);
+  assert.match(await page.textContent(".air-feedback"),all ? /못했어요/ : /36개 연결됨/);
   await page.click(".air-mix");
   if (all) {
     await page.click(".air-silent");
@@ -189,7 +200,7 @@ async function missingSound(browser, all) {
   } else {
     await page.unroute(pattern);
     await page.click(".air-retry");
-    await page.waitForFunction(()=>document.querySelector(".air-feedback").textContent.includes("32개 연결됨"));
+    await page.waitForFunction(()=>document.querySelector(".air-feedback").textContent.includes("37개 연결됨"));
     assert.ok(await page.isHidden(".air-retry"));
   }
   await page.context().close();

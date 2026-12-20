@@ -80,7 +80,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       <a href="#electronic" class="mode"><span class="mode-mark">${icon("screen")}</span><span><strong>전자투표</strong><small>한 기기에서 학생들이 차례로 투표해요.</small><em>참여 확인용 명부 · 결과표</em><b>전자투표 준비하기　→</b></span></a>
     </div>
       ${list.length?'<section class="history"><h2>이 기기에서 이어하기</h2>'+list.map(x=>'<a href="'+esc(x.hash)+'"><b>'+(x.practice?"연습":"실전")+' · '+esc(x.code)+'</b><span>'+(x.mode==="chair"?"선관위 관리":"표 세기")+'　→</span></a>').join("")+'</section>':""}
-      <div class="start-tips"><b>휴대폰으로 표 세기</b><span>선관위 화면의 ‘휴대폰 연결 QR’을 찍고 선관위 번호를 입력하세요. 여럿이 셀 때는 종이 묶음을 나눠 주세요.</span></div>`,"home");
+      <div class="start-tips"><b>휴대폰으로 표 세기</b><span>혼자 진행할 때는 선관위 QR, 표만 셀 때는 표 세기 QR을 찍으세요. 두 QR 모두 같은 선관위 번호를 써요.</span></div>`,"home");
   }
   function setup(practice,edit=false) {
     if (!canShare()) return message("인터넷에 연결한 뒤 학교 사이트 주소로 열어 주세요.");
@@ -143,7 +143,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     finally {busy=false; controls()}
   }
   function login() {
-    frame(`<form class="sheet" id="entry">${field(mode==="chair"?"선관위 관리":"휴대폰으로 표 세기","채널을 만들 때 정한 선관위 번호를 입력하세요.")}${pinField()}${submit("들어가기")}</form>`,"small");
+    frame(`<form class="sheet" id="entry">${field(mode==="chair"?"선관위 관리":"표 세기 전용",mode==="chair"?"이 휴대폰에서 개표 시작부터 최종 확인과 당선 발표까지 진행할 수 있어요.":"표를 세고 내 마지막 입력을 취소할 수 있어요. 발표까지 맡았다면 선관위 QR을 찍어 주세요.")}${pinField()}${submit("들어가기")}</form>`,"small");
     $("#entry").onsubmit=e=>run(async()=>{
       const pin=$("#entry input").value;
       device=await deviceFor(pin);
@@ -172,16 +172,43 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     return '<svg aria-hidden="true" class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(key==="pause"?4:2)+'" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[key]+'"/></svg>';
   }
   function connections(){
+    if(mode!=="chair" || !data.mine?.admin) return "";
     return `<section class="links"><a class="primary" id="display" href="${link("screen")}" target="_blank" rel="noopener">${icon("screen")}전광판 띄우기</a>
-      ${button("qr",icon("qr")+"휴대폰 연결 QR","outline")}
+      ${button("copy-screen","전광판 링크 복사","quiet")}
     </section>
-      <div class="codes" hidden><strong>표를 세는 사람만 찍어 주세요</strong>
-      <div id="code"></div><p>카메라로 찍고 선관위 번호를 입력하세요.<br>이 화면은 체육관에 띄우지 마세요.</p>
-      ${button("copy-scan","개표 링크 복사","outline")}</div>
-      <div class="link-line">${button("copy-screen","전광판 링크 복사","quiet wide")}
-      <details><summary>다른 기기에서 관리하기</summary><p>담당자만 관리 링크와 선관위 번호로 들어오세요. 체육관에는 전광판 링크만 보내세요.</p>
-      ${button("copy-chair","관리 링크 복사","outline wide")}</details></div>`;
+    <section class="device-links" aria-label="휴대폰 연결">
+      ${button("qr-chair",icon("qr")+'<span><strong>선관위 QR</strong><small>시작부터 당선 발표까지</small></span>',"outline",'aria-controls="phone-code" aria-expanded="false"')}
+      ${button("qr",icon("qr")+'<span><strong>표 세기 QR</strong><small>도우미용 · 표만 입력</small></span>',"outline",'aria-controls="phone-code" aria-expanded="false"')}
+    </section>
+    <div class="codes" id="phone-code" hidden></div>`;
   }
+  let qrTimer;
+  function closeCode(){
+    clearTimeout(qrTimer);
+    const panel=$(".codes");
+    if(!panel)return;
+    panel.hidden=true;
+    panel.replaceChildren();
+    for(const key of ["qr-chair","qr"]) $('[data-act="'+key+'"]').setAttribute("aria-expanded","false");
+  }
+  function phoneCode(b){
+    if (mode!=="chair" || !data?.mine?.admin) return;
+    const chair=b.dataset.act==="qr-chair", panel=$(".codes");
+    const open=b.getAttribute("aria-expanded")!=="true";
+    closeCode();
+    if(!open) return;
+    const kind=chair?"chair":"scan";
+    b.setAttribute("aria-expanded","true");
+    panel.hidden=false;
+    panel.innerHTML='<strong>'+(chair?"선관위 전용 · 당선 발표 권한 포함":"도우미 전용 · 표 세기")+
+      '</strong><p>'+(chair?"담당자만 찍으세요. 전광판에 비추지 마세요.":"여러 명이 셀 때는 종이를 나눠 주세요.")+
+      '</p><div id="code">'+qrSvg(link(kind))+'</div><p>카메라로 찍고 선관위 번호를 입력하세요.<br>QR은 1분 뒤 숨겨집니다.</p>'+
+      button("copy-"+kind,chair?"선관위 링크 복사":"표 세기 링크 복사","outline")+
+      button("hide-code","QR 닫기","quiet");
+    qrTimer=setTimeout(closeCode,60000);
+    panel.scrollIntoView({block:"nearest"});
+  }
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)closeCode()});
   function docIcon(kind){
     const drawing={
       ballots:'M7 8h6M7 12h3m-3 4h3m4-4 1 1 3-3m-4 6h2',
@@ -200,18 +227,29 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
         item("ballots","투표용지",n+"장 · "+pages(4))+item("roster-print","선거인 명부",n+"명 서명용 · "+pages(25))}
       <p>${final?"인쇄 화면에서 PDF로 저장할 수도 있어요.":"확인 도장을 찍은 표를 한 사람에게 한 장씩 나눠 주세요. 남은 투표지는 따로 보관하세요."}</p></section>`;
   }
+  function members(team){
+    return '<span class="candidate-line">'+team.names.map((name,i)=>{
+      const [position,grade]=roles[i].split(" · ");
+      return '<span><small>'+esc(grade+" "+position)+'</small><span>'+esc(name)+'</span></span>';
+    }).join("")+'</span>';
+  }
+  function lineup(showTotals=false){
+    return info.teams.map((team,i)=>'<div class="lineup t'+i+'"><div><b>기호 '+team.no+'번</b>'+
+      (showTotals?'<strong>'+data.counts[i]+'표</strong>':'')+'</div>'+members(team)+'</div>').join("");
+  }
   function tallyRow(key,i){
     const team=info.teams[i],name=piles()[i];
-    const title=team?'<strong>'+name+'</strong><small>'+esc(team.names.join(" · "))+'</small>':'<strong>'+name+'</strong>';
+    const title='<strong>'+name+'</strong>';
     return '<div class="tally-row t'+i+'">'+
-      button(key,'<span>'+title+'</span><b id="v'+i+'"></b><em>＋1</em>',"plus",'aria-label="'+name+(team?" "+esc(team.names.join(" ")):"")+' 한 장 추가"')+
+      button(key,'<span>'+title+'</span><b id="v'+i+'"></b><em>＋1</em>'+(team?members(team):""),"plus",'aria-label="'+name+(team?" "+team.names.map((n,j)=>roles[j]+" "+esc(n)).join(", "):"")+' 한 장 추가"')+
       button("minus-"+key,"−1","minus",'aria-label="'+name+' 한 장 빼기"')+'</div>';
   }
   function dashboard() {
-    const admin=data.mine.admin, p=data.phase;
+    const admin=mode==="chair" && data.mine.admin, p=data.phase;
+    clearTimeout(qrTimer);
     const status=`<div class="barline"><b>${data.practice?"연습 · ":""}${esc(info.title)}</b><span id="signal" role="status"></span></div>`;
     const steps=admin?'<ol class="progress">'+["준비","표 세기",p==="announced"?"발표 완료":"최종 확인"].map((s,i)=>'<li '+(i===(p==="ready"?0:p==="counting"?1:2)?'aria-current="step"':'')+'>'+(i+1)+'　'+s+'</li>').join("")+'</ol>':"";
-    const head=info.teams.map((t,i)=>'<div class="names t'+i+'"><b>기호 '+t.no+'번</b><span>'+esc(t.names.join(" · "))+'</span></div>').join("");
+    const head=lineup();
     let body;
     if(p==="ready"&&admin){
       readyVersion=data.version;
@@ -220,7 +258,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
         <div class="tip-steps"><b>개표 전에 확인하세요</b><ol>
           <li>체육관에는 전광판 창만 띄우세요.</li>
           <li>혼자라면 이 기기에서 바로 시작하세요.</li>
-          <li>여럿이라면 QR로 연결하고 종이를 나눠 세세요.</li>
+          <li>휴대폰으로 발표하려면 선관위 QR을 찍으세요.</li>
         </ol></div></section>
         <section class="sheet connect-desk"><h2>전광판과 휴대폰 연결</h2>
         <img class="rink-strip" src="track/preview.jpg" alt="눈정령 레이스 개표방송 미리보기">
@@ -238,8 +276,8 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
         <div class="meter"><b id="total"></b><span id="remain"></span></div><progress aria-label="개표한 종이 수" max="${data.papers}"></progress>
         <div class="count-list">${labels.map(tallyRow).join("")}</div>
         <div class="tap-track" aria-hidden="true"></div>
-        <div id="finish" role="status" hidden></div>
-        ${admin?button("review","표 수 확인하기","primary wide","hidden"):""}
+        <div class="review-actions"><div id="finish" role="status" hidden></div>
+        ${admin?button("review","선관위 최종 확인","primary wide","hidden"):""}</div>
         <div class="barline ack"><span id="ack" aria-live="polite"></span></div>
         <div id="pending" hidden>저장 확인 전이에요. 종이를 그대로 두세요.${button("retry","같은 입력 다시 보내기","wide outline")}</div>
         <p>＋1은 한 장 추가, −1은 이 기기에서 방금 센 표를 취소해요. ${admin?"그 이전 표는 입력을 멈추고 확인한 뒤 뺄 수 있어요.":"그 이전 표는 선관위에 알려 주세요."}</p>
@@ -250,17 +288,18 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       const tie=data.counts[0]===data.counts[1];
       const balanced=data.signed===data.papers && sum(data)===data.papers && data.counts[3]===0;
       body=`<section class="sheet"><div class="eyebrow">${phaseText[p]}</div><h1>${p==="announced"?"기호 "+info.teams[+(data.counts[1]>data.counts[0])].no+"번 팀 당선":tie?"동점입니다":"팀별 표 수를 다시 확인하세요"}</h1>
-        ${info.teams.map((t,i)=>'<div class="names t'+i+'"><span>기호 '+t.no+'번 · '+esc(t.names.join(" · "))+'</span><b>'+data.counts[i]+'표</b></div>').join("")}
+        ${lineup(true)}
         <p>무효 ${data.counts[2]}표 · 따로 둔 표 ${data.counts[3]}장</p>
         <dl class="paper-proof"><div><dt>명부 서명</dt><dd>${data.signed}명</dd></div><div><dt>투표지</dt><dd>${data.papers}장</dd></div><div><dt>개표 완료</dt><dd>${sum(data)}장</dd></div></dl>
         ${tie?"<p>당선 발표를 잠갔어요. 표를 다시 확인하고 학교 선거 규정을 따르세요.</p>":""}
         ${p==="review"&&!balanced?"<p role=alert>서명 수와 개표한 장수를 맞춰 보고, 따로 둔 표가 있는지 확인하세요.</p>":""}
         ${admin&&p==="review"?(tie||!balanced?"":'<form id="decision"><label class="check"><input type="checkbox" required>팀별 득표와 무효표를 직접 확인했어요.</label>'+pinField("선관위 번호 다시 입력")+'<p>발표하면 전광판에 당선 팀이 나오고, 표 수는 더 이상 수정할 수 없어요.</p>'+submit("확인 완료 · 당선 팀 발표")+'</form>')+button("reopen","돌아가서 표 수정하기","wide"):""}
         ${admin&&p==="announced"?supplies(true):""}
-        ${admin?'<a id="display" class="primary wide" href="'+link("screen")+'" target="_blank" rel="noopener">'+icon("screen")+"전광판 띄우기</a>":""}</section>`;
+        ${admin?connections():"" }</section>`;
     }
     const split=admin&&(p==="ready"||p==="counting");
-    frame(status+steps+'<div class="'+(split?(p==="ready"?"desk-start":"panels"):"single")+'">'+body+'</div>'+`<section class="extras">${admin?'<details><summary>기기별로 센 장수 · 기록</summary><p id="devices"></p>'+button("history","개표 기록 내려받기")+'</details>'+
+    const access=admin ? steps : '<p class="helper-mode">표 세기 전용 · 최종 확인과 발표는 선관위 QR에서 해요.</p>';
+    frame(status+access+'<div class="'+(split?(p==="ready"?"desk-start":"panels"):"single")+'">'+body+'</div>'+`<section class="extras">${admin?'<details><summary>기기별로 센 장수 · 기록</summary><p id="devices"></p>'+button("history","개표 기록 내려받기")+'</details>'+
       '<details><summary>채널 기록 삭제</summary><form id="close"><p>먼저 결과를 보관하세요. 종료하면 모든 화면이 닫히고 서버에서 이 채널의 기록이 삭제됩니다.</p>'+pinField("선관위 번호 다시 입력")+'<label class="check"><input type="checkbox" required>기록을 지워도 됩니다.</label>'+submit("기록 삭제하고 종료")+'</form></details>':""}
       ${button("lock","이 화면 잠그기","quiet")}<p>사용 기한　${esc(new Date(data.expires).toLocaleString("ko-KR"))}</p></section>`,split?"console":"narrow");
     window.scrollTo(0,0);
@@ -340,6 +379,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     for(const b of app.querySelectorAll('button[type="submit"]')) if(!b.closest("#start")) b.disabled=busy;
     if(!data||!$("#signal"))return;
     if($("#decision"))$("#decision button").disabled=busy||!connected||!!pending;
+    if($('[data-act="reopen"]'))$('[data-act="reopen"]').disabled=busy||!connected||!!pending;
     if($("#start")&&busy)$("#start button").disabled=true;
     if($("#start")&&!busy&&$("#start").oninput)$("#start").oninput();
     const signal=connected?(busy?"저장 중":"연결됨"):"연결 확인 중";
@@ -354,6 +394,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     const n=sum(data),left=data.papers-n,hold=data.counts[3],frozen=busy||!connected||!!pending||data.paused;
     $(".tally").classList.toggle("cooling",cooling&&!data.paused);
     const done=!left&&connected&&!pending;
+    const newlyDone=done && $("#finish").hidden;
     const next=hold?"따로 둔 "+hold+"장 판정이 남았어요.":data.paused?"입력이 멈춰 있어요.":data.mine.admin?
       "서명 "+data.signed+"명과 종이 "+n+"장이 맞아요. 팀별 표 수를 확인해 주세요.":"선관위의 최종 확인을 기다려 주세요.";
     const doneText=done?next:"";
@@ -384,7 +425,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       minus.disabled=busy||!!pending||!connected||!data.counts[i]||(!mine&&!data.mine.admin);
       minus.title=mine?"내 마지막 표 취소":data.mine.admin?"입력을 멈추고 확인 후 한 장 빼기":"이전 표는 선관위에 알려 주세요";
     });
-    if(!data.mine.admin)return;
+    if(mode!=="chair" || !data.mine.admin)return;
     const locked=busy||!!pending||!connected;
     deductionControls(locked);
     $('[data-act="pause"]').disabled=locked;
@@ -396,6 +437,9 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     const review=$('[data-act="review"]');
     review.hidden=!done||!!hold||data.paused;
     review.disabled=locked||review.hidden||cooling;
+    if(newlyDone && !review.hidden && !document.hidden && !$(".codes")?.matches(":not([hidden])")
+      && $(".count-list").getBoundingClientRect().bottom>0)
+      $(".review-actions").scrollIntoView({block:"nearest"});
     $("#reconcile").textContent=left?"아직 세지 않은 표가 "+left+"장 남았어요.":hold?"따로 둔 표 "+hold+"장을 확인해 주세요.":"서명, 종이, 센 표 수가 모두 맞아요.";
     const html=hold?'<h2>따로 둔 표 '+hold+'장</h2><p>선관위가 함께 보고 한 장씩 옮겨 주세요.</p><div class="choices">'+
       [...info.teams.map(t=>"기호 "+t.no+"번"),"무효표"].map((s,i)=>button("to-"+labels[i],s)).join("")+"</div>":"";
@@ -522,15 +566,16 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     if(a==="import")return $("#roster").click();
     if(a==="lock"){sessionStorage.removeItem(key()+".active");location.reload();return}
     if(a==="edit")return setup(data.practice,true);
-    if(a==="qr"){
-      const c=$(".codes");c.hidden=!c.hidden;
-      if(!c.hidden){$("#code").innerHTML=qrSvg(link("scan"));c.scrollIntoView({block:"nearest"})}
-      return;
+    if(a==="qr"||a==="qr-chair")return phoneCode(b);
+    if(a==="hide-code") {
+      const active=$('.device-links [aria-expanded="true"]');
+      closeCode();active?.focus();return;
     }
     if(a.startsWith("copy-")){
+      if(mode!=="chair"||!data?.mine?.admin)return;
       const value=link(a.slice(5));
       if(!navigator.clipboard?.writeText)return prompt("주소 복사",value);
-      navigator.clipboard.writeText(value).then(()=>{const old=b.textContent;b.textContent="복사했어요";setTimeout(()=>b.textContent=old,1700)},()=>prompt("주소 복사",value));return;
+      navigator.clipboard.writeText(value).then(()=>{const old=b.textContent;if(old==="복사했어요")return;b.textContent="복사했어요";setTimeout(()=>b.textContent=old,1700)},()=>prompt("주소 복사",value));return;
     }
     if(a==="report"||a==="certificates"||a==="ballots"||a==="roster-print")return print(a);
     if(labels.includes(a)||a==="retry")return run(()=>count(a));
@@ -538,7 +583,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       const kind=a.slice(6),i=labels.indexOf(kind);
       if(i<0||!connected||pending||!data.counts[i])return;
       if(data.mine.undo===i+1&&!data.paused)return run(()=>count("undo"));
-      if(!data.mine.admin)return;
+      if(mode!=="chair" || !data.mine.admin)return;
       return run(async()=>{
         if(!data.paused){
           if(!confirm(piles()[i]+"의 이전 표입니다. 모든 기기의 입력을 멈추고 확인할까요?"))return;

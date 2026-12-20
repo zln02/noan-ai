@@ -199,13 +199,33 @@ window.createWinterShow = function () {
       }
       glow(c,ice,800+dir*405,520,538,73,.48);
     }
-    glow(c,ice,800,286,510,510,.39+.13*sin(2.3*t));
+    // Balanced blue and rose trails converge on the seal. They do not
+    // encode a lead, even when the room is reopened during verification.
+    for (const dir of [-1,1]) {
+      const color=dir<0?'95,183,255':'255,122,154';
+      const trace=c.createLinearGradient(800+dir*810,0,800+dir*115,0);
+      trace.addColorStop(0,'rgba('+color+',0)');
+      trace.addColorStop(.62,'rgba('+color+',.68)');
+      trace.addColorStop(1,'rgba(220,240,255,0)');
+      c.strokeStyle=trace;
+      for(let band=0;band<5;band++){
+        const y=300+sin(.74*t+band*.26)*138;
+        c.globalAlpha=.92-.13*band;
+        c.lineWidth=band===0?3:1.45;
+        c.beginPath();
+        c.moveTo(800+dir*820,y+band*44);
+        c.bezierCurveTo(800+dir*506,140+band*22,800+dir*460,454+band*23,800+dir*110,304);
+        c.stroke();
+      }
+    }
+    c.globalAlpha=1;
+    glow(c,ice,800,300,510,510,.39+.13*sin(2.3*t));
     c.restore();
   }
   // Pin number tags to the projected skaters at altitude, not to the frame.
   function glide(c,rig,t){
     const high=fade((rig.pitch-.41)/.38);
-    if(high<.01 || rig.faceOff || !rig.numbers)return;
+    if(high<.01 || rig.faceOff || !rig.numbers || rig.crossing!=null)return;
     c.save();c.globalAlpha=high;
     rig.positions.forEach((p,i)=>{
       const dir=p.iceX<260 ? 1 : -1;
@@ -219,6 +239,49 @@ window.createWinterShow = function () {
       c.fillStyle='#fff';c.fillText(String(rig.numbers[i]),x,y+2,51);
     });
     c.restore();
+  }
+  // Use the projected position, never the current leader, to tag the
+  // actual recipient. For batch updates and corrections there is no tag.
+  function credit(c,rig){
+    const f=rig.pulse,i=rig.side;
+    if(i<0 || !(f>=0 && f<1) || !rig.numbers) return;
+    const p=rig.positions[i], other=rig.positions[1-i];
+    const high=rig.pitch>.5;
+    const side=p.iceX<other.iceX ? -1 : 1;
+    const x=max(130,min(1470,p.iceX+side*(high?230:237)));
+    const y=high ? min(578,max(213,p.iceY+55)) : min(573,max(236,p.iceY-87-36*ease(f)));
+    if (Math.abs(x-other.iceX)<175 && y>other.iceY-294 && y<other.iceY+35) return;
+    c.save();
+    c.globalAlpha=fade(f/.13)*(1-fade((f-.65)/.35));
+    c.translate(x,y); const k=.85+.15*ease(f/.2);c.scale(k,k);
+    c.beginPath();
+    if (c.roundRect) c.roundRect(-110,-31,220,62,31);
+    else c.rect(-110,-31,220,62);
+    c.fillStyle=i?'#a41336':'#064393';c.fill();
+    c.lineWidth=2.5;c.strokeStyle='#ffffffda';c.stroke();
+    c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';
+    c.font='900 36px Station, sans-serif';
+    c.fillText(rig.numbers[i]+'번  +1표',0,1,180);c.restore();
+  }
+  function finish(c,u) {
+    if(!(u>=0 && u<5.4))return;
+    c.save();
+    const impact=sin(PI*sat((u-1.32)/.83));
+    if(impact>0) {
+      c.globalCompositeOperation='lighter';
+      glow(c,ice,800,355,940,155,.37*impact);
+      for(let k=0;k<36;k++){
+        const x=800+cos(k*2.4)*(185+u*271),y=300+190*sin(k*2.4);
+        star(c,x,y,impact*(4+k%5),'#cbf7ff');
+      }
+      c.globalCompositeOperation='source-over';
+    }
+    const dim=fade((u-3.82)/.91)*(1-fade((u-4.76)/.62));
+    c.globalAlpha=dim; c.fillStyle='#041533';c.fillRect(0,0,1600,610);
+    c.globalAlpha=1-fade((u-3.31)/.76);
+    c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';
+    c.shadowColor='#051934';c.shadowBlur=15;c.font='900 59px Station, sans-serif';
+    c.fillText('결승선 통과',800,74);c.restore();
   }
   function focus(c,rig,t,progress) {
     const a=fade((progress-.27)/.67),x=800,y=315;
@@ -489,7 +552,88 @@ window.createWinterShow = function () {
       }
       c.restore();
     }
-    if(kind==='clash'){
+    // The collision clock stays shared with the audio. Different trajectories
+    // tell the exchanges apart even when the next paper arrives in one second.
+    function exchange(play) {
+      const approach=fade((u-.07)/.56), hit=sat((u-.63)/.5);
+      const air=gate(u,.01,.20,.64,1.11);
+      if(!air)return;
+      const center=play==='leap'?458:play==='frost'?361:play==='orbit'?349:313;
+      c.save();
+      c.translate(800,center);
+      const colors=['#61f0ff','#ff9884'];
+      for(let i=0;i<2;i++){
+        const sign=i?1:-1;
+        const path=f=>{
+          const reach=(1-f)*sign;
+          if(play==='orbit'){
+            const angle=f*4.6+.24;
+            return [190*reach*cos(angle),136*reach*sin(angle)];
+          }
+          if(play==='leap')return [220*reach, -104*sin(PI*f)-10*sign*(1-f)];
+          if(play==='frost')return [211*reach,66*sign*sin(PI*f)];
+          return [238*reach,-96*sign*(1-f)+57*sin(TAU*f)];
+        };
+        for(let line=-1;line<=1;line++) {
+          c.beginPath();
+          for(let j=0;j<=32;j++){
+            const f=sat(approach-.83*j/32);
+            const [x,y]=path(f);
+            c.lineTo(x,y+line*18*sin(f*PI));
+          }
+          c.globalAlpha=air*(1-hit)*.7;
+          c.strokeStyle=colors[i];c.lineWidth=line?2:10;c.stroke();
+          if(!line){c.lineWidth=3;c.strokeStyle='#fff';c.stroke()}
+        }
+        const [x,y]=path(approach);
+        c.globalAlpha=air*(1-hit);
+        glow(c,i?sun:mint,x,y,200,180);
+        if(!i)flare(x,y,38+8*approach,-u*4,i);
+        else star(c,x,y,41,'#ffffe3');
+      }
+      const bloom=ease(hit);
+      if(play==='frost'||play==='orbit'){
+        // An ice rosette grows across the two lanes. Keep the faces clear.
+        const radius=play==='frost'?143:107;
+        c.save();c.globalAlpha=.86*air;
+        c.rotate((play==='orbit'?1:-1)*u*.69);
+        const sides=play==='frost'?6:10;
+        const size=radius*(.19+.38*approach+.6*bloom);
+        for(let k=0;k<sides;k++){
+          c.rotate(TAU/sides);
+          c.beginPath();c.moveTo(0,0);c.lineTo(size*.49,-size*.13);
+          c.lineTo(size,0);c.lineTo(size*.49,size*.13);c.closePath();
+          c.fillStyle=k%2?'#fd6685b0':'#65dfffa0';
+          c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();
+          star(c,size*1.15,0,7,'white');
+        }
+        c.restore();
+      }
+      if(hit>0){
+        c.globalAlpha=air*(1-hit);
+        glow(c,pearl,0,0,500,300);
+        if(play==='leap'||play==='comet'){
+          c.save();
+          c.rotate(play==='leap'?0:-.39);
+          for(let j=0;j<2;j++){
+            c.strokeStyle=colors[j];c.lineWidth=6*(1-hit);
+            c.beginPath();c.ellipse(0,0,25+bloom*341,11+bloom*(j?79:117),.12-j*.24,0,TAU);c.stroke();
+          }
+          c.restore();
+        }
+        for(let j=0;j<42*q;j++){
+          const a=j*2.4, d=(.3+.7*frac(j*.762))*bloom;
+          const x=d*232*cos(a), y=d*162*sin(a)+54*hit*hit;
+          star(c,x,y,4+9*frac(j*.43),j%3?colors[+(x>0)]:'#fff');
+        }
+        star(c,0,0,88*(1-hit),'#fff');
+      }
+      c.restore();
+    }
+    const variation=kind==='clash' && rig.trick.play && rig.trick.play!=='shield' && u<1.21;
+    if(variation)exchange(rig.trick.play);
+
+    if(kind==='clash' && !variation){
       const impact=u-.63;
       const aim={x:800,y:alternate?391:328};
       streaks(impact,gate(u,.26,.61,.67,.93));
@@ -720,7 +864,7 @@ window.createWinterShow = function () {
       }
       c.restore();
     }
-    if(kind==='clash') signature();
+    if(kind==='clash' && !variation) signature();
     if(kind==='pass'||kind==='dash')streaks(1,gate(u,.2,.51,.75,1.24));
     skaters.forEach((p,i)=>{
       const m=moves[i];
@@ -772,5 +916,5 @@ window.createWinterShow = function () {
     });
     c.restore();
   }
-  return {audit,glide,duelEffects,spritz,opening,faceOff,focus,ceremony,celebrate,straight};
+  return {audit,glide,credit,finish,duelEffects,spritz,opening,faceOff,focus,ceremony,celebrate,straight};
 };
