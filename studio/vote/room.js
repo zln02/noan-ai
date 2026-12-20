@@ -65,27 +65,124 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
   function nav(hash="") { history.replaceState(null,"",base+hash); location.reload() }
   function frame(content,extra="") {
     app.innerHTML='<div class="pr '+extra+'"><header><a href="'+base+'" class="brand">'+paperMark+(extra==="home"?"학생회 선거":"학생회 개표방송")+'</a>'+
-      (extra==="home"?'<a class="studio-back" href="../index.html#student-election">'+icon("back")+'수업 도구</a>':id?'<b class="channel">채널 '+code()+'</b>':button("cancel","돌아가기","quiet"))+
+      (extra==="home"?'<a class="studio-back" href="../index.html#student-election">'+icon("back")+'수업 도구</a>':id?'<b class="channel">선거 '+code()+'</b>':button("cancel","돌아가기","quiet"))+
       '</header><main>'+content+'<p role="alert" id="paper-note" hidden></p></main></div>';
+  }
+  // This number is independent of the room ID carried by the two lower-privilege links.
+  const roomAccess = p => boardCall("vote_room_access",{p});
+  let entryCode;
+  function newCode() {
+    const n = new Uint32Array(1);
+    do { crypto.getRandomValues(n) } while(n[0]>=4200000000);
+    return String(n[0]%100000000).padStart(8,"0");
+  }
+  async function enroll(pin) {
+    const existing = await roomAccess({op:"status",id,admin:secret,device});
+    if(!existing?.ok || existing.code) return existing?.code;
+    for(let attempt=0;attempt<3;attempt++){
+      const code=newCode(), salt=rand();
+      const box=await lockJson(await entryKey(code,pin,salt),{id,admin:secret});
+      const r=await roomAccess({op:"register",id,device,admin:secret,code,salt,box});
+      if(r?.reason!=="retry")return r?.code;
+    }
+  }
+  async function entryKey(code,pin,salt) {
+    const utf=new TextEncoder();
+    const seed=await crypto.subtle.importKey("raw",utf.encode(pin),"PBKDF2",false,["deriveKey"]);
+    const key=await crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",iterations:600000,
+      salt:utf.encode("paper-entry-v1:"+code+":"+salt)},seed,{name:"AES-GCM",length:256},true,["encrypt","decrypt"]);
+    return Array.from(new Uint8Array(await crypto.subtle.exportKey("raw",key)),b=>b.toString(16).padStart(2,"0")).join("");
+  }
+  async function restoreChair(code,pin) {
+    const r=await roomAccess({op:"open",code,pin});
+    if(!r?.ok) return {reason:r?"denied":"offline"};
+    const v=await unlockJson(await entryKey(code,pin,r.salt),r.box);
+    if(!/^[a-f0-9]{32}$/.test(v.id)||!/^[a-f0-9]{64}$/.test(v.admin))throw Error("entry");
+    mode="chair";id=v.id;secret=v.admin;
+    device=await deviceFor(pin);
+    const res=await api({op:"join",admin:secret,pin});
+    if(!res?.ok || !res.mine?.admin)return {reason:res?.reason||"offline"};
+    await deviceFor(pin,true);
+    pending=read(key()+".pending");
+    entryCode=code;
+    // Shared computers must never remember a chair link or an unlocked session.
+    await update(res,true);
+    window.addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
+    startPolling();
+    return {ok:true};
+  }
+  function bindAccess() {
+    const f=$("#access"), note=$("#access-note"), c=f.elements.code, pass=f.elements.pin;
+    const offline="인터넷에 연결한 뒤 다시 시도해 주세요.";
+    c.oninput=()=>{c.value=c.value.replace(/[\s-]/g,"")};
+    f.onsubmit=e=>run(async()=>{
+      const code=c.value.trim(),pin=pass.value;
+      if(!canShare()||!navigator.onLine){note.textContent=offline;return}
+      if(!/^\d{8}$/.test(code)){note.textContent="채널 번호는 선관위 화면에서 확인한 숫자 8자리예요.";c.focus();return}
+      if(!validElectionPin(pin)){note.textContent="선관위 번호는 숫자 4자리 이상이에요.";pass.focus();return}
+      pass.value="";
+      c.readOnly=pass.readOnly=true;
+      f.setAttribute("aria-busy","true");
+      note.textContent="두 번호를 확인하고 있어요…";
+      try{
+        const r=await restoreChair(code,pin);
+        if(r.ok)return;
+        note.textContent=r.reason==="offline"?offline:
+          ["locked","full"].includes(r.reason)?why[r.reason]:
+          "두 번호와 채널 사용 기한을 확인하세요. 5번 틀리면 2분 뒤에 다시 입장할 수 있어요.";
+      }catch{note.textContent="연결을 확인한 뒤 다시 시도하거나 선관위 QR을 이용하세요."}
+      finally{
+        if(f.isConnected){
+          id=mode=device=secret=entryCode=undefined;
+          c.readOnly=pass.readOnly=false;
+          f.removeAttribute("aria-busy");pass.focus();
+        }
+      }
+    },e);
+  }
+  async function joinWithLink(r,pin) {
+    if(mode==="chair" && r.mine?.admin){
+      try {entryCode=await enroll(pin)} catch {entryCode=null}
+    }
+    await update(r,true);
+    remember();
+    startPolling();
+    if(mode==="chair"&&!entryCode)message("채널은 열렸어요. 번호 입장은 연결되지 않아 다른 기기에서는 선관위 QR을 사용하세요.");
+  }
+  function startPolling() {
+    window.addEventListener("offline",()=>{
+      connected=false; controls(); watching?.status("연결 확인 중",true);
+    });
+    window.addEventListener("online",poll);
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
+    poll();
   }
   function home() {
     const list=recent().filter(x=>/^#(chair|scan)=[a-f0-9]{32}\.[a-f0-9]{64}$/.test(x.hash));
-    const resume=x=>'<a href="'+esc(x.hash)+'"><b>채널 '+esc(x.code)+'</b><span>'+(x.mode==="chair"?"선관위 관리":"표 세기")+'　→</span></a>';
+    const resume=x=>'<a href="'+esc(x.hash)+'"><b>선거 '+esc(x.code)+'</b><span>'+(x.mode==="chair"?"선관위 관리":"표 세기")+'　→</span></a>';
     const live=list.filter(x=>!x.practice), trials=list.filter(x=>x.practice);
     frame(`<section class="welcome">
       <a class="preview" href="#demo" aria-label="방송 미리보기 · 가상 후보로 진행합니다"><img src="track/preview.jpg" alt="빙상 트랙을 달리는 두 눈정령">
         <div class="show-title"><h1>학생회 개표방송</h1><span><i class="play"></i>방송 미리보기</span></div>
       </a>
     </section>
+    <form id="access" class="sheet" autocomplete="off" novalidate method="post" aria-labelledby="access-title">
+      <div class="access-intro"><h2 id="access-title">기존 채널 입장</h2><p>다른 기기에서도 같은 개표를 이어가세요.</p></div>
+      ${input("code","채널 번호","","type=text inputmode=numeric autocomplete=off placeholder='숫자 8자리'")}
+      ${pinField()}
+      <button class="primary" type="submit">선관위 입장 <span aria-hidden="true">→</span></button>
+      <p id="access-note" role="status"></p>
+    </form>
     ${live.length?'<section class="history"><h2>실제 선거 이어하기</h2>'+live.map(resume).join("")+'</section>':""}
     <div class="modes">
       ${button("new",'<span class="mode-mark">'+docIcon("ballots")+'</span><span><strong>종이투표</strong><small>휴대폰으로 한 표씩 세면 전광판에 바로 합산돼요.</small><em>투표용지 · 서명 명부 · 개표보고서 · 당선증</em><b>종이 개표 채널 만들기　→</b></span>',"mode")}
       <a href="#electronic" class="mode"><span class="mode-mark">${icon("screen")}</span><span><strong>전자투표</strong><small>기기 한 대에서 학생들이 차례로 투표해요.</small><em>참여 확인용 명부 · 결과표</em><b>전자투표 준비하기　→</b></span></a>
     </div>
     <div class="phone-hint">${icon("qr")}<div><h2>휴대폰에서 표를 세려면</h2>
-      <p>노트북에서 채널을 만든 뒤 <b>선관위 QR</b>을 찍으세요. 표만 세는 도우미는 <b>표 세기 QR</b>을 찍으세요.</p></div></div>
+      <p>선관위는 위에 두 번호를 입력하거나 <b>선관위 QR</b>을 찍으세요. 도우미는 <b>표 세기 QR</b>을 이용하세요.</p></div></div>
     <div class="home-tools">${button("try","5장으로 연습하기","try-link")}<a href="#legacy">이 기기에 저장된 선거　→</a></div>
     ${trials.length?'<details class="history"><summary>연습 채널 보기 ('+trials.length+')</summary>'+trials.map(resume).join("")+'</details>':""}`,"home");
+    bindAccess();
   }
   function setup(practice,edit=false) {
     if (!canShare()) return message("인터넷에 연결한 뒤 학교 사이트 주소로 열어 주세요.");
@@ -105,7 +202,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       <details ${!practice?"open":""}><summary>기호와 후보 이름</summary>
       ${button("import","명단 파일 불러오기","quiet")}<input id="roster" type="file" hidden accept=".json"><p id="roster-status" role="status"></p>
       <div class="pair">${team.map((t,i)=>'<section class="team t'+i+'">'+input('no'+i,'기호',t.no,num.replace('99999','99'))+roles.map((r,j)=>input("name"+i+j,r,edit||practice||copied?t.names[j]:"",'type="text" maxlength="12" placeholder="이름"')).join("")+'</section>').join("")}</div></details>`}
-      ${edit?"":pinField("선관위 번호 정하기")+'<p>휴대폰 연결과 당선 발표에 이 번호를 써요. 숫자 4자리 이상으로 정하고 선관위만 보관하세요.</p>'}
+      ${edit?"":pinField("선관위 번호 정하기")+'<p>입장과 당선 발표에 쓰는 번호예요. 추측하기 어려운 숫자 4자리 이상으로 정하세요. 채널 번호 8자리는 만든 뒤 선관위 화면에서 확인하세요.</p>'}
       ${submit(edit?"수정한 내용 저장":trial?"연습 시작":"채널 만들기")}${edit?button("cancel","돌아가기","wide quiet"):""}</form>`,trial?"small":"narrow");
     window.scrollTo(0,0);
     const f=$("#setup");
@@ -143,7 +240,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       const res=await api(req)||await api(req);
       if(!res?.ok) return message(why[res?.reason]||"채널을 만들지 못했어요. 연결을 확인해 주세요.");
       history.replaceState(null,"",link("chair"));
-      await update(res,true); remember(); poll();
+      await joinWithLink(res,val.pin);
     },e);
   }
   async function run(fn,e) {
@@ -165,14 +262,9 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
         $("#entry input").value="";
         return message(why[r?.reason]||"연결을 확인한 뒤 다시 시도해 주세요.");
       }
-      window.addEventListener("offline",()=>{
-    connected=false;
-    controls();
-    watching?.status("연결 확인 중",true);
-  });
-  window.addEventListener("online",poll);
-      document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
-      await deviceFor(pin,true); save(key()+".active",device,sessionStorage); await update(r,true); remember(); poll();
+      await deviceFor(pin,true);
+      save(key()+".active",device,sessionStorage);
+      await joinWithLink(r,pin);
     },e);
   }
   function icon(key){
@@ -187,7 +279,8 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
   }
   function connections(){
     if(mode!=="chair" || !data.mine?.admin) return "";
-    return `<section class="links"><a class="primary" id="display" href="${link("screen")}" target="_blank" rel="noopener">${icon("screen")}전광판 띄우기</a>
+    return `<button type="button" id="room-number" class="quiet" data-act="room-number" aria-expanded="false" ${entryCode?"":"hidden"}>채널 번호 보기</button>
+    <section class="links"><a class="primary" id="display" href="${link("screen")}" target="_blank" rel="noopener">${icon("screen")}전광판 띄우기</a>
       ${button("copy-screen","전광판 링크 복사","quiet")}
     </section>
     <section class="device-links" aria-label="휴대폰 연결">
@@ -196,7 +289,14 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     </section>
     <div class="codes" id="phone-code" hidden></div>`;
   }
-  let qrTimer;
+  let qrTimer, numberTimer;
+  function hideNumber(){
+    clearTimeout(numberTimer);
+    const b=$("#room-number");
+    if(!b)return;
+    b.setAttribute("aria-expanded","false");
+    b.textContent="채널 번호 보기";
+  }
   function closeCode(){
     clearTimeout(qrTimer);
     const panel=$(".codes");
@@ -222,7 +322,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     qrTimer=setTimeout(closeCode,60000);
     panel.scrollIntoView({block:"nearest"});
   }
-  document.addEventListener("visibilitychange",()=>{if(document.hidden)closeCode()});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){hideNumber();closeCode()}});
   function docIcon(kind){
     const drawing={
       ballots:'M7 8h6M7 12h3m-3 4h3m4-4 1 1 3-3m-4 6h2',
@@ -277,7 +377,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       <div class="prep-column connect-desk">
         <section class="sheet prep-connect">
           <h2>전광판과 휴대폰 연결</h2>
-          <p>QR은 담당자만 찍고, 체육관에는 전광판 창만 띄우세요.</p>
+          <p>체육관에는 전광판 창만 띄우세요.</p>
           ${connections()}
         </section>
         <form class="sheet" id="start">
@@ -585,7 +685,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
             total:r.counts?sum(r):r.papers}]},
           {title:info.title,school:info.school,teams:true,races:[{names:info.teams.map(t=>t.names.join(" · "))}]},r.updated);
       }
-      watching.status(connected?"채널 "+code()+" · 연결됨":"연결 확인 중",!connected);
+      watching.status(connected?"전광판 · 연결됨":"연결 확인 중",!connected);
     }
     data=r;
     if(watching)return;
@@ -670,9 +770,18 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       return;
     }
     if(a==="import")return $("#roster").click();
+    if(a==="room-number"&&entryCode&&mode==="chair"&&data?.mine?.admin){
+      if(b.getAttribute("aria-expanded")==="true")return hideNumber();
+      closeCode();
+      clearTimeout(numberTimer);
+      b.setAttribute("aria-expanded","true");
+      b.textContent="채널 번호  "+entryCode+"  ·  숨기기";
+      numberTimer=setTimeout(hideNumber,30000);
+      return;
+    }
     if(a==="lock"){sessionStorage.removeItem(key()+".active");location.reload();return}
     if(a==="edit")return setup(data.practice,true);
-    if(a==="qr"||a==="qr-chair")return phoneCode(b);
+    if(a==="qr"||a==="qr-chair"){hideNumber();return phoneCode(b)}
     if(a==="hide-code") {
       const active=$('.device-links [aria-expanded="true"]');
       closeCode();active?.focus();return;
@@ -735,6 +844,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     }
   });
   app.addEventListener("click",e=>{
+    if(busy && $("#access")){e.preventDefault();return}
     // Keep the opening click in this document so Web Audio can start immediately.
     if (e.target.closest('a[href="#demo"]') && !e.defaultPrevented && e.button === 0 &&
         !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && preview) {
@@ -763,12 +873,11 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     if(!read(key()+".active",sessionStorage)){login();return}
     frame('<p>최근에 센 표를 확인하고 있어요.</p>');
   }
-  window.addEventListener("offline",()=>{
-    connected=false;
-    controls();
-    watching?.status("연결 확인 중",true);
-  });
-  window.addEventListener("online",poll);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
-  poll();
+  if(mode==="chair"){
+    roomAccess({op:"status",id,device,admin:secret}).then(r=>{
+      entryCode=r?.code;
+      if($("#room-number"))$("#room-number").hidden=!entryCode;
+    });
+  }
+  startPolling();
 };

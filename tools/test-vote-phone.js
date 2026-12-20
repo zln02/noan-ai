@@ -9,7 +9,19 @@ const base="https://vote.test/studio/vote/index.html";
 const root=path.resolve(__dirname,"..");
 const pin="372184"; // Only the local mock accepts this value.
 const operators=new Map(), errors=[];
-let election,adminKey,helperKey;
+let election,adminKey,helperKey,entry;
+function lookup(p){
+  const denied={ok:false,reason:"denied"};
+  if(p.op==="open")return p.pin===pin&&entry?.code===p.code ? {ok:true,salt:entry.salt,box:entry.box}:denied;
+  if(!operators.get(p.device)?.admin||p.admin!==adminKey)return denied;
+  if(p.op==="register"){
+    assert.match(p.code,/^\d{8}$/);
+    assert.equal(p.pin,undefined);
+    assert.ok(!p.box.includes(adminKey));
+    entry=p;
+  }
+  return {ok:true,code:entry?.code||null};
+}
 function reply(p){
   if(p.op==="create"){
     adminKey=p.admin; helperKey=p.join;
@@ -56,11 +68,12 @@ async function open(browser,url,width){
   await page.addInitScript(()=>Object.defineProperty(navigator,"clipboard",{value:{writeText:async v=>{window.saved=v}}}));
   await page.route("**/*",async r=>{
     const req=r.request(), u=new URL(req.url());
-    if(["/rest/v1/rpc/vote_room","/rest/v1/rpc/vote_room_revise"].includes(u.pathname)) {
+    if(["/rest/v1/rpc/vote_room","/rest/v1/rpc/vote_room_revise","/rest/v1/rpc/vote_room_access"].includes(u.pathname)) {
       const headers={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"POST, OPTIONS"};
       headers["access-control-allow-headers"]="authorization,apikey,content-type";
       if(req.method()==="OPTIONS")return r.fulfill({status:204,headers});
       const args=req.postDataJSON().p;
+      if(u.pathname.endsWith("_access"))return r.fulfill({json:lookup(args),headers});
       if(u.pathname.endsWith("_revise"))args.op="revise";
       return r.fulfill({json:reply(args),headers});
     }
@@ -88,6 +101,42 @@ async function check(page,name){
     const chair=pc.url();
     const wall=await pc.getAttribute("#display","href");
     const act=a=>'[data-act="'+a+'"]';
+    assert.ok(entry?.code);
+    await pc.click("#room-number");
+    assert.ok((await pc.innerText("#room-number")).includes(entry.code));
+    await pc.click("#room-number");
+    for(const width of [1280,390,320]){
+      const school=await open(browser,base,width);
+      await check(school,"home"+width);
+      const code="#access [name=code]",pass="#access [name=pin]";
+      assert.equal(await school.locator("#display,.lineup").count(),0);
+      await school.fill(code,"111");
+      await school.fill(pass,pin);
+      await school.click("#access button");
+      assert.match(await school.innerText("#access-note"),/8자리/);
+      await school.fill(code,entry.code.slice(0,4)+" "+entry.code.slice(4));
+      await school.fill(pass,"5555");
+      await school.press(pass,"Enter");
+      await school.waitForFunction(()=>document.querySelector("#access-note")?.innerText.includes("5번"));
+      assert.equal(await school.inputValue(pass),"");
+      assert.equal(await school.locator("#display,.lineup").count(),0);
+      await school.fill(pass,pin);
+      await school.click("#access button");
+      await school.waitForSelector("#display");
+      assert.equal(school.url(),base);
+      assert.equal(await school.getAttribute("#display","href"),wall);
+      assert.equal(await school.locator(".lineup").count(),2);
+      assert.equal(await school.evaluate(()=>localStorage.getItem("paper.room.recent.v1")),null);
+      assert.ok(await school.evaluate(()=>!Object.keys(sessionStorage).some(k=>k.endsWith(".active"))));
+      await school.click(act("lock"));
+      await school.waitForSelector("#access");
+      assert.equal(await school.inputValue(pass),"");
+      assert.equal(await school.inputValue(code),"");
+      assert.equal(await school.locator("#display,.lineup").count(),0);
+      await school.close();
+    }
+    console.log("PASS first-screen entry, 1280 / 390 / 320, wrong PIN, same wall, shared computer lock");
+    await pc.bringToFront();
     await pc.click(act("qr-chair"));
     await pc.waitForSelector("#code svg");
     await pc.click(act("copy-chair"));
@@ -107,7 +156,7 @@ async function check(page,name){
       await p.tap("#entry button");await p.waitForSelector("#signal");
       await check(p,p===helper?"helper":"chair");
     }
-    assert.equal(await helper.locator(".device-links,#decision,#start").count(),0);
+    assert.equal(await helper.locator(".device-links,#decision,#start,#room-number").count(),0);
     await phone.bringToFront();
     const startButton=await phone.locator("#start button").boundingBox();
     assert.ok(startButton.y+startButton.height<=phone.viewportSize().height, "start fits first phone screen");

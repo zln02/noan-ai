@@ -288,12 +288,67 @@ def check_revision(db, uri):
     print("PASS paused revision, PIN lockout, chair only, simultaneous edits, history, holds, final lock")
 
 
+def check_access(db):
+    def access(**args):
+        return db.execute("select public.vote_room_access(%s)", (Jsonb(args),)).fetchone()[0]
+
+    assert not db.execute("select has_function_privilege('outsider','public.vote_room_access(jsonb)','execute')").fetchone()[0]
+    for role in ("anon", "authenticated"):
+        assert not db.execute("select has_table_privilege(%s,'private.vote_access','SELECT, INSERT, UPDATE, DELETE')",
+                              (role,)).fetchone()[0]
+    db.execute("set role anon")
+    code = "00150729"
+    auth = dict(id=ID, device=OWNER, admin=ADMIN)
+    sealed = dict(code=code, salt="a"*32, box="AE__8-"*36)
+    fields = dict(admin=ADMIN, join=JOIN, labels=LABELS, practice=True, eligible=5)
+    denied = {"ok": False, "reason": "denied"}
+    for pin in (PIN, "0"*80):
+        v = ok(rpc(db, "create", OWNER, pin=pin, **fields), "ready", EMPTY)
+        ok(rpc(db, "join", A, join=JOIN, pin=pin), "ready")
+        assert access(op="status", **auth) == dict(ok=True, code=None)
+        for bad in (dict(device=A), dict(admin=JOIN), dict(device=UNKNOWN), dict(code="11111"), dict(box=None)):
+            assert access(op="register", **{**auth, **sealed, **bad}) == denied
+        assert access(op="register", **auth, **sealed) == dict(ok=True, code=code)
+        assert access(op="register", **auth, **{**sealed, "code":"99999999"}) == dict(ok=True, code=code)
+        assert access(op="status", **{**auth, "device":A}) == denied
+        for bad in (None, "1"*5, 150729, "00150728"):
+            assert access(op="open", code=bad, pin=pin) == denied
+        assert access(op="open", code=code, pin=None) == denied
+        db.execute("set role authenticated")
+        assert access(op="open", code=code, pin=pin) == dict(ok=True, salt=sealed["salt"], box=sealed["box"])
+        for _ in range(5):
+            assert access(op="open", code=code, pin=WRONG) == denied
+        assert access(op="open", code=code, pin=pin) == denied
+        assert ok(rpc(db, "join", OWNER, admin=ADMIN, pin=pin), "ready", EMPTY) == v
+        assert rpc(db, "close", OWNER, pin=pin, version=v)["ok"]
+        assert access(op="open", code=code, pin=pin) == denied
+        db.execute("reset role")
+        assert db.execute("select count(*) from private.vote_access").fetchone()[0] == 0
+        db.execute("set role anon")
+    ok(rpc(db, "create", OWNER, pin=PIN, **fields), "ready")
+    assert access(op="register", **auth, **sealed)["ok"]
+    other = "2"*32
+    assert db.execute("select public.vote_room(%s)", (Jsonb(dict(op="create", id=other, device=OWNER,
+                      pin=PIN, **fields)),)).fetchone()[0]["ok"]
+    assert access(op="register", **{**auth, "id":other}, **sealed) == dict(ok=False, reason="retry")
+    db.execute("reset role")
+    db.execute("update private.vote_room set expires_at=now()-interval '1 minute'")
+    db.execute("set role anon")
+    assert access(op="open", code=code, pin=PIN) == denied
+    assert access(op="status", **auth) == denied
+    db.execute("reset role")
+    db.execute("truncate private.vote_room cascade")
+    print("PASS chair entry, helper isolation, PIN lockout, QR fallback, collisions, expiry and removal")
+
+
 def check(uri):
     with connect(uri) as db:
         LIVE["install"](db)
         db.execute(MIGRATION.read_text())
         db.execute((MIGRATION.parent / "20261217201000_vote_room_remove.sql").read_text())
         check_pin_upgrade(db)
+        db.execute((MIGRATION.parent / "20261220161000_vote_room_access.sql").read_text())
+        check_access(db)
         db.execute((MIGRATION.parent / "20261220154500_vote_room_revise.sql").read_text())
         db.execute("set role anon")
         check_revision(db, uri)

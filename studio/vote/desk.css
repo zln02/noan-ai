@@ -132,3 +132,32 @@
   .pr #revise button {min-height:52px}
   .pr .manage [data-act=pause] {scroll-margin-block:90px}
 }
+
+@media screen {
+  .pr.home #access {display:grid;grid-template-columns:1.45fr 1fr 1fr auto;gap:14px;align-items:end;padding:22px 24px;margin:0 0 20px;border:1px solid #cedcf1}
+  .paper-room .pr.home .modes button.mode b {background:#edf3ff;color:#1348b1}
+  #access .access-intro {align-self:center}
+  #access .access-intro p {margin:4px 0 0;text-wrap:balance;word-break:keep-all}
+  #access label {min-width:0;margin:0;font-weight:700}
+  #access input {letter-spacing:.05em;font-size:19px}
+  #access input::placeholder {color:#5b6d84;font-size:16px;font-weight:400;letter-spacing:-.03em}
+  #access button {padding-inline:22px;min-height:50px;white-space:nowrap}
+  #access-note {grid-column:1/-1;color:#ac3419;font-weight:650;margin:0}
+  #access[aria-busy=true] #access-note {color:var(--blue)}
+  #access-note:empty {display:none}
+  .pr #room-number {background:#edf4ff;padding:8px 12px;min-height:44px;margin:8px 0;min-width:148px}
+  .pr #room-number[aria-expanded=true] {font-variant-numeric:tabular-nums;letter-spacing:0;white-space:pre-wrap}
+}
+@media screen and (max-width:910px) {
+  .pr.home #access {grid-template-columns:1fr 1fr auto;padding:20px}
+  #access .access-intro {grid-column:1/-1}
+}
+@media screen and (max-width:640px) {
+  .pr.home #access {grid-template-columns:repeat(2,minmax(0,1fr));padding:16px;gap:14px 10px;margin-bottom:14px;border-radius:18px}
+  #access button {grid-column:1/-1}
+  #access input:not([type=checkbox]) {padding-inline:9px;font-size:17px}
+  #access .access-intro p {font-size:15px}
+}
+@media screen and (max-width:365px) {
+  .pr.home #access {grid-template-columns:1fr;gap:10px}
+}
