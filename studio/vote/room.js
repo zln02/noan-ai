@@ -256,9 +256,23 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       }
     },e);
   }
+  // Both entry envelopes and the room are saved in one transaction. Resend
+  // the identical request on a lost response, never create a second election.
+  async function createListed(req,heading) {
+    const tag=rand(),wall_salt=rand();
+    const wall_box=await lockJson(await entryKey(tag,req.pin,wall_salt),{id,screen:viewKey()});
+    for(let attempt=0;attempt<3;attempt++){
+      const code=newCode(),salt=rand();
+      const box=await lockJson(await entryKey(code,req.pin,salt),{id,admin:secret});
+      const p={id,device,...req,...heading,tag,wall_salt,wall_box,code,salt,box};
+      const send=()=>boardCall("vote_lobby",{p});
+      const result=await send()||await send();
+      if(result?.reason!=="retry")return result;
+    }
+  }
   async function joinWithLink(r,pin) {
     if(mode==="chair" && r.mine?.admin){
-      try {entryCode=await enroll(pin)} catch {entryCode=null}
+      try {entryCode=r.code||await enroll(pin)} catch {entryCode=null}
     }
     await update(r,true);
     remember();
@@ -273,8 +287,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)poll()});
     poll();
   }
-  // Only the site operator's featured election is discoverable. The public tag
-  // selects it, but never authorizes a view or identifies a room in vote_room.
+  // Public labels only. A selection is never an access credential.
   function watchListing(){
     const page=$(".pr.home"), box=$("#listing"), fallback=$("#other-channels"), notice=$("#listing-note");
     if(!canShare()||!box)return;
@@ -350,6 +363,31 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       if(tag)status("offline","다시 연결 중");
       else notice.textContent="열린 채널을 확인하지 못했어요. 인터넷에 연결하면 다시 불러옵니다.";
     }
+    const picker=$("#listing-picker"), select=$("#listing-select");
+    let channels=[],previous="";
+    const phase=c=>c.phase==="counting"&&c.paused?"개표 일시정지":states[c.phase];
+    function show(channel){
+      if(!channel){
+        if(tag){choose("");tag="";fallback.open=true;page.classList.remove("featured")}
+        box.hidden=true;
+        return;
+      }
+      if(tag!==channel.tag){
+        choose("");
+        tag=channel.tag;
+        if(!fallback.contains(document.activeElement)&&!$("#access input").value)fallback.open=false;
+        page.classList.add("featured");
+        box.hidden=false;
+      }
+      select.value=tag;
+      $("#listing-school").textContent=channel.school;
+      $("#listing-title").textContent=channel.title;
+      status(channel.phase==="counting"&&channel.paused?"paused":channel.phase,phase(channel));
+    }
+    select.onchange=()=>{
+      if(busy){select.value=tag;return}
+      show(channels.find(c=>c.tag===select.value));
+    };
     async function refresh(){
       if(checking||!box.isConnected)return;
       clearTimeout(timer);
@@ -359,25 +397,21 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
         const r=await boardCall("vote_lobby",{p:{op:"list"}});
         if(!box.isConnected||busy)return;
         if(!r?.ok||!navigator.onLine)return unavailable();
-        const channel=r.channel;
-        notice.textContent="";
-        if(!channel){
-          if(tag){choose("");tag="";fallback.open=true;page.classList.remove("featured")}
-          box.hidden=true;
-          return;
+        const items=r.channels||(r.channel?[r.channel]:[]);
+        if(!Array.isArray(items)||items.some(c=>!c||!/^[a-f0-9]{32}$/.test(c.tag)||
+          !Object.prototype.hasOwnProperty.call(states,c.phase)))return unavailable();
+        channels=items;
+        const signature=JSON.stringify(items);
+        if(signature!==previous){
+          previous=signature;
+          picker.hidden=items.length<2;
+          $("#listing-total").textContent="열린 채널 "+items.length+"개";
+          select.replaceChildren(...items.map(c=>new Option(
+            [c.ref,c.school,c.title,phase(c)].filter(Boolean).join(" · "),c.tag)));
         }
-        if(!/^[a-f0-9]{32}$/.test(channel.tag)||!Object.prototype.hasOwnProperty.call(states,channel.phase))return unavailable();
-        if(tag!==channel.tag){
-          if(tag)choose("");
-          tag=channel.tag;
-          if(!fallback.contains(document.activeElement)&&!$("#access input").value)fallback.open=false;
-          page.classList.add("featured");
-          box.hidden=false;
-        }
-        $("#listing-school").textContent=channel.school;
-        $("#listing-title").textContent=channel.title;
-        const paused=channel.phase==="counting"&&channel.paused;
-        status(paused?"paused":channel.phase,paused?"개표 일시정지":states[channel.phase]);
+        const current=items.find(c=>c.tag===tag);
+        notice.textContent=tag&&!current?"선택했던 채널이 닫혔어요. 선거 이름을 다시 확인해 주세요.":"";
+        show(current||items[0]);
       }finally{
         checking=false;
         if(box.isConnected)timer=setTimeout(refresh,document.hidden?30000:6000);
@@ -401,6 +435,10 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     const resume=x=>'<a href="'+esc(x.hash)+'"><b>선거 '+esc(x.code)+'</b><span>'+(x.mode==="chair"?"선관위 관리":"표 세기")+'　→</span></a>';
     const live=list.filter(x=>!x.practice), trials=list.filter(x=>x.practice);
     frame(`<section id="listing" class="school-event" hidden aria-labelledby="listing-school listing-title">
+      <label id="listing-picker" hidden>
+        <span id="listing-total"></span>
+        <select id="listing-select" aria-label="학교와 선거 선택"></select>
+      </label>
       <div class="school-banner">
         <img src="track/preview.jpg" alt="">
         <div class="school-intro">
@@ -414,7 +452,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
           ${icon("screen")}<span><strong>전광판 보기</strong><small>노트북 · 개표방송</small></span><i aria-hidden="true">⌄</i>
         </button>
         <button class="school-choice" type="button" id="listing-chair" aria-expanded="false" aria-controls="listing-entry">
-          ${icon("keypad")}<span><strong>선관위 입장</strong><small>휴대폰 · 표 세기와 최종 확인</small></span><i aria-hidden="true">⌄</i>
+          ${icon("keypad")}<span><strong>선관위 입장</strong><small>휴대폰 · 정보 수정과 개표</small></span><i aria-hidden="true">⌄</i>
         </button>
       </div>
       <form id="listing-entry" hidden method="post" autocomplete="off" novalidate>
@@ -443,7 +481,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       <a href="#electronic" class="mode"><span class="mode-mark">${icon("screen")}</span><span><strong>전자투표</strong><small>기기 한 대에서 학생들이 차례로 투표해요.</small><em>참여 확인용 명부 · 결과표</em><b>전자투표 준비하기　→</b></span></a>
     </div>
     <div class="phone-hint">${icon("qr")}<div><h2>휴대폰에서 표를 세려면</h2>
-      <p>선관위는 <b>선관위 입장</b>을 누르거나 선관위 QR을 찍으세요. 도우미는 <b>표 세기 QR</b>을 이용하세요.</p></div></div>
+      <p>첫 화면에서 같은 선거를 고른 뒤 <b>선관위 입장</b>을 누르세요. 선관위 번호를 아는 사람은 선거를 관리할 수 있어요.</p></div></div>
     <div class="home-tools">${button("try","5장으로 연습하기","try-link")}<a href="#legacy">이 기기에 저장된 선거　→</a></div>
     ${trials.length?'<details class="history"><summary>연습 채널 보기 ('+trials.length+')</summary>'+trials.map(resume).join("")+'</details>':""}`,"home");
     bindAccess();
@@ -460,14 +498,15 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       <div class="eyebrow">${practice?"연습 · 가상 후보":"실제 선거"}　/　종이 투표</div>
       <h1>${edit?"선거 정보 수정":practice?"다섯 장으로 연습해요":"개표 채널 만들기"}</h1>
       <p>${copied?"명단만 복사했어요. 원래 선거와 기록은 이 기기에 남아요. 아래 내용을 확인한 뒤 새 채널을 만드세요.":trial?"가상 후보와 종이 5장이 준비돼 있어요. 실전 기록과 따로 저장됩니다.":"회장 1명과 부회장 2명이 한 팀입니다. 한 장에 한 팀만 세요."}</p>
+      ${practice?"":'<p class="listing-hint"><b>학교 이름과 선거 이름은 사이트 첫 화면에 공개돼요.</b> 학생 이름은 아래 후보 칸에만 적어 주세요.</p>'}
       ${trial?"":`<div class="pair">${input("title","선거 이름",edit?info.title:copied?.title||"학생회 임원 선거",'type="text" maxlength="36"')}
       ${input("eligible","투표할 수 있는 전체 학생 수",edit?data.eligible:copied?.eligible||"",num+' placeholder="명부에 있는 전체 인원"')}</div>
-      <div class="pair"><label>학교 이름 (인쇄물·전광판)<input name="school" type="text" maxlength="30" value="${esc(edit?info.school:copied?.school||"노안중학교")}"></label>
+      <div class="pair"><label>학교 이름<input name="school" ${practice?"":"required"} type="text" maxlength="30" value="${esc(edit?info.school:copied?.school||"노안중학교")}"></label>
       ${input("day","선거일",edit?info.day:copied?.day||day,'type="date"')}</div>
       <details ${!practice?"open":""}><summary>기호와 후보 이름</summary>
       ${button("import","명단 파일 불러오기","quiet")}<input id="roster" type="file" hidden accept=".json"><p id="roster-status" role="status"></p>
       <div class="pair">${team.map((t,i)=>'<section class="team t'+i+'">'+input('no'+i,'기호',t.no,num.replace('99999','99'))+roles.map((r,j)=>input("name"+i+j,r,edit||practice||copied?t.names[j]:"",'type="text" maxlength="12" placeholder="이름"')).join("")+'</section>').join("")}</div></details>`}
-      ${edit?"":pinField("선관위 번호 정하기")+'<p>입장과 당선 발표에 쓰는 번호예요. 추측하기 어려운 숫자 4자리 이상으로 정하세요. 채널 번호 8자리는 만든 뒤 선관위 화면에서 확인하세요.</p>'}
+      ${edit?"":pinField("선관위 번호 정하기")+'<p>이 번호 하나로 개표와 수정, 당선 발표까지 할 수 있어요. 추측하기 어려운 숫자 4자리 이상으로 정하고 선관위만 공유하세요.</p>'}
       ${submit(edit?"수정한 내용 저장":trial?"연습 시작":"채널 만들기")}${edit?button("cancel","돌아가기","wide quiet"):""}</form>`,trial?"small":"narrow");
     window.scrollTo(0,0);
     const f=$("#setup");
@@ -494,16 +533,20 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
         return message("두 팀의 기호가 달라야 해요. 선거 이름과 후보 이름도 확인해 주세요.");
       if (val.title.length>36 || val.school.length>30 || teams.some(t=>t.names.some(n=>n.length>12)))
         return message("선거 이름은 36자, 학교 이름은 30자, 후보 이름은 12자까지 적어 주세요.");
+      const heading={title:val.title.trim(),school:val.school.trim()};
+      if(!practice&&!heading.school)return message("첫 화면에 표시할 학교 이름을 적어 주세요.");
+      if(!practice&&teams.some(t=>t.names.some(n=>n.length>=2&&Object.values(heading).some(x=>x.includes(n)))))
+        return message("첫 화면에 공개되는 학교와 선거 이름에 후보 이름이 있어요. 후보 칸에만 적어 주세요.");
       if(!edit){
         if(!validElectionPin(val.pin))return message("숫자만 4자리 이상 입력하세요.");
         mode="chair"; id=rand(); secret=makeKey(); device=makeKey();
         await deviceFor(val.pin,true); save(key()+".active",device,sessionStorage);
       }
-      const fields={eligible:+val.eligible,labels:await lockJson(viewKey(),{teams,title:val.title.trim(),school:val.school.trim(),day:val.day})};
-      if(edit) return change("edit",{...fields,version:editVersion});
+      const fields={eligible:+val.eligible,labels:await lockJson(viewKey(),{teams,...heading,day:val.day})};
+      if(edit) return change("edit",{...fields,...heading,version:editVersion});
       const req={op:"create",practice,admin:secret,join:joinKey(),pin:val.pin,...fields};
-      const res=await api(req)||await api(req);
-      if(!res?.ok) return message(why[res?.reason]||"채널을 만들지 못했어요. 연결을 확인해 주세요.");
+      const res=practice?(await api(req)||await api(req)):await createListed(req,heading);
+      if(!res?.ok) return message(why[res?.reason]||"저장을 확인하지 못했어요. 첫 화면에 선거가 있는지 먼저 확인하세요.");
       history.replaceState(null,"",link("chair"));
       await joinWithLink(res,val.pin);
     },e);
@@ -551,7 +594,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     </section>
     <section class="device-links" aria-label="휴대폰 연결">
       ${button("qr-chair",icon("qr")+'<span><strong>선관위 QR</strong><small>시작부터 당선 발표까지</small></span>',"outline",'aria-controls="phone-code" aria-expanded="false"')}
-      ${button("qr",icon("qr")+'<span><strong>표 세기 QR</strong><small>도우미용 · 표만 입력</small></span>',"outline",'aria-controls="phone-code" aria-expanded="false"')}
+      ${button("qr",icon("qr")+'<span><strong>표 세기 QR</strong><small>선관위원용 · 입력 화면</small></span>',"outline",'aria-controls="phone-code" aria-expanded="false"')}
     </section>
     <button type="button" id="school-copy" data-act="copy-school" ${entryCode?"":"hidden"}>학교 전용 링크 복사</button>
     <div class="codes" id="phone-code" hidden></div>`;
@@ -976,7 +1019,8 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     if(!stopped)timer=setTimeout(poll,document.hidden?6000:(watching||data?.phase==="counting")?800:1450);
   }
   async function change(op,args={}) {
-    const r=await api({op,version:data.version,...args});
+    const p={op,version:data.version,...args};
+    const r=op==="edit"&&!data.practice?await boardCall("vote_lobby",{p:{id,device,...p}}):await api(p);
     if(!r?.ok){if(!r)connected=false;if(op==="edit"&&r?.reason==="changed"){dashboard();await update(await api({op:"read"}),true)}message(why[r?.reason]||"연결이 불안정해요. 저장 상태를 다시 확인하세요.");return}
     if(op==="close"){stopped=true;save(recentKey,recent().filter(x=>x.hash!==location.hash));localStorage.removeItem(key());nav();return}
     await update(r,op==="edit");

@@ -349,7 +349,7 @@ def check_lobby(db):
     for role in ("anon", "authenticated"):
         assert not db.execute("select has_table_privilege(%s,'private.vote_listing','SELECT, INSERT, UPDATE, DELETE')",
                               (role,)).fetchone()[0]
-    empty = dict(ok=True, channel=None)
+    empty = dict(ok=True, channel=None, channels=[])
     denied = dict(ok=False, reason="denied")
     assert lobby() == empty
     tag, code = "a"*32, "20510729"
@@ -369,7 +369,34 @@ def check_lobby(db):
             assert lobby()==empty and lobby("wall",pin=PIN,tag=tag)==denied
             assert rpc(db, "close", OWNER, version=1, pin=PIN)["ok"]
             continue
-        assert lobby()==dict(ok=True,channel=dict(tag=tag,school="학교",title="선거",phase="ready",paused=False))
+        first = dict(tag=tag,school="학교",title="선거",phase="ready",paused=False,ref=ID[-5:])
+        assert lobby()==dict(ok=True,channel=first,channels=[first])
+        second = dict(id="2"*32, device=OTHER_ADMIN, admin=ADMIN, join=JOIN, pin=WRONG,
+                      eligible=3, labels=LABELS, practice=False, school="두번째", title="새 선거",
+                      tag="c"*32, wall_salt=wall["salt"], wall_box=wall["box"], code="57349162", **desk)
+        for bad in [dict(practice=True),dict(wall_box="bad"),dict(school=" "),dict(tag=tag),dict(code=code)]:
+            assert not lobby("create",**{**second, **bad})["ok"]
+            assert lobby()["channels"]==[first]
+            assert db.execute("select public.vote_room(%s)",(Jsonb(dict(op="read", id=second["id"])),)).fetchone()[0]["reason"]=="gone"
+        created=lobby("create",**second)
+        assert created["ok"] and created["code"]==second["code"] and created["mine"]["admin"]
+        assert lobby("create",**second)["version"]==1
+        assert not lobby("create",**{**second,"device":UNKNOWN})["ok"]
+        assert not lobby("create",**{**second,"tag":"d"*32})["ok"]
+        latter=dict(tag=second["tag"],school=second["school"],title=second["title"],phase="ready",paused=False,ref="22222")
+        assert lobby()==dict(ok=True,channel=first,channels=[first,latter])
+        assert lobby("wall",pin=PIN,tag=second["tag"])==denied
+        assert lobby("wall",pin=WRONG,tag=second["tag"])==dict(ok=True,**wall)
+        assert lobby("chair",pin=WRONG,tag=second["tag"])==dict(ok=True,code=second["code"],**desk)
+        edits=dict(id=second["id"],version=1,eligible=5,school="학교명 수정",title="선거명 수정",labels=EDITED)
+        assert lobby("edit",**edits,device=OWNER)==denied
+        assert lobby("edit",**edits,device=OTHER_ADMIN)["version"]==2
+        assert lobby("edit",**edits,device=OTHER_ADMIN)["reason"]=="changed"
+        assert lobby()["channels"]==[first, {**latter,"school":edits["school"],"title":edits["title"]}]
+        close=dict(op="close",id=second["id"],device=OTHER_ADMIN,pin=WRONG,version=2)
+        assert db.execute("select public.vote_room(%s)",(Jsonb(close),)).fetchone()[0]["ok"]
+        assert lobby()["channels"]==[first]
+        assert lobby("chair",pin=WRONG,tag=second["tag"])==denied
         assert lobby("register",tag=tag,pin=PIN)==denied
         assert lobby("chair",tag="a",pin=PIN)==denied
         assert lobby("wall",tag=tag)==denied
@@ -400,6 +427,9 @@ def check(uri):
         db.execute((MIGRATION.parent / "20261220161000_vote_room_access.sql").read_text())
         check_access(db)
         db.execute((MIGRATION.parent / "20261220165500_vote_lobby.sql").read_text())
+        db.execute((MIGRATION.parent / "20261220171000_vote_lobby_channels.sql").read_text())
+        for rel in ("private.vote_directory","private.vote_channels"):
+            assert not db.execute("select has_table_privilege('anon',%s,'SELECT, INSERT, UPDATE, DELETE')",(rel,)).fetchone()[0]
         check_lobby(db)
         db.execute((MIGRATION.parent / "20261220154500_vote_room_revise.sql").read_text())
         db.execute("set role anon")

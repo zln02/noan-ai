@@ -10,8 +10,24 @@ const root=path.resolve(__dirname,"..");
 const pin="372184"; // Only the local mock accepts this value.
 const operators=new Map(), errors=[];
 let election,adminKey,helperKey,entry,featured,displayBox;
+let others=[];
 function listing(p){
-  if(p.op==="list")return {ok:true,channel:featured||null};
+  if(p.op==="list")return {ok:true,channels:[...others,...(featured?[featured]:[])],channel:featured||null};
+  if(p.op==="create"){
+    const room=reply(p);
+    assert(!p.practice&&room.mine.admin);
+    featured={school:p.school,title:p.title,ref:p.id.slice(-5).toUpperCase(),tag:p.tag,phase:"ready"};
+    entry={code:p.code,salt:p.salt,box:p.box};
+    displayBox={ok:true,box:p.wall_box,salt:p.wall_salt};
+    return {...room,code:p.code};
+  }
+  if(p.op==="edit"){
+    assert(operators.get(p.device)?.admin&&p.version===election.version);
+    election.labels=p.labels;
+    election.version++;
+    Object.assign(featured,{school:p.school,title:p.title});
+    return reply({...p,op:"read"});
+  }
   if(!featured||featured.tag!==p.tag||p.pin!==pin)return {ok:false,reason:"denied"};
   if(p.op==="wall")return displayBox;
   assert.equal(p.op,"chair");
@@ -32,7 +48,7 @@ function lookup(p){
 function reply(p){
   if(p.op==="create"){
     adminKey=p.admin; helperKey=p.join;
-    election={ok:true,phase:"ready",practice:true,eligible:p.eligible,labels:p.labels,
+    election={ok:true,phase:"ready",practice:p.practice,eligible:p.eligible,labels:p.labels,
       version:1,epoch:0,signed:0,papers:0,paused:false,counts:[0,0,0,0],
       expires:new Date(Date.now()+3600000).toISOString()};
   }
@@ -406,6 +422,64 @@ async function check(page,name){
     await check(phone,"winner");
     await check(screen,"winner-tv");
     assert.deepEqual(election.counts,[2,3,0,0]);assert.deepEqual(errors,[]);
+    await Promise.all(browser.contexts().map(c=>c.close()));
+    operators.clear();entry=featured=null;
+    const author=await open(browser,base+"#new",390);
+    const form=(n)=>"#setup [name="+n+"]";
+    await author.fill(form("eligible"),"3");
+    await author.fill(form("school"),"새봄학교");
+    await author.fill(form("pin"),pin);
+    for(const [i,name] of ["별빛","여름","봄","하늘","파도","구름"].entries()){
+      await author.fill(form("name"+Math.floor(i/3)+(i%3)),name);
+    }
+    await author.click("#setup [type=submit]");
+    await author.waitForSelector("#display");
+    const originalWall=await author.getAttribute("#display","href");
+    await author.close();
+    others=[{tag:"f".repeat(32),ref:"A91EF",school:"다른 학교",title:"학생회 선거",phase:"counting"}];
+    const enter=async(width,role)=>{
+      const page=await open(browser,base,width);
+      await page.waitForSelector("#listing-select");
+      assert.equal(await page.textContent("#listing-school"),others[0].school);
+      await page.click("#listing-chair");
+      await page.fill("#listing-entry input",pin);
+      await page.selectOption("#listing-select",featured.tag);
+      assert.ok(await page.isHidden("#listing-entry"));
+      assert.equal(await page.inputValue("#listing-entry input"),"");
+      assert.equal(await page.innerText("#listing-school"),featured.school);
+      await page.evaluate(()=>dispatchEvent(new Event("online")));
+      await check(page,"multi"+width);
+      assert.equal(await page.inputValue("#listing-select"),featured.tag);
+      await page.click("#listing-"+role);
+      await page.fill("#listing-entry input",pin);
+      await page.click("#listing-entry button");
+      await page.waitForSelector(role==="wall"?"#match":"#start");
+      assert.equal(page.url(),base);
+      return page;
+    };
+    const tv=await enter(1280,"wall");
+    const manager=await enter(320,"chair");
+    assert.equal(await manager.getAttribute("#display","href"),originalWall);
+    await manager.click(act("edit"));
+    await manager.fill(form("title"),"학생회 선거 수정");
+    await manager.fill(form("name00"),"달빛");
+    await manager.click("#setup [type=submit]");
+    await manager.waitForSelector("#start");
+    assert.equal(featured.title,"학생회 선거 수정");
+    await tv.bringToFront();
+    await tv.waitForFunction(()=>document.querySelector("#match").textContent.includes("달빛"));
+    await manager.bringToFront();
+    await manager.fill("#start [name=signed]","3");
+    await manager.fill("#start [name=papers]","3");
+    await manager.check("#start input[type=checkbox]");
+    await manager.click("#start button");
+    await manager.click(act("a"));
+    await manager.waitForFunction(()=>document.querySelector("#total").textContent==="전체 1 / 3장");
+    await tv.bringToFront();
+    await tv.waitForFunction(()=>document.querySelector("#match").textContent.includes("달빛")&&
+      document.querySelector("#stage").dataset.total==="1");
+    assert.deepEqual(election.counts,[1,0,0,0]);assert.deepEqual(errors,[]);
+    console.log("PASS new real-room flow in isolated mock, choose second channel, PIN only, edit, wall and first ballot");
     console.log("PASS",engine.name(),"1280px wall and desk, 390px chair, 320px helper, 4 to 5 revision, no pre-release, PIN, announcement");
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
