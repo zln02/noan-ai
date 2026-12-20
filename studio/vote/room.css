@@ -551,3 +551,12 @@ body.paper-room:has(.pr.home){background:#fffef9}
  @keyframes air-reveal{from{opacity:0;transform:scale(.76) skew(-7deg);letter-spacing:.12em}}
  @keyframes air-line{from{transform:translateX(-68%) skew(-26deg);opacity:0}30%,70%{transform:translateX(0) skew(-26deg);opacity:1}to{transform:translateX(68%) skew(-26deg);opacity:0}}
 }
+
+.pr .paper-proof{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:16px 0;border-block:1px solid var(--rule);margin:14px 0;text-align:center}
+.pr .paper-proof div + div{border-left:1px solid var(--rule)}
+.pr .paper-proof dt{color:var(--muted);font-weight:650;font-size:clamp(14px,3vw,16px)}
+.pr .paper-proof dd{margin:4px 0 0;font-size:clamp(19px,5vw,24px);font-weight:850;line-height:1.2}
+.pr .paper-proof dd,.pr .paper-proof dt{opacity:1;color:var(--ink)}
+.pr .paper-proof ~ #display{background:white;color:var(--ink);border:1px solid var(--rule)}
+.pr #decision p{color:#8f3a15;line-height:1.5}
+@media(prefers-reduced-motion:no-preference){.pr .paper-proof{animation:pr-confirm .23s ease-out}}

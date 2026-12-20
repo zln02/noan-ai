@@ -2,7 +2,7 @@
 window.createRacers = function (T, canvas, numbers) {
   'use strict';
   const { sin, cos, PI, abs, min, max } = Math;
-  const tints = ['#005aff', '#ff183e'];
+  const tints = ['#124fdf','#ef1737'];
 
   const r = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   r.outputEncoding = T.sRGBEncoding;
@@ -42,8 +42,6 @@ window.createRacers = function (T, canvas, numbers) {
   light(0xc8f4ff, 1.05, [1, 0.4, -1]);
   light(0xbdd8ff, 0.21, [1, -0.2, 1]);
   const grey = 0x18325e,
-    navy = 0x081633,
-    gold = 0xffb512,
     white = 0xf4fbff,
     materials = new Map();
   const group = (p) => {
@@ -51,73 +49,16 @@ window.createRacers = function (T, canvas, numbers) {
     p.add(o);
     return o;
   };
-  // One mipmapped grain map for both racers. Texture follows the UVs, so
-  // down, knit and helmet highlights stay attached through a camera change.
-  function fibreMap() {
-    const c = document.createElement('canvas');
-    c.width = c.height = 256;
-    const g = c.getContext('2d');
-    g.fillStyle = '#888';
-    g.fillRect(0, 0, 256, 256);
-    let seed = 732;
-    function rand() {
-      seed = (1664525 * seed + 1013904223) >>> 0;
-      return seed / 4294967296;
-    }
-    for (let j = 0; j < 11500; j++) {
-      const x = 256 * rand(), y = 256 * rand();
-      g.fillStyle = rand() > .5 ? '#ffffff60' : '#00000050';
-      g.fillRect(x, y, .65 + rand(), 1.5 + rand() * 5);
-    }
-    const map = new T.CanvasTexture(c);
-    map.wrapS = map.wrapT = T.RepeatWrapping;
-    return map;
-  }
-  const fibres = fibreMap();
-  // The standard three.js r128 lighting pass supplies the key and ice bounce.
-  // Add soft grazing light on down, and light bars reflected by lacquer/steel.
-  function finish(color, surface = 'cloth') {
-    const key = surface + color;
-    if (materials.has(key)) return materials.get(key);
-    const glossy = surface === 'shell' || surface === 'steel';
-    const mat = new T.MeshPhongMaterial({
-      color: new T.Color(color).convertSRGBToLinear(),
-      specular: glossy ? 0x32373e : surface === 'down' ? 0x020306 : 0x07080b,
-      shininess: glossy ? 92 : 19,
+
+  function finish(color,surface='cloth') {
+    const key=surface+color;
+    if(materials.has(key))return materials.get(key);
+    const steel=surface==='steel';
+    const mat=new T.MeshPhongMaterial({
+      color:new T.Color(color).convertSRGBToLinear(),
+      shininess:steel?66:18, specular:steel?0x343434:0x030303,
     });
-    mat.customProgramCacheKey = () => surface;
-    mat.onBeforeCompile = shader => {
-      const textured = surface === 'down' || surface === 'cloth';
-      const output = 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );';
-      if (textured) {
-        shader.uniforms.grain = { value: fibres };
-        shader.vertexShader = 'varying vec2 fabricUV;\n' + shader.vertexShader.replace(
-          '#include <begin_vertex>', '#include <begin_vertex>\n fabricUV = uv;'
-        );
-        shader.fragmentShader = 'uniform sampler2D grain; varying vec2 fabricUV;\n' + shader.fragmentShader;
-      }
-      const detail = glossy ? `
-        vec3 ray = reflect(-eyeRay, normal);
-        float line = abs(ray.y - .53 + .13 * ray.x);
-        float strip = (1. - smoothstep(.012,.105,line)) * smoothstep(.10,.58,ray.x * ray.x);
-        float soft = 1. - smoothstep(.04,.46,abs(ray.y-.55));
-        vec3 sky = mix(vec3(.17,.26,.43),vec3(.46,.72,1.),smoothstep(-.18,.26,ray.y));
-        paint += sky * (.34*edge + soft*.085 + .50*strip);
-        paint += vec3(.14,.30,.51) * (1. - smoothstep(.0,.18,abs(ray.y+.64))) * .55;
-      ` : textured ? `
-        float fibre = texture2D(grain, fabricUV * vec2(1.9,1.)).r - .52;
-        paint *= 1. + fibre * .46;
-        paint += vec3(.43,.64,.93) * edge * (.26 + .36*fibre);
-      ` : 'paint += vec3(.14,.23,.4) * edge;';
-      shader.fragmentShader = shader.fragmentShader.replace(output, `
-        vec3 eyeRay = isOrthographic ? vec3(0.,0.,1.) : normalize(vViewPosition);
-        float edge = pow(1. - clamp(dot(normal, eyeRay),0.,1.), 2.75);
-        vec3 paint = outgoingLight;
-        ${detail}
-        gl_FragColor = vec4(paint, diffuseColor.a);
-      `);
-    };
-    materials.set(key, mat);
+    materials.set(key,mat);
     return mat;
   }
   function shape(p, geo, color, xyz, s = [1, 1, 1]) {
@@ -132,206 +73,301 @@ window.createRacers = function (T, canvas, numbers) {
     box = new T.BoxGeometry(1, 1, 1);
   const ball = (p, c, pos, size) =>
     shape(p, max(...size) < 23 ? detail : orb, c, pos, size);
-  const down = finish(0x111e32, 'down'), snow = finish(0xf5f8f9, 'down');
-  const tread = finish(0x121f39, 'rubber'), blade = finish(0xb5cede, 'steel');
-  const amber = finish(0xffa213, 'rubber');
-  // Mould the mask and bill as continuous surfaces, broader at the cheeks
-  // and tapered at the tip. Reuse the same geometry for both racers.
-  function sculpt(fn) {
-    const geometry = new T.SphereGeometry(1, 52, 34);
-    const v = geometry.attributes.position;
-    for (let n = 0; n < v.count; n++) v.setXYZ(n, ...fn(v.getX(n), v.getY(n), v.getZ(n)));
-    geometry.computeVertexNormals();
-    return geometry;
+  // Surface detail is baked once. Yarn loops, the election number and the blush
+  // remain attached to the 3D body even in the low camera and the overhead.
+  let seed = 221207;
+  function random() {
+    seed = (Math.imul(seed,1664525)+1013904223) >>> 0;
+    return seed/4294967296;
   }
-  const mask = sculpt((x, y, z) => [
-    x * (1 - .14 * y),
-    y - .54 * max(0,y) * Math.exp(-15*x*x),
-    z - .2 * x*x,
-  ]);
-  const beak = sculpt((x, y, z) => [x * (1 - .38 * z), y - .27*z*z, z]);
-  const jersey = sculpt((x, y, z) => [x * (1 - .1*y), y, z * (1 - .10*y)]);
-  const smilingEye = new T.TubeGeometry(new T.CatmullRomCurve3(
-    [[-6,-2,0], [-3,2,1], [0,3,1], [3,2,1], [6,-2,0]].map(v => new T.Vector3(...v))
-  ), 12, 1.95, 7, false);
-  function curve(p, color, points, thick) {
-    const path = new T.CatmullRomCurve3(points.map(point => new T.Vector3(...point)));
-    return shape(p, new T.TubeGeometry(path, 12, thick, 6, false), color, [0,0,0]);
+  function fabric(draw, w=512,h=w) {
+    const bitmap=document.createElement('canvas');
+    bitmap.width=w;bitmap.height=h;
+    draw(bitmap.getContext('2d'),w,h);
+    const map=new T.CanvasTexture(bitmap);
+    map.wrapS=map.wrapT=T.RepeatWrapping;
+    map.anisotropy=min(4,r.capabilities.getMaxAnisotropy());
+    return map;
   }
-  function logo(p, idx, xyz, sz, rot = 0) {
-    const txt = document.createElement('canvas');
-    txt.width = txt.height = 160;
-    let ctx = txt.getContext('2d');
-    ctx.beginPath();
-    ctx.fillStyle = 'white';
-    ctx.arc(80, 80, 73, 0, 7);
-    ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = '#c5d8f2';
-    ctx.stroke();
-    ctx.font = 'italic 900 122px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#001941';
-    ctx.fillText(idx + '', 76, 124, 115);
-    const m = new T.MeshBasicMaterial({ map: new T.CanvasTexture(txt), transparent: true, depthWrite: false });
-    const a = shape(p, new T.PlaneGeometry(sz, sz), m, xyz);
-    a.rotation.y = rot;
-    return a;
-  }
-  function scarf(body, c, i) {
-    const N = 19,
-      geom = new T.BufferGeometry(),
-      pos = new Float32Array((N + 1) * 6),
-      ids = [];
-    for (let j = 0; j < N; j++) {
-      let k = j * 2;
-      ids.push(k, k + 1, k + 2, k + 2, k + 1, k + 3);
+  const fleece=fabric((c,w,h)=>{
+    c.fillStyle='#828282'; c.fillRect(0,0,w,h);
+    c.lineCap='round';
+    for(let j=0;j<33500;j++) {
+      const x=random()*w, y=random()*h, n=random()*6.28, a=2+random()*8;
+      c.lineWidth=.65+random()*1.38;
+      c.strokeStyle=random()>.49?'#ffffff69':'#211b284d';
+      c.beginPath();c.moveTo(x,y);
+      c.quadraticCurveTo(x+cos(n+1)*a,y+sin(n+1)*a,x+cos(n)*a,y+sin(n)*a);
+      c.stroke();
     }
-    geom.setIndex(ids);
-    geom.setAttribute('position', new T.BufferAttribute(pos, 3));
-    const m = new T.MeshPhongMaterial({
-      color: new T.Color(c).convertSRGBToLinear(),
-      side: T.DoubleSide,
-      shininess: 20,
-    });
-    let a = shape(body, geom, m, [0, 0, 0]);
-    a.frustumCulled = false;
-    return (t, pace) => {
-      for (let j = 0; j <= N; j++) {
-        const u = j / N,
-          x = -9 - u * (56 + i * 18),
-          y = 89 - 12 * u * (1 - pace) + sin(t * 7 - u * 7 + i) * 6 * u + i * 2,
-          z = -8 - 32 * u + sin(t * 8 - u * 9) * 6 * u + i * 8;
-        const k = 6 * j;
-        pos[k] = pos[k + 3] = x;
-        pos[k + 1] = y;
-        pos[k + 2] = z;
-        pos[k + 4] = y - 10 + i * 2;
-        pos[k + 5] = z + 2;
+  });
+  const rib=fabric((c,w,h)=>{
+    c.fillStyle='#313131';c.fillRect(0,0,w,h);
+    c.lineCap='round';
+    c.scale(w/256,h/256);
+    for(let j=-1;j<=8;j++)for(let i=-1;i<=8;i++)for(const s of [-1,1]){
+      c.save(); c.translate(i*32+16,j*32); c.scale(s,1);
+      for (const [width,col] of [[15,'#202020'],[13,'#4e4e4e'],[11,'#aaa'],[7,'#c6c6c6'],[3,'#ddd']]){
+        c.lineWidth=width; c.strokeStyle=col; c.beginPath();
+        c.moveTo(12,-3);c.bezierCurveTo(11,11,5,14,3,26); c.stroke();
       }
-      geom.attributes.position.needsUpdate = true;
-      geom.computeVertexNormals();
+      for(let k=0;k<10;k++){
+        c.lineWidth=1; c.strokeStyle=k%2?'#230d1850':'#fff6'; c.beginPath();
+        c.moveTo(5+k,1); c.quadraticCurveTo(4+k+4*random(),9, k,23+3*random()); c.stroke();
+      }
+      c.restore();
+    }
+  });
+  function wool(color,type,repeat=[2,1]) {
+    const key=type+color+repeat;
+    if(materials.has(key))return materials.get(key);
+    const m=new T.MeshPhongMaterial({color:new T.Color(color).convertSRGBToLinear(),specular:0x030303,shininess:9});
+    m.customProgramCacheKey=()=>key;
+    m.onBeforeCompile=shader=>{
+      shader.uniforms.grain={value:type==='knit'?rib:fleece};
+      shader.vertexShader='varying vec3 localDir; varying vec2 st;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalDir=position; st=uv;');
+      shader.fragmentShader='uniform sampler2D grain; varying vec3 localDir; varying vec2 st;\n'+shader.fragmentShader;
+      shader.fragmentShader=shader.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );',`
+        vec3 eyeRay = isOrthographic ? vec3(0.,0.,1.) : normalize(vViewPosition);
+        float edge = pow(1.-clamp(dot(normal,eyeRay),0.,1.),2.2);
+        float fuzz = texture2D(grain, st * vec2(${repeat.map(x=>x.toFixed(2)).join(',')})).r;
+        vec3 key = normalize(vec3(-.7, .84, .25));
+        float side = max(dot(normal,key),0.);
+        float back = max(dot(normal,normalize(vec3(.7,.4,-.13))),0.);
+        float rim = smoothstep(.24,.85,1.-dot(eyeRay,normal))*(.45+fuzz);
+        vec3 light = outgoingLight*.61 + diffuseColor.rgb*(.08+.15*side);
+        light += (vec3(.38,.54,1.)*side+vec3(1.,.57,.28)*back)*rim;
+        light += edge*vec3(.4,.35,.27);
+        ${type==='face'?`
+          float blush=length((vec2(abs(localDir.x),localDir.y)-vec2(.548,-.235))*vec2(3.53,5.4));
+          float cheek=(1.-smoothstep(.16,1.17,blush))*smoothstep(.1,.6,localDir.z);
+          light=mix(light,vec3(1.,.265,.236),cheek*.74);
+          light*=mix(vec3(.82,.69,.67),vec3(1.),smoothstep(-.78,-.01,localDir.y));
+        `:''}
+        light *= ${type==='knit'?'.33 + .95*fuzz':'.78 + .33*fuzz'};
+        gl_FragColor=vec4(light,1.); `);
+    };
+    materials.set(key,m);
+    return m;
+  }
+  // Short curved tufts. All fibres of one part share one draw call. There
+  // are no transparent shell layers to sort when the two skaters cross.
+  const coats=new Map();
+  function fluff(owner, color, count, length, maskFace=false) {
+    const key=count+'/'+length;
+    if(!coats.has(key)){
+      const pos=[], normals=[], shades=[];
+      for(let j=0;j<count;j++) {
+        const y=2*random()-1, a=random()*2*PI, w=Math.sqrt(1-y*y);
+        const x=w*cos(a), z=w*sin(a);
+        if(maskFace && z>.57 && abs(x)<.83 && y<.42 && y>-.51 && random()<.94)continue;
+        const q=6.283*random(), len=length*(.45+random()*.7);
+        const ca=cos(a), sa=sin(a), dx=-sa*cos(q)-y*ca*sin(q), dy=w*sin(q), dz=ca*cos(q)-y*sa*sin(q);
+        const wx=-sa*sin(q)+y*ca*cos(q), wy=-w*cos(q), wz=ca*sin(q)+y*sa*cos(q);
+        const thick=len*(.132+.13*random()), shade=.57+.4*random();
+        const put=(r,d,s,k)=>{
+          pos.push(r*x+len*d*dx+thick*s*wx,r*y+len*d*dy+thick*s*wy,r*z+len*d*dz+thick*s*wz);
+          normals.push(x,y,z);shades.push(shade*k);
+        };
+        put(.994,0,-1,.65);put(.994,0,1,.73);put(1+len*.72,.5,0,1);
+        put(1+len*.54,.36,-.53,.94);put(1+len*.54,.36,.53,.93);put(1+len*.86,1,.82,1.27);
+      }
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+      geo.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
+      geo.setAttribute('shade',new T.Float32BufferAttribute(shades,1));
+      coats.set(key,geo);
+    }
+    const id='pile'+color;
+    if(!materials.has(id))materials.set(id,new T.ShaderMaterial({
+      uniforms:{dye:{value:new T.Color(color).convertSRGBToLinear()}},side:T.DoubleSide,
+      vertexShader:`
+        attribute float shade; varying vec3 c; uniform vec3 dye;
+        void main(){
+          vec3 n=normalize(normalMatrix*normal);
+          float key=max(0.,dot(n,normalize(vec3(-.48,.8,.68))));
+          float rim=pow(1.-abs(n.z),2.);
+          float back=max(n.x*.7+n.y*.5,0.);
+          c=dye*(vec3(.5,.46,.55)+vec3(.7,.65,.58)*key)*shade;
+          c+=rim*(.29+max(n.y,0.))*(vec3(.58,.72,1.)+vec3(1.5,.64,.18)*back);
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader:`varying vec3 c;
+        void main(){gl_FragColor=vec4(c,1.);
+        #include <encodings_fragment>
+        }`
+    }));
+    return shape(owner,coats.get(key),materials.get(id),[0,0,0]);
+  }
+  function puff(p,pos,scale,paint,count,depth,face=false) {
+    const o=ball(p,wool(paint,face?'face':'pile',face?[1.9,1.1]:[1,.6]),pos,scale);
+    fluff(o,paint,count,depth,face);
+    return o;
+  }
+  const snow=0xfff9f6, ink=0x281724, tread=finish(0x14213a,'steel'),blade=finish(0xc7e3f6,'steel');
+  const goldLight = new T.MeshBasicMaterial({color:0xffeca0});
+  const halo=fabric((g,w,h)=>{
+    const a=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
+    for(const [u,c] of [[0,'#fffdefff'],[.19,'#ffcf80da'],[.4,'#ff9c3445'],[1,'#ff8c1300']])a.addColorStop(u,c);
+    g.fillStyle=a;g.fillRect(0,0,w,h);
+  },128);
+  // A four-point lantern on a resilient filament. Extend the deflection
+  // after a push, then let the elastic tip settle on the next glide.
+  function lantern(head,i) {
+    const tip=group(head);
+    const s=new T.Shape();
+    s.moveTo(0,13);
+    for(let n=0;n<4;n++) {
+      const x=sin(PI*n/2),y=cos(PI*n/2);
+      s.bezierCurveTo(2.8*y+12*x,-2.8*x+12*y,2.5*y+4*x,-2.5*x+4*y,5*y+3.2*x,-5*x+3.2*y);
+      s.bezierCurveTo(9*y+1.7*x,-9*x+1.7*y,12*y+1.6*x,-12*x+1.6*y,13*y,-13*x);
+    }
+    s.closePath();
+    const amberStar = new T.MeshBasicMaterial({color:0xffcb66});
+    const core=shape(tip,new T.ShapeGeometry(s),amberStar,[0,0,3.35]);
+    core.scale.setScalar(.96);
+    const glint=shape(tip,new T.ShapeGeometry(s),goldLight,[0,0,3.55]);
+    glint.scale.setScalar(.78);
+    const gem=shape(tip,new T.ExtrudeGeometry(s,{steps:1,depth:2,bevelEnabled:true,bevelSegments:5,bevelSize:1.54,bevelThickness:2.1}),goldLight,[0,0,-1]);
+    const light=new T.Sprite(new T.SpriteMaterial({map:halo,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.8}));
+    tip.add(light);
+    const path=new T.BufferGeometry();
+    const xyz=new Float32Array(23*3);
+    path.setAttribute('position',new T.BufferAttribute(xyz,3));
+    const thread=new T.Line(path,new T.LineBasicMaterial({color:0xffedc6}));
+    const sparkles=new T.Points(path,new T.PointsMaterial({color:0xffdc99, size:1.57, sizeAttenuation:false}));
+    head.add(sparkles);sparkles.frustumCulled=false;
+    head.add(thread);thread.frustumCulled=false;
+    const bead=ball(head,goldLight,[0,0,0],[1,1,1]);
+    return (t,phase,speed,spark,hero,heading,closing)=>{
+      const dir=i?-1:1;
+      const wave=sin(t*3.9+i*2.4);
+      sparkles.material.size=1.4+2.9*spark;
+      const shift=dir*(closing?-13:21)+wave*5-sin(heading)*speed*13;
+      const height=66+2.7*wave+spark*4-(hero?4:0);
+      for(let k=0;k<=22;k++){
+        const u=k/22;
+        xyz[3*k]=shift*u*u-dir*(closing?10:21)*sin(PI*u)**2+speed*3*sin(phase-u*3)*u;
+        xyz[3*k+1]=39+(height-39)*u+2*sin(u*PI*2);
+        xyz[3*k+2]=6+7*sin(PI*u);
+      }
+      path.attributes.position.needsUpdate=true;
+      bead.position.fromArray(xyz,Math.floor((t*.95+i*.5)%1*22)*3);
+      tip.position.fromArray(xyz,66);
+      core.rotation.z=glint.rotation.z=gem.rotation.z=.29*wave+.28*speed+spark*.46;
+      tip.rotation.y=-.86*heading;
+      tip.scale.setScalar(.94+.068*wave+.54*spark+.12*hero);
+      light.position.z=-3;light.scale.setScalar(92+45*spark);
     };
   }
-  function penguin(i) {
-    const col = tints[i],
-      base = group(world),
-      body = group(base),
-      arms = [],
-      feet = [];
-    const shell = finish(col, 'shell');
-    const sc = [scarf(body, col, 1), scarf(body, col, 0)];
-    const eyes = [];
-    const ribbon = group(body),
-      medal = group(ribbon);
-    const bronze = new T.MeshStandardMaterial({ color: 0xffc145, roughness: 0.26, metalness: 0.36 });
-    const aureole = new T.MeshBasicMaterial({ color: 0xffe490 });
-    for (let s of [-1, 1]) {
-      const strap = shape(ribbon, box, 0xf3b01d, [s * 7, 78, 26], [5.5, 30, 3]);
-      strap.rotation.z = s * 0.47;
-      strap.rotation.x = -0.2;
+  function stitch(p,points,width,color) {
+    const path=new T.CatmullRomCurve3(points.map(v=>new T.Vector3(...v)));
+    return shape(p,new T.TubeGeometry(path,28,width,9,false),color,[0,0,0]);
+  }
+  const knitShape=new T.LatheGeometry([[22,31],[31,32],[38,35],[41,39],[43,44],[44,49],[44.5,56],[44,61],[42,67],[38,72],[31,76],[22,78]]
+    .map(([x,y])=>new T.Vector2(x,y)),72);
+  function bib(body,n) {
+    const number=fabric((g,w,h)=>{
+      g.fillStyle='white'; g.textAlign='center';g.textBaseline='middle';
+      g.font='italic 1000 190px Arial';g.lineWidth=5;g.strokeStyle='white';g.strokeText(String(n),121,139,223);g.fillText(String(n),121,139,223);
+    },256);
+    const patch=new T.CylinderGeometry(45.4,45.4,41,32,1,true,-.47,.94);
+    return shape(body,patch,new T.MeshBasicMaterial({map:number,transparent:true,depthWrite:false}),[0,54,0],[1,1,.92]);
+  }
+  function grin(head) {
+    const mouth=group(head);
+    mouth.position.set(0,-11,43.5);
+    mouth.rotation.x=.26;
+    const path=new T.Shape();
+    path.moveTo(-9,3);path.bezierCurveTo(-6,1,-3,1,0,3.4);
+    path.bezierCurveTo(3,1,6,1,9,3);path.bezierCurveTo(7,-11,-7,-11,-9,3);
+    const face=shape(mouth,new T.ShapeGeometry(path),new T.MeshBasicMaterial({color:0x622632,side:T.DoubleSide}),[0,0,0]);
+    const lip=stitch(mouth,[[-9,3,.1],[-5,1.7,.3],[0,3.4,.65],[5,1.7,.3],[9,3,.1]],.85,ink);
+    const tongue=ball(mouth,0xfa948b,[.5,-4.5,.32],[5.15,2.45,.35]);
+    return (effort,joy,surprise)=>{
+      const h=.16+effort*.68+joy*.86+surprise*.7;
+      mouth.scale.set(1+joy*.12-.46*surprise,min(1.16,h),1);
+      face.visible=h>.32; tongue.visible=h>.51;
+      lip.scale.y=h>.32?1:2.7;
+    };
+  }
+  function spirit(i) {
+    const col=tints[i], base=group(world),body=group(base),arms=[],feet=[],eyes=[];
+    const inward=i?-1:1;
+    const knit=wool(col,'knit',[5.5,.51]);
+    const ribbon=group(body), medal=group(ribbon);
+    const bronze=new T.MeshStandardMaterial({color:0xffb338,roughness:.27,metalness:.28});
+    const holder=group(world);
+    shape(holder,new T.CylinderGeometry(95,103,16,72),0x0b2350,[0,-9,0]);
+    shape(holder,new T.CylinderGeometry(96,96,2.8,72),bronze,[0,-1.25,0]);
+    shape(holder,new T.CylinderGeometry(103,103,1.9,72),goldLight,[0,-14,0]);
+    for(const s of [-1,1])stitch(ribbon,[[s*22,72,31],[s*16,64,40],[s*3,45,44]],2.6,0xffca53);
+    medal.position.set(0,47,45);
+    const coin=shape(medal,new T.CylinderGeometry(13,13,4,40),bronze,[0,0,0]);
+    coin.rotation.x=PI/2;
+    shape(medal,new T.TorusGeometry(11.8,1.3,8,46),goldLight,[0,0,2]);
+    const emblem=new T.Shape();
+    for(let k=0;k<10;k++){const a=k*PI/5,l=k%2?4.6:9.7;emblem[k?'lineTo':'moveTo'](l*sin(a),l*cos(a));}
+    shape(medal,new T.ShapeGeometry(emblem),0x7f350a,[0,0,2.1]);
+    puff(body,[0,39,0],[36,23,33],snow,1600,.081);
+    shape(body,knitShape,knit,[0,0,0],[1,1,.92]);
+    for(const y of [37,68]){
+      const welt=shape(body,new T.TorusGeometry(y===38?37:38,4.05,14,70),wool(col,'knit',[6,.5]),[0,y,0],[1,.92,1]);
+      welt.rotation.x=PI/2;
     }
-    medal.position.set(0, 61, 32);
-    let coin = shape(medal, new T.CylinderGeometry(13, 13, 4, 40), bronze, [0, 0, 1]);
-    coin.rotation.x = PI / 2;
-    shape(medal, new T.TorusGeometry(11, 1.2, 8, 52), aureole, [0, 0, 3]);
-    let sigil = new T.Shape();
-    for (let j = 0; j < 10; j++) {
-      let a = (j * PI) / 5,
-        l = j % 2 ? 3.9 : 8.7;
-      sigil[j ? 'lineTo' : 'moveTo'](sin(a) * l, cos(a) * l);
+    const badge=bib(body,numbers[i]);
+    for(const s of [-1,1]){
+      const arm=group(body);
+      arm.position.set(s*36,65,1);
+      puff(arm,[0,-17.5,0],[12.3,21,13.5],snow,950,.12);
+      arms.push([arm,s]);
+      const shoe=group(base);
+      feet.push([shoe,s]);
+      puff(shoe,[0,25,0],[12.8,13,14.8],snow,405,.11);
+      ball(shoe,tread,[0,13,4],[12,9.5,18.9]);
+      ball(shoe,grey,[0,8.5,6],[11,2.9,19]);
+      for (const z of [-6,19])shape(shoe,box,blade,[0,5,z],[3,6,5]);
+      shape(shoe,box,blade,[0,1.9,6],[2.6,2.7,55]);
+      ball(shoe,blade,[0,3,33],[1.3,2.35,3.6]);
+      for(const z of [12,17])ball(shoe,0xdce3ec,[0,21-(z-12)*.39,z],[7,.93,1.22]).rotation.y=z===12?.15:-.15;
     }
-    sigil.closePath();
-    shape(medal, new T.ShapeGeometry(sigil), 0x955016, [0, 0, 3.4]);
-    const holder = group(world);
-    shape(holder, new T.CylinderGeometry(108, 115, 15, 64), 0x071d4c, [0, -7.8, 0]);
-    shape(holder, new T.CylinderGeometry(108.5, 108.5, 2.6, 64), bronze, [0, -1.3, 0]);
-    shape(holder, new T.CylinderGeometry(114, 114, 1.5, 64), aureole, [0, -12.5, 0]);
-    ball(body, down, [0, 42, 0], [32, 32, 26]);
-    shape(body, jersey, col, [0, 65, 0], [36, 33, 29]);
-    ball(body, navy, [0, 42, 0], [32.8, 4.1, 26.4]);
-    ball(body, white, [0, 44, 0], [33.7, 4.3, 27.4]);
-    ball(body, col, [0, 47.4, 0], [34.3, 5.2, 28]);
-    const badge = logo(body, numbers[i], [0, 61.4, 30.3], 34);
-    for (let s of [-1, 1]) {
-      let flipper = group(body);
-      flipper.position.set(31 * s, 77, 0);
-      ball(flipper, col, [0, -13, 0], [11, 20, 11]);
-      ball(flipper, white, [0, -25, 0], [10, 6, 10]);
-      ball(flipper, down, [0, -35, 0], [9, 16, 10]);
-      ball(flipper, navy, [0, -28, 0], [10.1, 3.8, 10.1]);
-      arms.push([flipper, s]);
-      const shoe = group(base);
-      shoe.position.set(s * 15, 0, 0);
-      feet.push([shoe, s]);
-      ball(shoe, down, [0, 25, 1], [11, 19, 12]);
-      ball(shoe, tread, [0, 15, 8], [12.5, 9.5, 22]);
-      ball(shoe, grey, [0, 10, 9], [12, 3.6, 21.8]);
-      ball(shoe, col, [0, 13.2, 10], [12.6, 3.6, 21]);
-      for (const z of [-6, 20]) shape(shoe, box, blade, [0, 6.3, z], [3, 6, 6]);
-      shape(shoe, box, grey, [0, 3, 7], [2.5, 3, 57]);
-      shape(shoe, box, blade, [0, 1, 7], [2.6, 1.8, 58]);
-      ball(shoe, blade, [0, 2.7, 35], [1.4, 2.6, 4.8]);
-      for (const z of [14, 19]) {
-        const lace = ball(shoe, white, [0, 23.4 - (z - 14) * .27, z], [7.4, 1.2, 1.25]);
-        lace.rotation.y = z === 14 ? .17 : -.17;
+    const head=group(body);
+    puff(head,[0,0,0],[49,40,44],snow,10200,.066,true);
+    // A small tuft under the star.
+    for(const s of [-1,1]){
+      const tuft=ball(head,wool(snow,'pile'),[s*3,39,4],[5,7,4]);
+      tuft.rotation.z=s*.82;
+    }
+    const star=lantern(head,i);
+    const band=[];
+    for(let k=0;k<19;k++){const angle=PI*k/18;band.push([cos(angle)*49,sin(angle)*41-1,-6]);}
+    stitch(head,band,3.85,col);
+    for(const s of [-1,1]){
+      puff(head,[s*47,-2,0],[14,22,21.5],col,2900,.128);
+      // Embroidered shield / shooting-star pins on the ear warmers.
+      const pin=group(head);
+      pin.position.set(s*54,-1,18.4);pin.rotation.y=s*.69;
+      const points=i?5:6;
+      const shapePath=[];
+      for(let j=0;j<2*points;j++){
+        const r=j%2 ? (i?3.4:4.9) : 9;
+        shapePath.push([r*sin(j*PI/points),r*cos(j*PI/points),0]);
       }
+      stitch(pin,[...shapePath,shapePath[0]],1.2,i?0xffdf83:0xbafaff);
+      ball(pin,white,[0,0,.16],[2.15,2.15,1.08]);
+      const eye=group(head);
+      eye.position.set(s*17,-1,41.54);
+      eye.rotation.y=s*.33;
+      ball(eye,ink,[0,0,0],[3.32,6.4,1.95]);
+      ball(eye,white,[-.85,2,1.88],[.81,1.08,.25]);
+      const happy=stitch(head,[[s*17-6,-2,0],[s*17-.5,2.25,0],[s*17+6,-2,0]],1.6,ink);
+      happy.position.set(s*17*(1-cos(.34)),0,41.9+17*sin(.34));
+      happy.rotation.y=s*.34;
+      const brow=ball(head,ink,[s*16,6,41.55],[8.8,1.23,1.48]);
+      brow.rotation.y=s*.35;
+      eyes.push({s,eye,happy,brow});
     }
-    const head = group(body);
-    head.position.set(0, 113, 0);
-    head.scale.set(1.13, 1.065, 1.08);
-    ball(body, col, [0, 88, 0], [38, 9, 33]);
-    ball(head, down, [0, 0, 0], [47, 43, 42]);
-    shape(head, mask, snow, [0,-9.9,22.4], [44.8,30.6,24.6]);
-    const pupil = finish(0x0a1121, 'rubber');
-    for (const s of [-1,1]) {
-      const eye = group(head);
-      eye.position.set(s * 16.6, -7.6, 44.4);
-      ball(eye, pupil, [0, 0, 0], [8, 8.9, 4.9]);
-      ball(eye, 0x355985, [0, -3.7, 3.2], [5.25, 4.25, 1.36]);
-      ball(eye, white, [2.9, -3.25, 4.33], [1.46, 1.5, 0.78]);
-      const glint = ball(eye, white, [-2.25, 2.4, 4.65], [2.78, 2.78, .96]);
-      const happy = shape(head, smilingEye, navy, [s * 16.6, -7, 46]);
-      happy.rotation.y = s * .39;
-      const brow = ball(head, navy, [s * 17, 2, 45], [7.6, 1.7, 1.7]);
-      const cheek = group(head);
-      cheek.position.set(s * 25, -17, 41.3);
-      cheek.rotation.y = s * .56;
-      ball(cheek, finish(0xff7994, 'down'), [0, 0, 0], [8.4, 4.6, 2]);
-      ball(cheek, 0xffeace, [-s * 2, 1, 1.95], [1.6, .9, .6]);
-      eyes.push({ s, eye, glint, happy, brow, cheek });
-    }
-    const lower = shape(head, beak, 0xe07610, [0, -19, 46.5], [7.7, 3.6, 8.3]);
-    const mouth = ball(head, 0x672520, [0, -18.8, 47.2], [6.9, 3.7, 7.6]);
-    const tongue = ball(head, 0xff8391, [0, -22, 54], [4.1, 1.6, .9]);
-    const upper = shape(head, beak, amber, [0, -15.7, 47], [8.55, 4.1, 9.6]);
-    ball(head, shell, [0, 16, -2], [51, 36, 47]);
-    // Twin markings over the helmet follow the same surface in close-ups.
-    for (const side of [-1, 1]) {
-      const pts = [];
-      for (let j = 0; j <= 19; j++) {
-        const theta = -1.4 + j * 0.115;
-        pts.push(new T.Vector3(side * 6, 16 + 36.1 * Math.cos(theta), -2 + 47 * Math.sin(theta)));
-      }
-      shape(head, new T.TubeGeometry(new T.CatmullRomCurve3(pts), 26, 1.3, 6, false), white, [0, 0, 0]);
-    }
-    ball(head, navy, [0, 9, -2], [52, 6, 48]);
-    ball(head, shell, [0, 13.2, -2], [53, 5.8, 49]);
-
-    for (let s of [-1, 1]) {
-      ball(head, navy, [s * 48, -1, -1], [6, 14, 15]);
-      ball(head, shell, [s * 49, -1, 0], [6, 11, 12]);
-      ball(head, tread, [s * 54.2, -1, 0], [1.3, 6.8, 7.1]);
-      ball(head, blade, [s * 55, -1, 0], [1, 3.3, 3.5]);
-      for (let j=0; j<3; j++) {
-        const x = 17 + j*6;
-        const vent = ball(head, tread, [s*x, 16 + 36*Math.sqrt(1-(x/51)**2), -4], [1.72,1.1,9.4]);
-        vent.rotation.z = -s*x/65;
-      }
-      curve(head, tread, [[s*46,6,13],[s*43,-13,16],[s*36,-26,17],[s*22,-34,21]], 1.65);
-    }
-    const patch = logo(head, numbers[i], [-19, 25, 41.4], 32, -0.39);
-    patch.rotation.x = -0.33;
+    const mouth=grin(head);
     const shadeCanvas = document.createElement('canvas');
     shadeCanvas.width = shadeCanvas.height = 100;
     let ctx = shadeCanvas.getContext('2d'),
@@ -355,30 +391,37 @@ window.createRacers = function (T, canvas, numbers) {
         glide = wave * wave,
         strength = rig.power * pace;
       base.visible = shade.visible = size > 0.025;
-      holder.visible = winner;
+      holder.visible = !!winner;
       if (!base.visible) return;
       const hop = rig.age - 0.45;
       const jump = winner ? max(0, 1 - ((hop - 0.33) / 0.33) ** 2) : 0;
       const bend = winner ? max(0, 1 - abs(hop + 0.1) / 0.12) + 0.68 * max(0, 1 - abs(hop - 0.73) / 0.14) : 0;
       const closing = rig.curtain != null && rig.shot === 'front' && !winner && !pace;
+      const lookIn = rig.faceOff || rig.verify || rig.ceremonyFocus;
+
+      const peek = lookIn ? min(1, max(0, ((rig.time||0) - .13 - i*.19)*3.6)) : 0;
+      const five = rig.five || 0;
+      const tap = closing ? max(0,1-abs(rig.curtain-1.29)/.19) : 0;
       const idle = !closing && rig.waiting ? rig.age % 10 : 0;
-      const waveAt = closing ? rig.curtain - 2.4 : idle - (i ? 4.2 : .7);
+      const waveAt = closing ? rig.curtain - 3.88 : idle - (i ? 4.2 : .7);
       const hello = max(0, min(1, waveAt * 2, ((closing ? 2.5 : 3) - waveAt) * 2));
-      const bowAt = closing ? (rig.curtain - .4) / 2 : (idle - 7.8) / 1.8;
+      const bowAt = closing ? (rig.curtain - 2.28) / 1.54 : (idle - 7.8) / 1.8;
       const bow = bowAt > 0 && bowAt < 1 ? sin(PI * bowAt) ** 2 : 0;
       // A chase close-up alone never signals a pass. Both react at the
-      // crossing, then only the skater who pulled ahead gives a flipper pump.
+      // crossing, then only the skater who pulled ahead gives an arm pump.
+      const move=rig.trick?.moves[i];
+      const air=move?.air || 0, cast=move?.cast || 0;
       const pass = pace && rig.passing && (rig.leader === 0 || rig.leader === 1);
       const drive = pass ? rig.drive : 0;
       const release = pass ? min(1, max(0, (rig.age - .86) / .29)) : 0;
       const surprise = drive * (1 - release);
       const delight = rig.leader === i ? drive * release : 0;
       const cheer = winner ? min(1, max(0, hop * 4 + .5)) : 0;
-      const joy = max(bow, delight, cheer, hello * .5);
-      const smile = bow > .56 || delight > .64 ||
+      const joy = max(bow, delight, cheer, hello * .5, five*.95, rig.faceOff ? .26*peek:0);
+      const smile = (air>.78 && !move.spin) || five > .8 || bow > .56 || delight > .64 ||
         (winner && ((rig.age > .46 && rig.age < 2.75) || rig.age % 5 > 4.1));
       const effort = rig.shot === 'chase' || rig.duel ? 1.1 : .83;
-      const focus = min(1, strength * effort) * (1 - surprise - delight);
+      const focus = (rig.faceOff ? 1 : min(1, strength * effort)) * (1 - surprise - delight);
       const rest = !pace && !rig.waiting && !winner && !closing;
       const inhale = sin(t * (rest ? 2.1 : 3.1) + i * 1.8);
       const breath = pace ? .009 * glide + .01 * sin(t * 4.6 + i) : (rest ? .011 : .016) * inhale;
@@ -386,62 +429,53 @@ window.createRacers = function (T, canvas, numbers) {
         face = rig.face;
       const bob = winner ? 1.7 * sin(3 * t) : pace * (1.15 - glide * 3.2);
       const transfer = sin(u - .34) * strength;
-      pin(base, x, y - jump * 19 * size, rig.focal ? rig.positions[i].depth : i * 12);
+      const skate=inBowl && d.skate;
+      if(d.podium){
+        base.position.copy(d.podium.pos);
+        base.position.y+=.19*jump+.115*five;
+        shade.visible=false;
+      } else if(skate){
+        base.position.copy(skate.pos);
+        shade.visible=false;
+      } else pin(base, x, y - (jump * 16 + five*10) * size, rig.focal ? rig.positions[i].depth : i * 12);
       base.rotation.order = 'YXZ';
       base.rotation.y = winner ? 0.04 * sin(t * 3) : face + wave * 0.082 * strength;
-      base.scale.setScalar(size);
+      base.scale.setScalar(inBowl ? .01 : size);
       body.scale.y = 1 + breath - bend * .075 + jump * .025 + .034 * surprise;
       body.scale.x = 1 - breath * .48 + bend * .04 - .025 * surprise;
-      head.position.y = 113 + 1.3 * cos(u + .65) * strength + 67 * breath + 3 * surprise;
+      head.position.y = 100 + 1.3 * cos(u + .65) * strength + 67 * breath + 3 * surprise;
       pin(shade, x, y + 1, winner ? 52 : -285);
       shade.quaternion.copy(look);
       const shadow = rig.focal ? size * (rig.focal + 285) / (rig.focal - rig.positions[i].depth) : size;
       shade.scale.set((143 - 46 * jump) * shadow, (23 + 22 * rig.pitch) * shadow, 1);
       if (winner) {
-        pin(holder, x, y, -3);
-        holder.scale.setScalar(size);
+        if(d.podium) holder.position.copy(d.podium.pos);
+        else pin(holder,x,y,-3);
+        holder.scale.setScalar(d.podium ? .01 : size);
         holder.rotation.y = 0.18 * t;
       }
-      ribbon.visible = winner;
+      ribbon.visible = !!winner;
       badge.visible = !winner;
       medal.rotation.y = sin(t * 3.7) * 0.2;
-      body.position.set(lean * 8 + transfer * 11, bob, 0);
-      body.rotation.z = winner ? 0.055 * sin(t * 4.3) : lean + .145 * transfer - energy * .04;
+      body.position.set(lean * 7 + transfer * 8, bob, 0);
+      body.rotation.z = winner ? 0.055 * sin(t * 4.3) : lean + .112 * transfer - energy * .04;
       body.rotation.y = winner ? 0 : -.075 * swing * strength;
-      body.rotation.x = winner ? 0 : 0.045 + 0.31 * strength + energy * 0.075 + 0.09 * abs(lean) * strength;
-      // Slide the eyes along the curved face so the far one stays seated.
-      const glance = (i ? -1 : 1) * (pace || idle ? max(0, sin(t * 1.8 - i * .67)) ** 5 : 0);
-      const gaze = 2.2 * glance * (1 - drive) - 2 * surprise;
-      const blink = (t + i * 1.51) % 3.72;
-      const lid = blink > 3.56 && drive < .1 && !jump ? max(.08, abs(blink - 3.64) / .08) : 1;
-      for (const { s, eye, glint, happy, brow, cheek } of eyes) {
-        happy.visible = smile;
-        eye.visible = !smile;
-        eye.position.x = s * 16.6 + gaze;
-        eye.position.z = 44.4 - s * gaze * .45;
-        eye.scale.x = 1 + .16 * surprise;
-        eye.scale.y = lid * (1 - .23 * focus + .25 * surprise - .09 * joy);
-        glint.scale.x = glint.scale.y = 2.78 + .85 * surprise + .54 * joy;
-        brow.visible = focus > .08;
-        brow.rotation.z = s * (.14 + .25 * focus);
-        brow.scale.y = 1.8 * focus;
-        cheek.scale.set(1 + .28 * joy, 1 + .38 * joy + .22 * surprise, 1 + .2 * joy);
-        cheek.position.y = -17 + 2.7 * joy - 1.5 * surprise;
+      body.rotation.x = winner ? 0 : 0.045 + 0.145 * strength + energy * 0.075 + 0.09 * abs(lean) * strength;
+
+      const glance=lookIn ? inward*peek : inward*max(0,sin(t*1.72-i*.8))**6;
+      const gaze=1.8*glance*(1-drive)-1.3*surprise+inward*cast*.77;
+      const blink=(t+i*1.55)%4.14;
+      const lid=blink>3.98&&!jump ? max(.07,abs(blink-4.06)/.08) : 1;
+      for(const {s,eye,happy,brow} of eyes){
+        eye.visible=!smile;happy.visible=smile;
+        eye.position.x=s*17+gaze;
+        eye.position.z=41.7-s*gaze*.37;
+        eye.scale.set(1+.26*surprise,lid*(1-.15*focus+.1*surprise-.13*joy),1);
+        brow.visible=focus>.14;
+        brow.rotation.z=s*(.23+.19*focus);
+        brow.scale.y=1.17*focus;
       }
-      // A round gasp opens into a wide grin. Keep the bill closed at rest.
-      const open = surprise + joy;
-      const width = 1 + .24 * joy - .18 * surprise;
-      upper.scale.x = 8.55 * width;
-      upper.position.y = -15.7 + 1.2 * open;
-      lower.scale.x = 7.7 * width;
-      lower.position.y = -19 - 5.7 * open;
-      lower.rotation.x = .21 * open;
-      mouth.visible = open > .12;
-      mouth.position.y = -18.8 - 2.1 * open;
-      mouth.scale.set(6.9 * width, 2.4 + 2.7 * open, 7.6);
-      tongue.visible = joy > .55;
-      tongue.position.y = lower.position.y + 1.6;
-      tongue.scale.x = 4.1 * joy;
+      mouth(focus,joy,surprise);
       const turn = (pace ? .11 : .22) * glance * (1 - drive) - .22 * drive;
       head.rotation.y = winner ? rig.yaw + .08 * sin(t * 2.3)
         : -.33 * (face - rig.yaw) + (rest ? 0 : .06 * cos(u * .5)) + turn;
@@ -449,6 +483,27 @@ window.createRacers = function (T, canvas, numbers) {
       head.rotation.z = winner ? .095 * sin(t * 3) : -lean * .34 - transfer * .055 - .12 * delight;
       head.rotation.x -= focus * .045 + .12 * surprise;
       body.rotation.x -= .115 * surprise + .08 * delight;
+      if (lookIn) {
+        head.rotation.y += inward*peek*(rig.faceOff?.25:.19);
+        head.rotation.z += inward*peek*(rig.faceOff?.044:.045);
+        if (rig.faceOff) {
+          const dip = Math.exp(-(((rig.time-.69-i*.17)/.165)**2));
+          head.rotation.x += dip*.132;
+        }
+        if (rig.ceremonyFocus) head.rotation.x -= .096*peek;
+      }
+      if (closing) {
+        head.rotation.y += inward*.39*five;
+        body.rotation.z -= inward*.036*five;
+        head.rotation.z += inward*.1*five;
+        body.position.y += tap*2.7;
+      }
+      if(rig.verify || rig.ceremonyFocus){
+        const breath=sin(t*2.67+i*.94);
+        body.position.y+=1.2*breath;
+        head.rotation.z+=inward*(.06+.045*breath);
+        head.rotation.y+=inward*.15;
+      }
       if (rig.waiting || closing) {
         head.rotation.z += (i ? 1 : -1) * .14*hello;
         head.rotation.x += .16*bow;
@@ -456,25 +511,129 @@ window.createRacers = function (T, canvas, numbers) {
         body.rotation.z += (i ? 1 : -1) * .065*hello;
       }
       for (let [arm, s] of arms) {
+        arm.position.set(s*36,65,1);arm.scale.y=1;
         arm.rotation.order = 'ZXY';
         arm.rotation.z =
           s *
             (winner
               ? 0.38 + cheer * (1.88 + 0.45 * sin(t * (s > 0 ? 6.4 : 4.9) + s * 0.45))
-              : 0.29 + 0.35 * strength + 0.4 * abs(lean)) +
+              : 0.67 + 0.52 * strength + 0.4 * abs(lean)) +
           0.27 * lean;
         if (!winner) arm.rotation.z += s * (breath * 3 + .46 * surprise + (s < 0 ? 1.31 : .31) * delight);
         if (hello && s === (i ? 1 : -1)) arm.rotation.z += s*hello*(1.82+.34*sin(9*waveAt));
-        arm.rotation.x = winner ? -.4 : .28 + strength * (.32 + 1.18 * swing * s);
+        arm.rotation.x = winner ? -.38 : -.27 + strength * (1.32 * swing * s - .12);
         if (s < 0) arm.rotation.x *= 1 - delight;
+        if (closing && s===inward) {
+          arm.rotation.z += (s*(1.86+.05*tap)-arm.rotation.z)*five;
+          arm.rotation.x = arm.rotation.x*(1-five)-.53*five;
+          arm.position.z = five*24;
+          arm.scale.y = 1+.26*five;
+        }
+      }
+      if(d.podium){
+        base.rotation.y=.59*d.podium.yaw+.045*sin(t*3.);
+        head.rotation.y+=winner?-.54*d.podium.yaw:0;
+        medal.rotation.z=.08*sin(t*4.1)+.32*jump;
+        ribbon.rotation.x=.041*sin(t*3.4);
+      }
+      if(!d.podium){medal.rotation.z=0;ribbon.rotation.x=0;}
+      if(skate) {
+        // The torso leans into the bend. The head stays level and turns
+        // toward the other lane only on the double close-up.
+        base.rotation.y=skate.heading+.047*wave;
+        body.rotation.z=.168+transfer*.139+.085*drive;
+        body.rotation.x=.208+.084*glide+.073*drive-.14*surprise;
+        body.rotation.y=-.122*swing*strength+.09*skate.side;
+        body.position.x=8*transfer+3*sin(u*2+.32);
+        body.position.y=-2.9+2.82*sin(u*2-.6)-2.12*drive;
+        body.position.z=-6;
+        head.rotation.x= -.73*body.rotation.x-.29*skate.pitch+.031*sin(u*2-.18)-.077*surprise;
+        head.rotation.z=-.56*body.rotation.z+.025*cos(u-.42);
+        head.rotation.y=.51*skate.side+.065*sin(u-.23)+.11*glance;
+        if(rig.faceOff)head.rotation.y+=inward*.33*peek;
+        // On the full push one arm tucks behind the back while the
+        // opposite one reaches forward. Acceleration opens the elbows.
+        for(const [arm,side] of arms){
+          const driveArm=cos(u-.39)*side;
+          arm.rotation.x=-.26+driveArm*(1.19+.31*drive);
+          arm.rotation.z=side*(.68+.26*abs(driveArm)+.17*drive);
+          arm.position.y=64+2.4*driveArm;
+          if(delight && side===-1)arm.rotation.z-=delight*1.44;
+        }
+      }
+      if(move) {
+        const {rotation,crouch,dash,spin}=move;
+        const wind=move.brace ? 2*move.brace-cast : cast*(1-2*Math.min(1,Math.max(0,(rig.trick.u-.3)/.22)));
+        // The guard gathers both hands, the comet throws its free arm back.
+        const brace=move.brace;
+        if(rig.trick.kind==='clash' && rig.trick.u<1.16){
+          // A planted shoulder versus a running windup; equal recoil.
+          body.rotation.y+=inward*(i?.35:-.18)*brace;
+          head.rotation.z+=inward*(i?-.21:.096)*brace;
+          body.rotation.x+=.115*rig.trick.contact;
+        }
+        body.rotation.x+=brace*(i ? .16 : .08);
+        head.rotation.x-=brace*(i ? .12 : .05);
+        head.rotation.y-=brace*inward*.17;
+        const tuck=spin?air:0;
+        const open=air-tuck;
+        const reach=1-.94*Math.max(air,cast,crouch);
+        base.rotation.y+=rotation;
+        body.position.y-=7.1*crouch;
+        body.scale.y*=1-.085*crouch+.045*air;
+        body.rotation.x+=.20*crouch-.155*air+.16*dash;
+        body.rotation.y-=inward*.31*wind;
+        body.rotation.z=body.rotation.z*reach+inward*(.124*open-.103*cast);
+        head.rotation.y+=.22*inward*cast;
+        head.rotation.z*=reach;
+        head.rotation.x+=.09*crouch-.091*open;
+        for(const [arm,side] of arms) {
+          const forward=side===inward;
+          const thrust=forward ? cast : 0;
+          arm.rotation.x=arm.rotation.x*reach-.21*air-.38*thrust;
+          arm.rotation.z=arm.rotation.z*reach+side*(.28*tuck+
+            (forward?1.58+.43*wind:1.1)*cast+(forward?2.31:1.59)*open+.39*crouch);
+          arm.scale.y=1+.26*thrust;
+          arm.position.z+=11*thrust;
+          if(!forward) {
+            arm.rotation.z+=side*brace*(i ? .86 : -.75);
+            arm.rotation.x+=brace*(i ? .73 : -1.08);
+          }
+        }
       }
       for (let [shoe, s] of feet) {
+        if(skate) {
+          // Alternating 58% ice contact gives a two-blade transfer.
+          const ph=u+(s<0?PI:0);
+          const cycle=((ph/(PI*2)+.16)%1+1)%1;
+          const on=cycle<=.58, q=on?cycle/.58:(cycle-.58)/.42;
+          const sweep=.5-.5*cos(q*PI);
+          const p=on?sweep:1-sweep;
+          const lift=on?0:sin(PI*q)**2;
+          shoe.position.set(s*(6+29*p)-9*lift-4.3, .06+16*lift,17-42*p+6*lift);
+          shoe.rotation.x=-.42*lift;
+          shoe.rotation.y=s*(.027+.355*p)-.14*lift;
+          shoe.rotation.z=.048+s*(.045+.11*p)+lift*.18;
+          if(move) {
+            const k=Math.min(1,air*1.49);
+            // On a spin cross the free foot behind the supporting leg.
+            // On a stride jump the legs split along the direction of travel.
+            const free=s===inward, spin=move.spin;
+            shoe.position.x+=(s*(spin?6:23)-shoe.position.x)*k;
+            shoe.position.y+=( (free?17:3)-shoe.position.y)*k;
+            shoe.position.z+=((free?-1:1)*(spin?17:39)-shoe.position.z)*k;
+            shoe.rotation.x+=((free?-.92:.16)-shoe.rotation.x)*k;
+            shoe.rotation.z*=1-k;
+          }
+          continue;
+        }
         const push = s * wave * strength,
           up = max(0, -s * swing) ** 2 * strength;
         shoe.position.z = 23 * push;
         shoe.rotation.x = -0.45 * up;
         shoe.position.y = 14 * up + jump * (s > 0 ? 5 : 2);
         if (winner) shoe.rotation.x = -0.31 * jump;
+        if (closing && s!==inward) {shoe.rotation.x -= .63*five;shoe.position.y+=five*6;}
         shoe.position.x = s * (15 + max(-push, 0) * 24) + lean * 16 * wave;
         shoe.rotation.y = 0.18 * s + 0.24 * push + 0.23 * lean;
         // Cross the returning skate under the centre of mass while cornering.
@@ -483,28 +642,73 @@ window.createRacers = function (T, canvas, numbers) {
         shoe.position.y += up * 4;
         shoe.rotation.z = 0.15 * push;
       }
-      const wind = u / 6.77;
-      for (const flutter of sc) flutter(wind, pace);
+
+      if(move){
+        camera.updateMatrixWorld();
+        const hand=arms.find(([,side])=>side===inward)[0];
+        const project=(parent,y)=>{
+          const spot=parent.localToWorld(new T.Vector3(0,y,0)).project(camera);
+          return {x:800+800*spot.x,y:450-450*spot.y};
+        };
+        d.palm=project(hand,-37);
+        d.chest=project(body,57);
+      }
+      star(t,u,strength,energy,winner,skate?head.rotation.y-skate.side:base.rotation.y+head.rotation.y-rig.yaw,closing);
     };
   }
-  const models = [penguin(0), penguin(1)];
+  const models=[spirit(0),spirit(1)];
+  let venue=null;
+  // Legacy boards continue with their original camera if an arena asset fails.
+  if(window.createWinterArena && window.iceBowl) {
+    const originals=new Set(scene.children);
+    try { venue=window.createWinterArena(T,r,scene,world); }
+    catch(error) {
+      for(const object of scene.children.slice())if(!originals.has(object))scene.remove(object);
+      console.warn('Winter arena unavailable',error);
+    }
+  }
+  let inBowl=false;
   function dispose() {
-    scene.traverse((obj) => {
-      if (!obj.isMesh) return;
-      obj.geometry.dispose();
-      obj.material.map?.dispose();
-      obj.material.dispose();
+    const shapes=new Set(), paints=new Set(), textures=new Set([fleece,rib,halo]);
+    scene.traverse(o=>{
+      if(o.geometry&&!o.isSprite)shapes.add(o.geometry);
+      if(o.material)paints.add(o.material);
+      if(o.material?.map)textures.add(o.material.map);
     });
-    fibres.dispose();
+    for(const asset of [...shapes,...paints,...textures])asset.dispose();
+    venue?.dispose();
     r.dispose();
   }
+  function render(who,t,rig){
+    const tracking=venue?.prepare(rig,t);
+    inBowl=!!tracking;
+    if(tracking)camera=tracking;
+    else cameraRig(rig);
+    models.forEach((draw, i) => draw(who[i], t, rig));
+    if(tracking)venue.draw(rig);
+    else r.render(scene, camera);
+  }
+  let primed=false;
   return {
     dispose,
+    arena:!!venue,
     resize: (w) => r.setSize(w, Math.round((w * 9) / 16), false),
-    frame: (who, t, rig) => {
-      cameraRig(rig);
-      models.forEach((draw, i) => draw(who[i], t, rig));
-      r.render(scene, camera);
-    },
+    frame: (who,t,rig) => {
+      // Warm all three GPU passes while waiting. Both skaters stay neutral.
+      // No score events, stage mutations, film or audio. The actual waiting
+      // frame overwrites the back buffer before the browser can present it.
+      if(!primed && venue && rig.waiting && !rig.noMotion){
+        primed=true;
+        r.compile(scene,camera);
+        for(const court of [false,true]){
+          const positions=who.map(p=>({...p,winner:false}));
+          const sample={...rig,positions,inBowl:!court,court,waiting:false,
+            shot:'front',curtain:court?0:undefined,five:0,time:0,dt:0,
+            festival:{spires:1},numbers:null};
+          render(positions,t,sample);
+        }
+      }
+      render(who,t,rig);
+    }
   };
 };

@@ -4,6 +4,8 @@ window.createIceTrack = function ($stage) {
   'use strict';
   const $ = (q) => $stage.querySelector(q);
   const light = window.createRinkLight?.();
+  const night = window.createWinterShow?.();
+  const action = window.createIceDuel?.($stage);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const { sin, cos, PI, min, max } = Math;
   const tints = ['#005aff', '#ff183e'],
@@ -66,7 +68,7 @@ window.createIceTrack = function ($stage) {
     else if (mode === 'win') shot = leader !== -1 && c && !left ? 'podium' : 'front';
     else if (mode === 'review' || mode === 'pause' || !c) shot = 'front';
     else if (mode === 'turn' && age < 2.85) shot = 'chase';
-    else if (mode === 'tie' && age < 3.25) shot = 'front';
+    else if (mode === 'tie') shot = 'front';
     else if (mode === 'half' && age < 2.3) shot = 'overhead';
     else if ((left === 0 || left === 1 || left === 2) && mode !== 'review') shot = 'overhead';
     else if ((left === 4 || left === 3) && age < 3) shot = 'approach';
@@ -74,8 +76,8 @@ window.createIceTrack = function ($stage) {
     else if (c >= expected * 0.7 && c < expected * 0.85 && age < 5.2) shot = 'approach';
     else if (c === Math.round(expected * 0.24) && age < 2.8 && c > 5) shot = 'chase';
     else if (c > 0 && left > 0 && runningSince > 0 && t > runningSince + 5) {
-      const cycle = (t - runningSince - 5) % 21;
-      shot = cycle < 3.3 ? 'approach' : cycle < 8.5 ? 'wide' : cycle < 11 ? 'overhead' : cycle < 14.7 ? 'rail' : 'wide';
+      const cycle = (t - runningSince - 5) % 19;
+      shot = cycle < 4.2 ? 'approach' : cycle < 7.2 ? 'wide' : cycle < 9.6 ? 'overhead' : cycle < 13.9 ? 'rail' : cycle < 16.3 ? 'wide' : 'front';
     }
     // Never cut back and forth between two camera angles on consecutive ballots.
     if (
@@ -84,15 +86,20 @@ window.createIceTrack = function ($stage) {
       left > 2 &&
       previousShot &&
       t - lastEvent < 1.65 &&
-      ['wide', 'approach', 'overhead', 'rail'].includes(previousShot)
+      ['wide', 'approach', 'overhead', 'rail', 'front'].includes(previousShot)
     )
       shot = previousShot;
+    const trick = action?.take(t, !paused && c>0, leader, left);
+    if(trick)shot=({clash:'front',pass:'chase',vault:'rail',spiral:'approach',dash:'chase'})[trick.kind];
     if (mode === 'announce') shot = 'reveal';
     if (paused && mode !== 'win')
       shot = mode === 'turn' ? 'chase' : !c || !left || mode === 'tie' ? 'front' : 'wide';
     // Give both teams a single bow on the applause cue; the final tally stays on screen.
     const curtain = mode === 'win' && !paused && age >= 8 && age < 13.2;
     if (curtain) shot = 'front';
+    const awards = !!night && mode === 'win' && (shot === 'podium' || curtain);
+    $stage.toggleAttribute('data-gala', awards);
+    $stage.toggleAttribute('data-movie', !!night && mode === 'ready');
     $stage.toggleAttribute('data-curtain', curtain);
     const change = shot !== previousShot;
     if (change) {
@@ -107,7 +114,8 @@ window.createIceTrack = function ($stage) {
       bank.style.display = ['wide', 'overhead'].includes(shot) ? 'none' : 'block';
       side.style.display = bank.style.display === 'block' ? 'none' : 'block';
     }
-    const s = paused ? 1.24 : mode === 'turn' && shot === 'chase' ? age : t - lastEvent;
+    const s = paused ? 1.24 : trick?.kind==='clash' ? trick.u :
+      mode === 'turn' && shot === 'chase' ? age : t - lastEvent;
     const zoom = smooth(s / 2.4),
       surge = Math.exp(-s * 2.45);
     const go = !paused && c > 0 && (c < expected || mode === 'turn') && mode !== 'pause' ? 1 : 0;
@@ -115,14 +123,15 @@ window.createIceTrack = function ($stage) {
       pass = chase && mode === 'turn',
       progress = distance(s, chase, pass);
     if (!paused) {
-      const step = change ? dt * 6.77 : progress - distance(s - dt, chase, pass);
+      const slow = trick?.kind==='clash' ? 1-.68*trick.charge-.42*trick.burst : 1;
+      const step = (change ? dt * 6.77 : progress - distance(s - dt, chase, pass))*slow;
       stride += go ? step : dt * 5.4;
       if (go) travel += step / 6.77;
     }
     const pace = go * (0.8 + surge * 0.13);
     const glide = sin(stride * 0.5) * go;
     const rig = {
-      shot,
+      shot, trick,
       passing: pass && !paused,
       leader,
       curtain: curtain ? age - 8 : undefined,
@@ -142,10 +151,43 @@ window.createIceTrack = function ($stage) {
       time: s,
     };
     let positions = [];
+    // These are balanced two-shots. Scores cannot affect waiting or verification.
+    rig.awards = awards;
+    rig.faceOff = !!night && !!rig.duel;
+    if(trick?.kind==='clash')rig.faceOff=true;
+    rig.audit = $stage.hasAttribute('data-audit');
+    rig.verify = !!night && mode === 'review' && !paused && (rig.audit || (!!c && !left));
+    rig.numbers=numbers;
+    rig.pulse=paused ? -1 : (t-ballotAt)/.92;
+    rig.side=ballotSide;
+    rig.ceremonyFocus = !!night && mode === 'announce';
+    rig.noMotion = paused;
     const baseX = (racers[0].x + racers[1].x) / 2;
     const plan = (x, y, k) => ({ x, y, size: k });
     let pan = 0;
-    if (shot === 'front' || shot === 'reveal') {
+    if (awards && curtain) {
+      const h=rig.curtain;
+      const inward=smooth((h-.08)/1.13)*(1-smooth((h-1.55)/.94));
+      rig.face=0; rig.yaw=0; rig.pitch=.035; rig.power=0;
+      rig.five=inward;
+      for (const sign of [-1,1]) positions.push(plan(800+sign*(372-190*inward),533,2.32));
+    } else if (rig.faceOff) {
+      const push=ease(s/.64), settle=smooth((s-1.15)/1.3);
+      rig.face=0; rig.yaw=0; rig.pitch=.025; rig.bank=-.21-.06*sin(s*2.4);
+      rig.power=.94;
+      for (const sign of [-1,1]) {
+        const size=2.55+.5*push-.15*settle;
+        positions.push(plan(800+sign*(399-60*push), 579,size));
+      }
+    } else if (night && mode==='ready') {
+      const glideIn=paused?1:ease(age/1.85);
+      rig.face=0; rig.pitch=.04;rig.yaw=0;rig.power=0;
+      for(const sign of [-1,1]) positions.push(plan(800+sign*(575-54*glideIn),616,2.34+.28*glideIn));
+    } else if(rig.verify || rig.ceremonyFocus) {
+      const zoom=rig.verify?ease(s/2.1):smooth(age/releaseSeconds);
+      rig.face=0;rig.pitch=.01;rig.yaw=0;rig.power=0;
+      for (const sign of [-1,1]) positions.push(plan(800+sign*(449-50*zoom),538,1.97+zoom*.47));
+    } else if (shot === 'front' || shot === 'reveal') {
       const hero = shot === 'reveal',
         ramp = hero ? smooth(s / 1.94) : zoom;
       rig.face = 0.02;
@@ -155,7 +197,7 @@ window.createIceTrack = function ($stage) {
       for (let i = 0; i < 2; i++) {
         const sign = i ? 1 : -1;
         let k = hero ? 1.94 + ramp * 0.42 : 1.96 + 0.26 * ramp;
-        if (!c && !hero) k = 1.98 + 0.24 * ramp;
+        if (!c && !hero) k = 2.2 + .25 * ramp;
         if (rig.duel) {
           // Balanced split: push toward both faces before the straightaway.
           const driveIn = smooth(s / 1.15);
@@ -182,11 +224,11 @@ window.createIceTrack = function ($stage) {
 
       for (let i = 0; i < 2; i++) {
         const diff2 = clamp((score[i] - score[1 - i]) * 0.18 + 0.5) - 0.5;
-        const k = 1.63 + zoom * 0.47 + diff2 * 0.41;
+        const k = 1.9 + zoom * .48 + diff2 * .23;
         positions.push(
           plan(
             800 + (i ? 1 : -1) * (330 + 33 * zoom) + pan * 72 + glide * 9,
-            492 + diff2 * 102 + cos(1.45 * s - 0.6) * 15,
+            518 + diff2 * 81 + cos(1.45 * s - 0.6) * 15,
             k
           )
         );
@@ -204,11 +246,11 @@ window.createIceTrack = function ($stage) {
       for (let i = 0; i < 2; i++) {
         const lane = i ? 1 : -1;
         positions.push(plan(800 + lane * (350 - 28 * move) + 102 * pan,
-          508 + 15 * lane * pan, 1.8 + .35 * move));
+          508 + 15 * lane * pan, 2.11 + .48 * move));
       }
     } else if (shot === 'chase') {
       // Follow the pass through the bend. Delay the close-up until the
-      // skaters separate so the rear helmet stays visible at the crossing.
+      // skaters separate so the rear skater stays visible at the crossing.
       const u = pass ? smooth(progress / passDistance) : zoom,
         inside = 504 + 594 * u,
         outside = 910 - 442 * u,
@@ -230,8 +272,8 @@ window.createIceTrack = function ($stage) {
         let x = ahead ? 755 + 348 * sling : 464 + 43 * sling;
         if (pass) x = ahead ? inside : outside;
         if (leader === -1) x = i ? 1090 : 500;
-        const y = ahead ? 506 + 10 * zoom + 18 * cross : 425 - 90 * cross;
-        const k = ahead ? 1.84 + 0.21 * sling - 0.48 * cross : 1.65 + 0.14 * zoom - 0.35 * cross;
+        const y = ahead ? 506 + 10 * zoom + 18 * cross : 456 - 110 * cross;
+        const k = ahead ? 2.02 + .32 * sling - .78 * cross : 1.74 + .17 * zoom - .51 * cross;
         positions.push(plan(x, y, k));
       }
     } else if (shot === 'overhead') {
@@ -260,7 +302,9 @@ window.createIceTrack = function ($stage) {
       rig.pitch = 0.145;
       rig.yaw = -0.26 + 0.31 * ease(s / 1.63) + 0.05 * sin(s * 1.6);
       positions = [plan(1900, 530, 0), plan(1900, 530, 0)];
-      positions[leader] = plan(1190 + 22 * surge, 525, 2.25 + 0.25 * ease(s / 1.12));
+      positions[leader] = awards
+        ? plan(800, 520 + 95*(1-ease(s/.86)), 1.96 + .52*ease(s/1.04))
+        : plan(1190 + 22 * surge, 525, 2.25 + 0.25 * ease(s / 1.12));
     } else {
       rig.face = 0.94;
       rig.pitch = 0.192;
@@ -303,6 +347,27 @@ window.createIceTrack = function ($stage) {
       p.energy = go * racers[i].energy;
       p.phase = rig.stride + i * 2.35;
     }
+    // Keep score timing independent from the camera. Advance the rink
+    // angle continuously, including through changes in race speed.
+    rig.court=!!(gl?.arena && rig.awards && !paused);
+    rig.inBowl=!!gl?.arena && !!go && !paused && !awards &&
+      !rig.ceremonyFocus && mode!=='review' && mode!=='ready';
+    // The flat fallback uses the same flight envelope in screen space.
+    if(trick && !rig.inBowl)positions.forEach((p,i)=>{
+      p.iceY=p.y;
+      p.y-=trick.moves[i].height*p.size*100;
+    });
+    rig.arc=travel*.45+1.32;
+    // Share the same visual phase with the light desk and projected rink.
+    rig.festival = c && left>0 && !paused && go ? {
+      aurora: smooth((c/expected-.22)/.07),
+      spires: smooth((c/expected-.47)/.07),
+      sprint: smooth((c/expected-.79)/.09),
+      duel: trick?.kind==='clash' ? smooth(trick.u/.49)*(1-smooth((trick.u-4.24)/.81)) : 0
+    } : null;
+    rig.remaining=left;
+    rig.difference=diff;
+    rig.fraction=expected?c/expected:0;
     return rig;
   }
   function pathLine(c, col, thick, coords) {
@@ -497,6 +562,19 @@ window.createIceTrack = function ($stage) {
   function viewLayer(rig, t, total) {
     const { shot, positions: p } = rig;
     g.clearRect(0, 0, 1600, 900);
+    if (night && state==='ready') return night.opening(g,rig,t,quality);
+    if (rig.awards) return night.ceremony(g,rig,t,quality);
+    if (rig.faceOff) {
+      night.faceOff(g,rig,t,quality);
+      contact(rig);
+      return;
+    }
+    if (rig.verify && rig.audit) return night.audit(g,t,quality);
+    if (rig.ceremonyFocus) {
+      const progress=clamp(rig.age/releaseSeconds);
+      night.focus(g,rig,t,progress);
+      return;
+    }
     const stop = !p[0].pace;
     const dark = g.createLinearGradient(0, 0, 0, 204);
     dark.addColorStop(0, 'rgba(0,14,50,.36)');
@@ -655,13 +733,14 @@ window.createIceTrack = function ($stage) {
       }
     } else if (shot === 'front' || shot === 'approach' || shot === 'chase' || shot === 'rail') {
       const chasing = shot === 'chase' || shot === 'rail';
+      if (!rig.focal && !stop) night?.spritz(g,rig,t,quality);
       if (chasing && !stop) {
         for (const i of p[0].y < p[1].y ? [0, 1] : [1, 0]) {
           carve(rig, i, -1);
           carve(rig, i, 1);
         }
       }
-      for (let i = 0; !chasing && state !== 'ready' && i < 2; i++) {
+      for (let i = 0; !stop && !chasing && state !== 'ready' && i < 2; i++) {
         const { x, y } = p[i], edge = 115;
         const trail = g.createLinearGradient(x - edge, 265, x, y);
         trail.addColorStop(0, tints[i] + '00');
@@ -680,6 +759,7 @@ window.createIceTrack = function ($stage) {
         // foreground. Draw each depth band as one stroke.
         const horizon = chasing ? 247 + 27 * rig.bend - 21 * rig.drive : 267;
         if (rig.focal) edgeLines(rig, horizon);
+        night?.spritz(g,rig,t,quality);
         const speed = chasing ? 1.1 + rig.drive * 0.64 - rig.bend * 0.54 : 1;
         for (let layer = 0; layer < 3; layer++) {
           g.beginPath();
@@ -696,7 +776,7 @@ window.createIceTrack = function ($stage) {
           g.lineWidth = 0.9 + layer * 0.84;
           g.stroke();
         }
-        for (let j = 0; j < 9; j++) {
+        if (shot === "rail") for (let j = 0; j < 9; j++) {
           const v = frac(j * 0.11112 + travel * 0.45),
             x = 935 - 2020 * v * v,
             y = horizon + 399 * v * v;
@@ -1000,6 +1080,9 @@ window.createIceTrack = function ($stage) {
     }
   }
   function spray(t, a, rig) {
+    if((night && state==='ready') || rig.faceOff || rig.ceremonyFocus) return;
+    if (rig.awards) return night.celebrate(ctx,rig,t,quality);
+    if(night && ['chase','rail'].includes(rig.shot)) night.straight(ctx,rig,t,quality);
     const victory = rig.shot === 'podium';
     // Keep the entire pass clear of foreground confetti and flares.
     if (rig.shot === 'chase') return;
@@ -1122,13 +1205,13 @@ window.createIceTrack = function ($stage) {
     }
   }
   function fallback(r, i, rig) {
-    if (r.x > 1720) return;
+    if (r.size<=0 || r.x > 1720) return;
     const sheet = sheets[i];
     if (numbers[i] === i + 1 && sheet?.naturalWidth === 2016 && sheet.naturalHeight === 2016) {
       const top = rig.shot === 'overhead';
       const pose = r.winner ? 4 : !r.pace ? 5 : top ? 3 : (rig.shot === 'chase' || rig.shot === 'rail') ? 2 : rig.shot === 'wide' ? 1 : 0;
       const frame = 24 * pose + Math.floor(24 * frac(r.phase / (2 * PI)));
-      const scale = r.size / (r.winner ? 2.08 : 2.68);
+      const scale = r.size / (r.winner ? 2.08 : 2.53);
       const y = r.winner ? 443 : top ? 464 : 532;
       ctx.drawImage(sheet, (frame % 12)*168, Math.floor(frame/12)*168, 168, 168,
         r.x - 288 * scale, r.y - y * scale, 576 * scale, 576 * scale);
@@ -1150,56 +1233,35 @@ window.createIceTrack = function ($stage) {
       arc(0, 6, 104, 17, dark);
       arc(0, 0, 104, 14, gold);
     }
-    arc(0, 0, 79, 9, '#0e173159');
-    for (const direction of [-1, 1]) {
-      const offset = direction * (20 + 13 * r.pace * sin(r.phase));
-      const lift = max(0, -direction * cos(r.phase)) * 12 * r.pace;
-      arc(offset, -2 - lift, 18, 2, '#cee7ff');
-      arc(offset, -11 - lift, 19, 8, dark);
-      arc(offset, -15 - lift, 16, 8, '#ffad19');
-      ctx.save();
-      ctx.translate(direction * 34, -74);
-      ctx.rotate(direction * (r.winner ? 2.47 : 0.6) + r.pace * 0.48 * cos(r.phase));
-      arc(0, 15, 10, 24, dark);
-      ctx.restore();
+    arc(0,0,62,7,'#03113460');
+    const fill=tints[i],wave=sin(r.phase)*r.pace;
+    for (const s of [-1,1]){
+      const x=s*18+wave*14,y=-12-max(0,s*wave)*11;
+      arc(x,y,13,9,dark);arc(x,y+9,17,2,'#e3edff');
     }
-    ctx.translate(0, -1.8 * r.pace * cos(r.phase*2));
-    ctx.rotate(.078 * r.pace * sin(r.phase));
-    function tint(y, radius) {
-      const m = ctx.createRadialGradient(-12, y-10, 1, 0, y, radius);
-      m.addColorStop(0, i ? '#ff6874' : '#579fff');
-      m.addColorStop(.68, tints[i]);
-      m.addColorStop(1, i ? '#831336' : '#0a2965');
-      return m;
+    ctx.rotate(wave*.12);
+    arc(0,-43,38,24,'white');arc(0,-55,45,23,fill);
+    for(const s of [-1,1])arc(s*43,-55+s*12*wave,11,18,'#fffcf6');
+    const shade=ctx.createRadialGradient(-21,-123,6,0,-101,51);
+    shade.addColorStop(0,'white');shade.addColorStop(.73,'#fff9f0');shade.addColorStop(1,'#e7d6cd');
+    arc(0,-102,50,39,shade);
+    for(const s of [-1,1]){
+      arc(47*s,-100,13,19,fill);
+      arc(17*s,-103,3.4,6,dark); arc(27*s,-94,7,4,'#ffb3ac');
     }
-    arc(0, -51, 43, 40, dark);
-    arc(0, -58, 44, 37, 'white');
-    arc(0, -62, 45, 37, tint(-63,47));
-    arc(0, -110, 48, 46, '#05163d');
-    arc(7, -101, 37, 29, 'white');
-    arc(0, -108, 5, 7, '#06123c');
-    arc(24, -108, 5, 7, '#06123c');
-    arc(2, -111, 2, 2, 'white');
-    arc(26, -111, 2, 2, 'white');
-    arc(14, -97, 10, 5, 'orange');
-    arc(0, -138, 51, 26, tint(-145,55));
-    arc(-24, -152, 8, 1.5, '#99daff');
-    arc(0, -144, 15, 15, 'white');
-    ctx.font = '900 23px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = dark;
-    ctx.fillText(numbers[i], 0, -136, 23);
-    if (r.winner) {
-      arc(0, -51, 17, 17, gold);
-      arc(0, -51, 12, 12, '#e48009');
-      ctx.fillStyle = 'white';
-      ctx.font = 'bold 17px Arial';
-      ctx.fillText('★', 0, -46);
-    } else {
-      ctx.font = '900 40px Arial';
-      ctx.fillStyle = 'white';
-      ctx.fillText(numbers[i], 0, -38, 54);
+    arc(0,-91,7,5,'#671c28');arc(0,-89,4,2,'#ffac99');
+    const tip=15*sin(r.phase*.6);
+    ctx.strokeStyle='#ffe5a1';ctx.lineWidth=1.4;ctx.beginPath();
+    ctx.moveTo(0,-141);ctx.quadraticCurveTo(-30,-160,tip,-168);ctx.stroke();
+    ctx.fillStyle='#ffe38e';ctx.shadowColor='#ffb636';ctx.shadowBlur=10;
+    ctx.beginPath();
+    for(let j=0;j<8;j++){
+      const a=j*PI*.25,d=(j%2?5:13)*(1+r.energy*.4);
+      ctx.lineTo(tip+d*cos(a),-168+d*sin(a));
     }
+    ctx.fill();ctx.shadowBlur=0;
+    ctx.font='italic 900 25px Arial';ctx.textAlign='center';ctx.fillStyle='white';
+    ctx.fillText(numbers[i],0,-45,40);
     ctx.restore();
   }
 
@@ -1210,7 +1272,7 @@ window.createIceTrack = function ($stage) {
     introFilm.pause();
   }
   function openFilm() {
-    // The film shows specific helmet numbers. Other numbers use live 3D throughout.
+    // The film shows specific bib numbers. Other numbers use live 3D throughout.
     if (
       played ||
       !enabled() ||
@@ -1309,7 +1371,8 @@ window.createIceTrack = function ($stage) {
       r.energy *= decay;
     }
     const rig = direct(t, age, dt, total, state, !moving);
-    viewLayer(rig, t, total);
+    if(rig.inBowl||rig.court)g.clearRect(0,0,1600,900);
+    else viewLayer(rig, t, total);
     if (gl) {
       try {
         gl.frame(rig.positions, t, rig);
@@ -1320,12 +1383,21 @@ window.createIceTrack = function ($stage) {
       }
     }
     if (!gl) {
+      if(rig.inBowl||rig.court) viewLayer(rig,t,total);
       for (const i of rig.positions[0].y < rig.positions[1].y ? [0,1] : [1,0]) {
         const r = rig.positions[i];
         if (r.size) fallback(r, i, rig);
       }
     }
-    if (moving) spray(t, age, rig);
+    if(rig.inBowl && gl) {
+      const edge=ctx.createLinearGradient(0,0,0,160);
+      edge.addColorStop(0,'rgba(0,9,34,.75)');edge.addColorStop(.65,'rgba(0,12,33,.28)');
+      edge.addColorStop(1,'rgba(0,13,37,0)');
+      ctx.fillStyle=edge;ctx.fillRect(0,0,1600,160);
+      if(rig.passing)night?.straight(ctx,rig,t,quality);
+      if(moving)night?.glide(ctx,rig,t);
+    } else if (moving) spray(t, age, rig);
+    if(moving && rig.trick)night?.duelEffects?.(ctx,rig,quality);
   }
   function stopEffects() {
     for (const layer of [bank, side, canvas, g.canvas]) {
@@ -1337,6 +1409,7 @@ window.createIceTrack = function ($stage) {
   function restart() {
     cancelAnimationFrame(raf);
     if (dead || !numbers.length) return;
+    if(!enabled() || document.hidden)action?.stop();
     if (!enabled() || document.hidden) {
       last = null;
       resetSamples();
@@ -1362,7 +1435,7 @@ window.createIceTrack = function ($stage) {
     if (last === null) previousShot = '';
     frame(performance.now(), true);
   }
-  let releaseSeconds = 2.9;
+  let ballotAt=-Infinity, ballotSide=-1, releaseSeconds = 2.9;
   function update(data) {
     if (data.releaseSeconds) releaseSeconds = data.releaseSeconds;
     const first = !numbers.length,
@@ -1395,9 +1468,24 @@ window.createIceTrack = function ($stage) {
       introFilm.preload = 'auto';
     }
     if (first || mode !== prev || data.newEvent) entered = now;
-    if (mode === 'turn' && data.newEvent) previousShot = '';
+    // Restart a portrait on a genuine tie, not every view refresh.
+    if ((mode === 'turn' || mode === 'tie') && mode !== prev) previousShot = '';
     const oldTotal = total;
     const corrected = count < oldTotal || next.some((v, i) => v < score[i]);
+    if(!count || first)action?.reset();
+    const racing=!hidden && !first && enabled() && !document.hidden && !corrected &&
+      mode!=='pause' && mode!=='review' && mode!=='win' && count>0 && count<data.expected;
+    if(!racing)action?.stop();
+    else if(count>oldTotal && prev!=='review' && prev!=='pause' && data.cue) {
+      const lead=next[0]===next[1]?-1:Number(next[1]>next[0]);
+      action?.start(data.cue,now/1000,lead);
+    }
+    if (!racing) ballotAt=-Infinity;
+    else if(count>oldTotal && prev!=='review' && prev!=='pause'){
+      ballotAt=now/1000;
+      const a=next[0]-score[0],b=next[1]-score[1];
+      ballotSide=a+b===1 && count-oldTotal===1 ? Number(b>0) : -1;
+    }
     state = mode;
     total = count;
     expected = hidden ? 0 : data.expected;
@@ -1422,7 +1510,7 @@ window.createIceTrack = function ($stage) {
     }
     for (let i = 0; i < 2; i++) {
       const r = racers[i];
-      if (hidden || next[i] < score[i] || mode === 'win') r.energy = 0;
+      if (hidden || corrected || next[i] < score[i] || mode === 'win') r.energy = 0;
       else if (next[i] > score[i] && count > oldTotal) r.energy = 1;
       r.goal = 249 + (1089 * next[i]) / max(1, expected - total + max(...next));
       if (hidden || first || !total || prev === 'win' || !enabled()) {

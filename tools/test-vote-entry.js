@@ -113,12 +113,16 @@ async function broadcast(browser) {
   await page.click(".tv-trigger");
   await page.waitForSelector(".tv-hold");
   assert.equal(await page.textContent("#confirm strong"), "선관위 최종 확인 중");
+  assert.equal(await page.textContent("#flag"), "");
+  assert.ok(await page.locator("#audit-art").isVisible());
   assert.equal(await page.textContent("#count"), "전체 63장 중 63장 개표");
   assert.ok(await page.isHidden("#match"));
   assert.equal(await page.evaluate(() => document.getElementById("wipe").getAnimations({subtree:true}).length), 0);
   assert.equal(await page.locator(".tv-victory").count(), 0);
   await page.click(".tv-trigger");
   await page.waitForSelector("#stage[data-mode=announce]");
+  assert.ok(await page.locator("#audit-art").isHidden());
+  assert.equal(await page.textContent("#confirm strong"), "선관위 확인 완료");
   assert.equal(await page.locator(".lane-num").count(), 0);
   await page.waitForSelector(".tv-victory");
   assert.equal(await page.locator("#wipe").getAttribute("data-cut"), "gold");
@@ -145,11 +149,12 @@ async function recordings(browser) {
     const layer = id => +getComputedStyle(document.getElementById(id)).zIndex;
     return layer("wipe") < layer("print");
   }), "Cuts must remain behind live scores and headlines");
-  assert.equal(audio.length,34);
-  assert.equal(new Set(audio).size,34);
+  assert.ok(!audio.some(file=>file.endsWith("/pair.mp3")));
+  assert.equal(audio.length,33);
+  assert.equal(new Set(audio).size,33);
   assert.ok(audio.every(file=>file.startsWith("/studio/vote/broadcast/")));
   assert.equal(await page.locator(".air-dock input[type=file]").count(), 0);
-  assert.match(await page.textContent(".air-feedback"), /해설 음성 33개 연결됨/);
+  assert.match(await page.textContent(".air-feedback"), /해설 음성 32개 연결됨/);
   assert.match(await page.textContent(".air-score"), /행사 음악/);
   assert.ok(await page.locator(".air-caption").isHidden());
   await page.click(".tv-trigger");
@@ -174,7 +179,7 @@ async function missingSound(browser, all) {
   await page.route(pattern,r=>r.fulfill({status:404}));
   await page.goto(base+"#demo");
   await page.waitForSelector(".air-retry:not([hidden])",{state:"attached",timeout:15000});
-  assert.match(await page.textContent(".air-feedback"),all ? /못했어요/ : /32개 연결됨/);
+  assert.match(await page.textContent(".air-feedback"),all ? /못했어요/ : /31개 연결됨/);
   await page.click(".air-mix");
   if (all) {
     await page.click(".air-silent");
@@ -184,7 +189,7 @@ async function missingSound(browser, all) {
   } else {
     await page.unroute(pattern);
     await page.click(".air-retry");
-    await page.waitForFunction(()=>document.querySelector(".air-feedback").textContent.includes("33개 연결됨"));
+    await page.waitForFunction(()=>document.querySelector(".air-feedback").textContent.includes("32개 연결됨"));
     assert.ok(await page.isHidden(".air-retry"));
   }
   await page.context().close();

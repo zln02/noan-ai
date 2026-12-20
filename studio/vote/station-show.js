@@ -81,6 +81,17 @@ window.createStationShow = function (host, board) {
         </div>
         <div id="standby"><span class="school-sign"></span><strong>학생회 임원 선거</strong><b>개표방송</b></div>
         <div id="flash"></div>
+        <div id="audit-art" aria-hidden="true">
+          <svg viewBox="0 0 180 180" width="100%" height="100%" fill="none">
+            <circle cx="90" cy="90" r="84" fill="#04152c" fill-opacity=".43" stroke="#9ceaff66" stroke-width="1"/>
+            <circle class="audit-ring" cx="90" cy="90" r="73" stroke="#85f9f2" stroke-width="3" stroke-dasharray="50 8 4 14.46" stroke-linecap="round"/>
+            <g stroke="#ddfaff" stroke-width="5" stroke-linecap="round">
+              <path d="M90 37v106M44 63l92 54M44 117l92-54"/>
+              <path d="M75 45l15 15 15-15M75 135l15-15 15 15M44 81l20-6-5-20M136 81l-20-6 5-20M44 99l20 6-5 20M136 99l-20 6 5 20"/>
+            </g>
+            <path d="M90 73l16 17-16 17-16-17z" fill="#277695" stroke="white" stroke-width="4"/>
+          </svg>
+        </div>
         <div id="band">
           <div id="flag"></div><div id="match"></div>
           <div id="confirm"><strong></strong><span></span></div>
@@ -200,7 +211,7 @@ window.createStationShow = function (host, board) {
           : d.paused
             ? '입력 일시정지'
             : d.phase === 'checking'
-              ? '검산 중'
+              ? '표를 다시 세는 중'
               : d.blocked
                 ? '집계 확인 중'
                 : !visible
@@ -235,20 +246,20 @@ window.createStationShow = function (host, board) {
       title = d.paused
         ? '잠시 멈춤'
         : d.phase === 'checking'
-          ? '검산 중'
+          ? '표를 다시 세는 중'
           : d.blocked
             ? '집계 확인 중'
             : '최종 확인 중';
     } else if (hold) {
       mode = 'pause';
-      title = '보류표 확인 중';
+      title = '따로 둔 표 확인 중';
     } else if (event === 'turn' && gap) {
       mode = 'turn';
       title = '기호 ' + numbers[idx] + '번 역전';
     } else if (!left) {
       mode = 'review';
-      title = valid && !gap ? '동점으로 집계 완료' : '집계 완료';
-      sub = '선관위 확인 대기';
+      title = valid && !gap ? '두 팀 동점' : fmt(total) + '장 개표 완료';
+      sub = '최종 확인 전';
     } else if (valid && !gap) {
       mode = 'tie';
       title = '동점';
@@ -259,7 +270,7 @@ window.createStationShow = function (host, board) {
     } else if (event) {
       mode = event;
       title =
-        { quarter: '25% 통과', half: '절반 통과', late: '개표 막바지', five: '5장 남음', ten: '10장 남음' }[
+        { quarter: '25% 개표', half: '절반 개표', late: '개표 막바지', five: '5장 남음', ten: '10장 남음' }[
           event
         ] || '';
     } else if (left <= 5 && expected >= 10) {
@@ -284,22 +295,25 @@ window.createStationShow = function (host, board) {
     signal();
     const complete = expected > 0 && total === expected;
     const awaiting = d.phase === 'review' && !d.paused && !d.blocked;
-    flag.textContent = win ? '두 팀 모두에게 큰 박수를 보내 주세요' : awaiting ? '발표 대기' : '';
+    flag.textContent = win ? '두 팀 모두에게 박수를 보내 주세요' : '';
+    stage.toggleAttribute('data-audit', awaiting && hiddenScores);
     $('#confirm strong').textContent = !hiddenScores ? '' : intro ? '선관위 확인 완료'
       : awaiting ? '선관위 최종 확인 중' : title;
-    $('#confirm span').textContent = !hiddenScores ? '' : intro ? '잠시 후 당선 팀을 발표합니다'
+    $('#confirm span').textContent = !hiddenScores ? '' : intro ? '잠시 후 결과를 공개합니다'
       : d.paused ? '선관위가 확인하는 동안 개표를 잠시 멈춥니다'
-      : awaiting && complete ? '투표지 수와 집계가 맞는지 확인한 뒤 결과를 발표합니다'
+      : awaiting && complete ? '투표지 수와 개표 결과를 대조하고 있어요'
       : '선관위가 집계를 확인하고 있습니다';
     // Keep interim tallies visible through the last paper. In the confirmation
     // phase the source withholds candidate totals, so no cached scores are shown.
+    if (visible && !hold && mode==='counting' && gap && left && !title)
+      title = '기호 ' + numbers[idx] + '번 선두';
     const call = hiddenScores && !intro ? '' : title || (visible && !hold ? '개표 중' : '');
     if (!sub && visible && !win && !hold && gap && left) sub = fmt(gap) + '표 차';
     headline(call, sub, win, win ? teams[idx] : null);
     const result = $('#result');
     result.replaceChildren();
     if (win) {
-      part(result, 'b', '최종 집계');
+      part(result, 'b', '기호 ' + numbers[idx] + '번 당선');
       [a, b].forEach((n, i) => part(result, 'span', '기호 ' + numbers[i] + '번　' + fmt(n) + '표'));
       part(result, 'span', '무효 ' + fmt(bad) + '표');
       part(result, 'span', '총 ' + fmt(total) + '장');
@@ -381,7 +395,7 @@ window.createStationShow = function (host, board) {
     }
     $('#count').textContent = ready ? '잠시 후 개표를 시작합니다' : expected
       ? '전체 ' + fmt(expected) + '장 중 ' + fmt(total) + '장 개표' : '개표 준비';
-    $('#ratio').textContent = !expected || ready ? '' : complete ? '집계 완료' : fmt(left) + '장 남음';
+    $('#ratio').textContent = !expected || ready ? '' : complete ? (hold ? '확인할 표 '+hold+'장' : '') : fmt(left) + '장 남음';
     $('#bad').textContent = visible ? '무효 ' + fmt(bad) + '표' : '';
     if (visible && bad) part(overview, 'p', '무효 ' + fmt(bad) + '표');
     summary.replaceChildren(overview);
@@ -396,6 +410,7 @@ window.createStationShow = function (host, board) {
       total,
       counts: visible ? d.counts : null,
       releaseSeconds,
+      cue: fresh && (event==='turn' ? d.turned : event===d.beat) ? event : '',
       newEvent: fresh && !!event && (event !== 'turn' || d.turned),
     });
   }

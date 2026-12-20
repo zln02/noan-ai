@@ -73,7 +73,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       <div><h1>어떻게 투표하나요?</h1>
       <p>선거 방식에 맞춰 명부부터 결과표까지 준비하세요.</p>
       ${button("try",'5장으로 연습하기 <span aria-hidden="true">→</span>',"try-link")}</div>
-      <a class="preview" href="#demo" aria-label="개표방송 보기 · 개표 시작을 누르면 해설이 나옵니다"><img src="track/preview.jpg" alt="빙상 트랙을 달리는 두 펭귄"><span><i class="play"></i>개표방송 보기</span></a>
+      <a class="preview" href="#demo" aria-label="개표방송 보기 · 개표 시작을 누르면 해설이 나옵니다"><img src="track/preview.jpg" alt="빙상 트랙을 달리는 두 눈정령"><span><i class="play"></i>개표방송 보기</span></a>
     </section>
     <div class="modes">
       ${button("new",'<span class="mode-mark">'+docIcon("ballots")+'</span><span><strong>종이투표</strong><small>휴대폰으로 세고 전광판에 실시간으로 합쳐요.</small><em>투표용지 · 서명 명부 · 개표보고서 · 당선증</em><b>종이 개표 채널 만들기　→</b></span>',"mode")}
@@ -223,10 +223,10 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
           <li>여럿이라면 QR로 연결하고 종이를 나눠 세세요.</li>
         </ol></div></section>
         <section class="sheet connect-desk"><h2>전광판과 휴대폰 연결</h2>
-        <img class="rink-strip" src="track/preview.jpg" alt="펭귄 레이스 개표방송 미리보기">
+        <img class="rink-strip" src="track/preview.jpg" alt="눈정령 레이스 개표방송 미리보기">
         ${connections()}
         <form id="start">${field("투표함을 열었나요?","명부의 서명 수와 무효표를 포함한 종이 수를 맞춰 보세요.")}
-        <div class="pair">${input("signed","명부에 서명한 사람 수",data.practice?5:"",num)}${input("papers","투표함에서 나온 종이 수",data.practice?5:"",num)}</div>
+        <div class="pair">${input("signed","명부에 서명한 사람 수",data.practice?data.eligible:"",num)}${input("papers","투표함에서 나온 종이 수",data.practice?data.eligible:"",num)}</div>
         <p id="compare" role="status"></p>
         <label class="check"><input type="checkbox" required>두 팀의 기호와 이름, 명부와 종이를 확인했어요.</label>
         <p>개표 시작을 누르면 전광판에서 시작 안내가 나옵니다.</p>
@@ -239,7 +239,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
         <div class="count-list">${labels.map(tallyRow).join("")}</div>
         <div class="tap-track" aria-hidden="true"></div>
         <div id="finish" role="status" hidden></div>
-        ${admin?button("review","최종 확인으로","primary wide","hidden"):""}
+        ${admin?button("review","표 수 확인하기","primary wide","hidden"):""}
         <div class="barline ack"><span id="ack" aria-live="polite"></span></div>
         <div id="pending" hidden>저장 확인 전이에요. 종이를 그대로 두세요.${button("retry","같은 입력 다시 보내기","wide outline")}</div>
         <p>＋1은 한 장 추가, −1은 이 기기에서 방금 센 표를 취소해요. ${admin?"그 이전 표는 입력을 멈추고 확인한 뒤 뺄 수 있어요.":"그 이전 표는 선관위에 알려 주세요."}</p>
@@ -248,11 +248,14 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
         '<div id="holds"></div>'+deductPanel()+'<details><summary>잘못 센 표 옮기기</summary><p>이미 센 표 한 장의 분류를 고칩니다. 전체 장수는 그대로예요.</p><div id="correction"></div></details>'+connections()+'</section>':""}`;
     }else{
       const tie=data.counts[0]===data.counts[1];
-      body=`<section class="sheet"><div class="eyebrow">${phaseText[p]}</div><h1>${p==="announced"?"기호 "+info.teams[+(data.counts[1]>data.counts[0])].no+"번 팀 당선":tie?"동점입니다":"종이와 한 번 더 맞춰 보세요"}</h1>
+      const balanced=data.signed===data.papers && sum(data)===data.papers && data.counts[3]===0;
+      body=`<section class="sheet"><div class="eyebrow">${phaseText[p]}</div><h1>${p==="announced"?"기호 "+info.teams[+(data.counts[1]>data.counts[0])].no+"번 팀 당선":tie?"동점입니다":"팀별 표 수를 다시 확인하세요"}</h1>
         ${info.teams.map((t,i)=>'<div class="names t'+i+'"><span>기호 '+t.no+'번 · '+esc(t.names.join(" · "))+'</span><b>'+data.counts[i]+'표</b></div>').join("")}
-        <p>무효 ${data.counts[2]}표 · 따로 확인 ${data.counts[3]}장</p><p>서명 ${data.signed}명　=　종이 ${data.papers}장　=　센 표 ${sum(data)}장</p>
+        <p>무효 ${data.counts[2]}표 · 따로 둔 표 ${data.counts[3]}장</p>
+        <dl class="paper-proof"><div><dt>명부 서명</dt><dd>${data.signed}명</dd></div><div><dt>투표지</dt><dd>${data.papers}장</dd></div><div><dt>개표 완료</dt><dd>${sum(data)}장</dd></div></dl>
         ${tie?"<p>당선 발표를 잠갔어요. 표를 다시 확인하고 학교 선거 규정을 따르세요.</p>":""}
-        ${admin&&p==="review"?(tie?"":'<form id="decision"><label class="check"><input type="checkbox" required>각 팀의 실제 표와 무효표를 다시 세어 화면과 맞췄어요.</label>'+pinField("같은 선관위 번호로 최종 확인")+'<p>전광판에 당선 팀이 발표돼요. 발표한 뒤에는 고칠 수 없어요.</p>'+submit("개표 종료 · 당선 발표")+'</form>')+button("reopen","다시 확인하고 고치기","wide"):""}
+        ${p==="review"&&!balanced?"<p role=alert>서명 수와 개표한 장수를 맞춰 보고, 따로 둔 표가 있는지 확인하세요.</p>":""}
+        ${admin&&p==="review"?(tie||!balanced?"":'<form id="decision"><label class="check"><input type="checkbox" required>팀별 득표와 무효표를 직접 확인했어요.</label>'+pinField("선관위 번호 다시 입력")+'<p>발표하면 전광판에 당선 팀이 나오고, 표 수는 더 이상 수정할 수 없어요.</p>'+submit("확인 완료 · 당선 팀 발표")+'</form>')+button("reopen","돌아가서 표 수정하기","wide"):""}
         ${admin&&p==="announced"?supplies(true):""}
         ${admin?'<a id="display" class="primary wide" href="'+link("screen")+'" target="_blank" rel="noopener">'+icon("screen")+"전광판 띄우기</a>":""}</section>`;
     }
@@ -352,7 +355,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     $(".tally").classList.toggle("cooling",cooling&&!data.paused);
     const done=!left&&connected&&!pending;
     const next=hold?"따로 둔 "+hold+"장 판정이 남았어요.":data.paused?"입력이 멈춰 있어요.":data.mine.admin?
-      "서명 "+data.signed+"명과 종이 "+n+"장이 맞아요. 결과를 대조하세요.":"선관위의 최종 확인을 기다려 주세요.";
+      "서명 "+data.signed+"명과 종이 "+n+"장이 맞아요. 팀별 표 수를 확인해 주세요.":"선관위의 최종 확인을 기다려 주세요.";
     const doneText=done?next:"";
     if($("#finish").textContent!==doneText) $("#finish").textContent=doneText;
     $("#finish").hidden=!done;

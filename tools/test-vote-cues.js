@@ -177,7 +177,90 @@ assert.equal(snapshot("announced",[2,3,0],{delayed:true}).cue, "win2");
 assert.equal(snapshot("announced",[2,3,0]).cue, "win2");
 assert.equal(snapshot("announced",[2,3,0],{},[2,1]).cue, "win1");
 assert.equal(snapshot("announced",[3,2,0],{},[37,45]).cue,"win");
-for (const item of ["rink-light.js","track-camera.js","track.css","track/racer-1.webp","track/racer-2.webp","opening.mp4","broadcast-audio.js"]) {
+for (const item of ["rink-light.js","night-show.js","track/festival.png","track-camera.js","track.css","track/racer-1.webp","track/racer-2.webp","opening.mp4","broadcast-audio.js"]) {
   assert.ok(assets.includes("vote/"+item), "Uncached: "+item);
 }
 console.log("PASS · approval, number mapping, live cues and display-only audio");
+
+// A tie has one contact sound. A changed score, pause or ended count retires the action.
+vm.runInNewContext(fs.readFileSync(path.join(base,"vote/ice-duel.js"),"utf8"),context);
+context.CustomEvent=class { constructor(name,{detail}) { this.type=name; this.detail=detail; } };
+const accents=[];
+const duelClock=context.window.createIceDuel({dispatchEvent:e=>accents.push(e.detail)});
+duelClock.start("tie",0,-1);
+assert.ok(duelClock.take(.63,true,-1,10).moves.every(m=>m.cast>.9));
+duelClock.take(.67,true,-1,10);
+assert.deepEqual(accents,["clash"]);
+assert.equal(duelClock.take(.76,true,0,9),undefined);
+duelClock.start("turn",1,1);
+assert.ok(duelClock.take(2.34,true,1,8).moves[1].height>.6);
+assert.equal(duelClock.take(2.39,true,0,7),undefined);
+duelClock.start("half",3,0);
+assert.equal(duelClock.take(3.3,false,0,7),undefined);
+assert.equal(duelClock.take(3.4,true,0,7),undefined);
+duelClock.start("five",4,1);
+assert.equal(duelClock.take(4.53,true,1,0),undefined);
+duelClock.reset();
+duelClock.start("tie",0,-1);
+assert.equal(duelClock.take(.96,true,-1,7).kind,"clash");
+assert.deepEqual(accents,["clash"]); // Suppress a late accent on a stalled frame.
+assert.ok(assets.includes("vote/ice-duel.js"));
+console.log("PASS · synchronized tricks, interruptions and single audio accents");
+
+// Both lanes have a different wind-up, but one common release and landing.
+duelClock.reset();
+accents.length=0;
+duelClock.start("tie",10,-1);
+const duelAt=t=>duelClock.take(10+t,true,-1,22);
+duelAt(.65);
+duelAt(2.04);
+const [keeper,shootingStar]=duelAt(2.25).moves;
+assert.equal(keeper.height,0);
+assert.ok(keeper.brace>.9 && keeper.cast>.9 && shootingStar.spin && shootingStar.height>.58);
+assert.ok(duelAt(3.42).burst>.9);
+assert.ok(duelAt(3.97).moves.every(m=>m.air>.94));
+assert.equal(duelAt(4.77).moves[0].height,0);
+assert.equal(duelAt(5.07),undefined);
+assert.deepEqual(accents,["clash","summon","crystal"]);
+for (const reason of ['lead','pause','last']) {
+  duelClock.reset();
+  accents.length=0;
+  duelClock.start("tie",10,-1);
+  duelAt(2.06);
+  assert.equal(duelClock.take(13.4,reason!=='pause',reason==='lead'?0:-1,reason==='last'?0:2),undefined);
+  assert.deepEqual(accents,["summon"]);
+  assert.equal(duelAt(4),undefined);
+}
+console.log("PASS · ice guard, comet, impact, landing and interruption before release");
+
+// Drive the actual rehearsal fixture without slowing down on ties. The very
+// next paper can cancel an encore, but every fresh tie must land its first hit.
+const fixture=fs.readFileSync(path.join(base,'vote/index.html'),'utf8');
+const papers=JSON.parse(fixture.match(/const script=(\[[^;]+\]);/)[1]);
+assert.equal(papers.length,64);
+for (const seconds of [1,1.5,2]){
+  read(null);duelClock.reset();accents.length=0;
+  const ties=[],passes=[];
+  papers.forEach(([a,b,invalid=0],n)=>{
+    const t=n*seconds;
+    const cue=read({a,b,total:a+b+invalid,expected:63,hold:0},t*1000);
+    const leader=a===b?-1:Number(b>a);
+    duelClock.start(cue,t,leader);
+    for(let tick=0;tick<seconds*30;tick++){
+      const action=duelClock.take(t+tick/30,true,leader,63-n);
+      if(action?.kind==='clash')assert.equal(leader,-1);
+      if(cue==='tie' && tick===9)assert.ok(action.opening>.95);
+      if(cue==='tie' && tick===19)assert.ok(action.contact>.99);
+      if(cue==='turn' && tick===1)assert.equal(action.kind,'pass');
+      if(n===63)assert.equal(action,undefined);
+    }
+    if(cue==='tie')ties.push(n);
+    if(cue==='turn')passes.push(n);
+  });
+  assert.deepEqual(ties,[20,38,46,48,52]);
+  assert.deepEqual(passes,[39]);
+  assert.equal(accents.filter(a=>a==='clash').length,ties.length);
+  assert.equal(accents.filter(a=>a==='pass').length,1);
+  assert.ok(!accents.includes('crystal'));
+}
+console.log('PASS · 63 papers at 1 / 1.5 / 2 seconds, five first hits, one pass');

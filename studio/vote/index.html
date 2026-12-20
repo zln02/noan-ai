@@ -793,8 +793,12 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
 <div id="ov"></div>
 <script src="room.js"></script>
 <script src="broadcast-audio.js"></script>
+<script src="track/bowl.js"></script>
+<script src="winter-arena.js"></script>
 <script src="arena.js"></script>
 <script src="rink-light.js"></script>
+<script src="night-show.js"></script>
+<script src="ice-duel.js"></script>
 <script src="track-camera.js"></script>
 <script src="station-show.js"></script>
 <script>
@@ -2889,12 +2893,10 @@ function createVoteScreen(host, onQuit) {
       screen.render({phase,practice:true,focus:0,voters:63,expected:63,
         races:[{kind:"pick",numbers:[1,2],counts:step===1?null:[a,b,m],total:a+b+m}]},labels,new Date());
       screen.status("미리보기",false);
-      trigger.textContent = !step && !running ? "개표 시작" : ["검산 보기","모의 당선 발표","다시 보기"][step];
+      trigger.textContent = !step && !running ? "개표 시작" : ["선관위 확인 단계로","당선 발표 연습","처음으로"][step];
       if (running && !step && i<script.length-1 && !motionOff()){
-        // Let a rehearsal call finish before the next staged ballot.
-        // These pauses never delay a real count.
-        const pause=({0:5900,1:3450,16:4050,20:1800,22:4250,32:3450,38:1680,
-          39:3220,46:1750,48:3000,52:1830,53:2560,57:3250,58:3190,62:2700})[i] || 850;
+        // Keep counting through every tie, milestone and change of leader.
+        const pause=i===0 ? 5900 : [1210,1550,1070,1730,1420,1340,1800][(i-1)%7];
         i++;
         timer=setTimeout(demo,pause);
       }
