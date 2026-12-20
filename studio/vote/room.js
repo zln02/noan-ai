@@ -65,7 +65,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
   function nav(hash="") { history.replaceState(null,"",base+hash); location.reload() }
   function frame(content,extra="") {
     app.innerHTML='<div class="pr '+extra+'"><header><a href="'+base+'" class="brand">'+paperMark+(extra==="home"?"학생회 선거":"학생회 개표방송")+'</a>'+
-      (extra==="home"?'<a class="studio-back" href="../index.html#student-election">'+icon("back")+'수업 도구</a>':id?'<b class="channel">선거 '+code()+'</b>':button("cancel","돌아가기","quiet"))+
+      (extra==="home"?'<a class="studio-back" href="../index.html#student-election">'+icon("back")+'수업 도구</a>':id?'<b class="channel">선거 '+code()+'</b>':extra==="school"?"":button("cancel","돌아가기","quiet"))+
       '</header><main>'+content+'<p role="alert" id="paper-note" hidden></p></main></div>';
   }
   // This number is independent of the room ID carried by the two lower-privilege links.
@@ -97,6 +97,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     const r=await roomAccess({op:"open",code,pin});
     if(!r?.ok) return {reason:r?"denied":"offline"};
     const v=await unlockJson(await entryKey(code,pin,r.salt),r.box);
+    if(school&&(v.id!==school.room||sha256("screen:"+sha256("count:"+v.admin))!==school.viewer))throw Error("channel");
     if(!/^[a-f0-9]{32}$/.test(v.id)||!/^[a-f0-9]{64}$/.test(v.admin))throw Error("entry");
     mode="chair";id=v.id;secret=v.admin;
     device=await deviceFor(pin);
@@ -111,30 +112,145 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     startPolling();
     return {ok:true};
   }
+  // School links are private. Encoding shortens them, it does not protect their contents.
+  // Include the viewer key and channel number, never the PIN or the chair key.
+  function schoolHash(room,viewer,number) {
+    const bytes=(room+viewer+number).match(/../g).map(pair=>parseInt(pair,16));
+    return "#school="+btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  }
+  function schoolRoute(hash){
+    const m=/^#school=([A-Za-z0-9_-]{70})$/.exec(hash);
+    if(!m)return null;
+    const bytes=atob(m[1].replace(/-/g,"+").replace(/_/g,"/"));
+    const text=Array.from(bytes,b=>b.charCodeAt(0).toString(16).padStart(2,"0")).join("");
+    const room=text.slice(0,32),viewer=text.slice(32,96),number=text.slice(96);
+    if(!/^\d{8}$/.test(number)||schoolHash(room,viewer,number)!==hash)return null;
+    return {room,viewer,number};
+  }
+  const school=schoolRoute(location.hash);
+  function schoolHome(){
+    if(!school||!canShare()){
+      frame('<section class="sheet"><h1>학교 링크를 확인해 주세요</h1><p>인터넷에 연결한 뒤 선관위가 보낸 링크 전체를 여세요.</p><a href="'+base+'">첫 화면으로</a></section>',"small");
+      return;
+    }
+    frame('<p role="status">선거 채널을 확인하고 있어요.</p>',"school");
+    const states={ready:"개표 대기 중",counting:"개표 중",review:"선관위 확인 중",announced:"당선 발표 완료"};
+    let next, checking=false, lastLabels;
+    const active=()=>!!$(".pr.school");
+    function closeEntrance(reason){
+      clearTimeout(next);
+      frame('<section class="sheet"><h1>'+reason+'</h1><p>선관위에 학교 링크를 다시 확인해 주세요.</p><a href="'+base+'">첫 화면으로</a></section>',"small");
+    }
+    function render(){
+      frame(`
+        <section class="school-event">
+          <div class="school-banner">
+            <img src="track/preview.jpg" alt="">
+            <div class="school-intro">
+              <span id="school-phase" role="status"></span>
+              <p id="school-name"></p>
+              <h1 id="school-title"></h1>
+            </div>
+          </div>
+          <div class="school-choices">
+            <a class="school-choice" id="school-wall" rel="noreferrer" href="${base}#screen=${school.room}.${school.viewer}">
+              ${icon("screen")}<span><strong>전광판 보기</strong><small>노트북 · 번호 없이 바로 보기</small></span><i aria-hidden="true">→</i>
+            </a>
+            <button class="school-choice" type="button" id="school-chair" aria-expanded="false" aria-controls="access">
+              ${icon("keypad")}<span><strong>선관위 입장</strong><small>휴대폰 · 개표와 최종 확인</small></span><i aria-hidden="true">⌄</i>
+            </button>
+          </div>
+          <form id="access" hidden method="post" autocomplete="off" novalidate>
+            ${pinField()}
+            <button type="submit" class="primary">들어가기</button>
+            <p id="access-note" role="status"></p>
+          </form>
+        </section>
+        <p class="school-help">소리는 전광판에서 ‘방송 켜기’를 누르세요.</p>`,"school");
+      const form=$("#access"), toggle=$("#school-chair"), pass=form.elements.pin;
+      bindAccess();
+      function expand(open){
+        toggle.setAttribute("aria-expanded",String(open));
+        form.hidden=!open;
+        if(open)pass.focus();
+        else{pass.value="";$("#access-note").textContent="";toggle.focus()}
+      }
+      toggle.onclick=()=>{if(!busy)expand(form.hidden)};
+      form.onkeydown=e=>{if(e.key==="Escape"&&!busy)expand(false)};
+      $("#school-wall").onclick=e=>{
+        if(e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
+          e.preventDefault();
+          if(!busy)nav("#screen="+school.room+"."+school.viewer);
+        }
+      };
+    }
+    function offline(){
+      if(!active())return;
+      const phase=$("#school-phase");
+      if(phase){phase.dataset.state="offline";phase.textContent="다시 연결 중";return}
+      message("인터넷 연결을 확인하세요. 자동으로 다시 연결합니다.");
+    }
+    async function refresh(){
+      clearTimeout(next);
+      if(!active()||checking)return;
+      checking=true;
+      try{
+        const r=await boardCall("vote_room",{p:{id:school.room,op:"read"}});
+        if(!active())return;
+        if(r?.reason==="gone")return closeEntrance("종료된 채널입니다");
+        if(!r?.ok||!navigator.onLine)return offline();
+        if(!states[r.phase])return closeEntrance("선거 상태를 확인할 수 없습니다");
+        if(lastLabels!==r.labels){
+          let title;
+          try{ title=await unlockJson(school.viewer,r.labels) }
+          catch{if(active())closeEntrance("학교 링크가 올바르지 않습니다");return}
+          if(!active())return;
+          lastLabels=r.labels;
+          if(!$("#school-phase"))render();
+          $("#school-name").textContent=title.school||"학생회 개표방송";
+          $("#school-title").textContent=title.title;
+        }
+        const phase=$("#school-phase");
+        const paused=r.phase==="counting"&&r.paused;
+        const text=(r.practice?"연습 · ":"")+(paused?"개표 일시정지":states[r.phase]);
+        phase.dataset.state=paused?"paused":r.phase;
+        if(phase.textContent!==text)phase.textContent=text;
+      }finally{
+        checking=false;
+        if(active())next=setTimeout(refresh,document.hidden?30000:5000);
+      }
+    }
+    window.addEventListener("online",refresh);
+    window.addEventListener("offline",offline);
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
+    refresh();
+  }
   function bindAccess() {
     const f=$("#access"), note=$("#access-note"), c=f.elements.code, pass=f.elements.pin;
     const offline="인터넷에 연결한 뒤 다시 시도해 주세요.";
-    c.oninput=()=>{c.value=c.value.replace(/[\s-]/g,"")};
+    if(c)c.oninput=()=>{c.value=c.value.replace(/[\s-]/g,"")};
     f.onsubmit=e=>run(async()=>{
-      const code=c.value.trim(),pin=pass.value;
+      const code=school?.number||c.value.trim(),pin=pass.value;
       if(!canShare()||!navigator.onLine){note.textContent=offline;return}
-      if(!/^\d{8}$/.test(code)){note.textContent="채널 번호는 선관위 화면에서 확인한 숫자 8자리예요.";c.focus();return}
+      if(!/^\d{8}$/.test(code)){note.textContent="채널 번호는 선관위 화면에서 확인한 숫자 8자리예요.";c?.focus();return}
       if(!validElectionPin(pin)){note.textContent="선관위 번호는 숫자 4자리 이상이에요.";pass.focus();return}
       pass.value="";
-      c.readOnly=pass.readOnly=true;
+      pass.readOnly=true;
+      if(c)c.readOnly=true;
       f.setAttribute("aria-busy","true");
-      note.textContent="두 번호를 확인하고 있어요…";
+      note.textContent="번호를 확인하고 있어요…";
       try{
         const r=await restoreChair(code,pin);
         if(r.ok)return;
         note.textContent=r.reason==="offline"?offline:
           ["locked","full"].includes(r.reason)?why[r.reason]:
-          "두 번호와 채널 사용 기한을 확인하세요. 5번 틀리면 2분 뒤에 다시 입장할 수 있어요.";
+          (school?"선관위 번호를 확인하세요.":"두 번호와 채널 사용 기한을 확인하세요.")+" 5번 틀리면 2분 뒤에 다시 입장할 수 있어요.";
       }catch{note.textContent="연결을 확인한 뒤 다시 시도하거나 선관위 QR을 이용하세요."}
       finally{
         if(f.isConnected){
           id=mode=device=secret=entryCode=undefined;
-          c.readOnly=pass.readOnly=false;
+          pass.readOnly=false;
+          if(c)c.readOnly=false;
           f.removeAttribute("aria-busy");pass.focus();
         }
       }
@@ -271,6 +387,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     const paths={
       back:"M20 12H4m7-7-7 7 7 7",
       screen:"M3 4h18v13H3z M8 21h8 M12 17v4",
+      keypad:"M6 2h12l2 2v16l-2 2H6l-2-2V4z M9 6h.1M15 6h.1M9 10h.1M15 10h.1M9 14h.1M15 14h.1M10 18h4",
       qr:"M3 3h6v6H3z M15 3h6v6h-6z M3 15h6v6H3z M14 14h3v3h-3z M21 14v2 M14 21h3 M20 19v2h1",
       pause:"M8 5v14 M16 5v14",
       resume:"M6 4v16l13-8z"
@@ -287,6 +404,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       ${button("qr-chair",icon("qr")+'<span><strong>선관위 QR</strong><small>시작부터 당선 발표까지</small></span>',"outline",'aria-controls="phone-code" aria-expanded="false"')}
       ${button("qr",icon("qr")+'<span><strong>표 세기 QR</strong><small>도우미용 · 표만 입력</small></span>',"outline",'aria-controls="phone-code" aria-expanded="false"')}
     </section>
+    <button type="button" id="school-copy" data-act="copy-school" ${entryCode?"":"hidden"}>학교 전용 링크 복사</button>
     <div class="codes" id="phone-code" hidden></div>`;
   }
   let qrTimer, numberTimer;
@@ -788,7 +906,8 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
     }
     if(a.startsWith("copy-")){
       if(mode!=="chair"||!data?.mine?.admin)return;
-      const value=link(a.slice(5));
+      if(a==="copy-school"&&(!entryCode||!confirm("이 링크로 전광판을 볼 수 있고, 선관위 번호를 알면 개표도 할 수 있어요. 담당자끼리만 공유할 링크를 복사할까요?")))return;
+      const value=a==="copy-school"?base+schoolHash(id,viewKey(),entryCode):link(a.slice(5));
       if(!navigator.clipboard?.writeText)return prompt("주소 복사",value);
       navigator.clipboard.writeText(value).then(()=>{const old=b.textContent;if(old==="복사했어요")return;b.textContent="복사했어요";setTimeout(()=>b.textContent=old,1700)},()=>prompt("주소 복사",value));return;
     }
@@ -852,10 +971,12 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       preview();
       return;
     }
+    if(school&&e.target.closest(".brand")&&mode==="chair"){e.preventDefault();location.reload();return}
     if(e.target.closest(".brand")&&mode&&mode!=="screen")sessionStorage.removeItem(key()+".active");
   });
   addEventListener("hashchange",()=>location.reload());
   document.body.classList.add("paper-room");
+  if(location.hash.startsWith("#school="))return schoolHome();
   if(!route){
     home();
     if(location.hash==="#try"||location.hash==="#new") setup(location.hash==="#try");
@@ -876,7 +997,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
   if(mode==="chair"){
     roomAccess({op:"status",id,device,admin:secret}).then(r=>{
       entryCode=r?.code;
-      if($("#room-number"))$("#room-number").hidden=!entryCode;
+      for(const b of app.querySelectorAll("#room-number,#school-copy"))b.hidden=!entryCode;
     });
   }
   startPolling();

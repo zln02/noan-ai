@@ -1664,7 +1664,7 @@ body.vote-wall>#top,body.vote-wall>#app,body.vote-wall>#ov{display:none}
   /* ---------- resume after reload ---------- */
   function viewResume() {
     status = "🔒 잠김";
-    const requestedRoom = /^#(chair|screen|scan)=/.test(location.hash);
+    const requestedRoom = /^#(chair|screen|scan|school)=/.test(location.hash);
     var root = show('<div class="emblem">' + URN + '</div><div class="kicker">학 생 선 거</div><h1>' + (st.phase === "closed" ? "투표가 마감된 선거입니다" : "투표가 진행 중입니다") + "</h1>" +
       '<p class="lead">이 기기에서 진행하던 선거가 있어요. 계속하려면 이 선거의 선관위 번호를 입력하세요.<br>지금까지의 투표는 그대로 남아 있습니다.</p>' +
       '<div class="row"><button type="button" class="btn big" id="r-go">선관위 번호 입력</button></div>' +
@@ -2942,7 +2942,7 @@ function createVoteScreen(host, onQuit) {
   function validElectionPin(pin) {
     return typeof pin === "string" && /^\d{4,}$/.test(pin);
   }
-  function roomRoute() { return !location.hash || /^#(new|try)$|^#(chair|screen|scan)=/.test(location.hash); }
+  function roomRoute() { return !location.hash || /^#(new|try)$|^#(chair|screen|scan|school)=/.test(location.hash); }
   function openRoom(roster) {
     return window.paperRoom({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qrSvg,boardCall,roster,
       createVoteScreen,printElectionDocument,viewPrintBallots,viewPrintRoster,validElectionPin,paperMark,roles,canShare,scenery,
