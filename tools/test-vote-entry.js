@@ -5,6 +5,12 @@ const {chromium} = require("playwright");
 const base = "https://vote.test/studio/vote/index.html";
 const dir = path.resolve(__dirname, "../studio/vote");
 const errors = [];
+const fs = require("node:fs");
+const cache = fs.readFileSync(path.resolve(dir,"../sw.js"),"utf8");
+const offline = fs.readFileSync(path.resolve(dir,"../offline.js"),"utf8");
+assert.equal(offline.match(/expectedVersion = '([^']+)'/)[1],cache.match(/CACHE_VERSION = '([^']+)'/)[1]);
+assert.ok(cache.includes("'vote/desk.css'"));
+assert.ok(fs.readFileSync(path.resolve(dir,"../index.html"),"utf8").includes('id="student-election"'));
 
 async function open(browser, width, reducedMotion="reduce") {
   const page = await browser.newPage({
@@ -26,6 +32,9 @@ async function open(browser, width, reducedMotion="reduce") {
 
 async function paper(page) {
   await page.goto(base);
+  assert.equal(await page.getAttribute(".studio-back","href"), "../index.html#student-election");
+  await page.waitForFunction(()=>document.querySelector(".preview img")?.naturalWidth>0);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.click('a[href="#electronic"]');
   await page.waitForSelector('#s-title');
   assert.equal(await page.locator('#s-kind-p').count(), 0, "Do not ask the mode twice");

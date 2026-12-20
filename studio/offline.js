@@ -14,11 +14,11 @@
   }
   var workerURL = new URL('sw.js', source);
   var scopeURL = new URL('./', workerURL);
-  var expectedVersion = 'noan-studio-v61';
+  var expectedVersion = 'noan-studio-v70';
   var registration = navigator.serviceWorker.register(workerURL.href, {scope: scopeURL.href});
-  registration.catch(function () {
+  function registrationFailed() {
     show('오프라인 저장 준비에 실패했어요. 인터넷 연결을 확인한 뒤 다시 열어 주세요.');
-  });
+  }
 
   function check(reg) {
     return new Promise(function (resolve, reject) {
@@ -62,15 +62,19 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) refreshWhenSafe(); });
   setInterval(refreshWhenSafe, 2000);
   registration.then(function (reg) {
+    if (!reg) return registrationFailed();
     if (navigator.onLine && reg.update) reg.update().catch(function () {});
-  });
+  }, registrationFailed);
 
   if (!button) return;
   button.addEventListener('click', function () {
     button.disabled = true;
     show('게임 5종과 화면·음악·그림을 이 태블릿에 저장하는 중이에요…');
     registration
-      .then(function (reg) { return reg.update ? reg.update().catch(function () { return reg; }) : reg; })
+      .then(function (reg) {
+        if (!reg) throw new Error('worker-unavailable');
+        return reg.update ? reg.update().catch(function () { return reg; }) : reg;
+      })
       .then(function () { return navigator.serviceWorker.ready; })
       .then(function (reg) { return prepareCurrent(reg, 0); })
       .then(function (result) {

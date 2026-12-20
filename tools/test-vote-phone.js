@@ -98,6 +98,12 @@ async function check(page,name){
     }
     assert.equal(await helper.locator(".device-links,#decision,#start").count(),0);
     await phone.bringToFront();
+    const startButton=await phone.locator("#start button").boundingBox();
+    assert.ok(startButton.y+startButton.height<=phone.viewportSize().height, "start fits first phone screen");
+    const papersBefore=await phone.inputValue("#start [name=papers]");
+    await phone.fill("#start [name=papers]","1");
+    assert.ok(await phone.isDisabled("#start button"));
+    await phone.fill("#start [name=papers]",papersBefore);
     await phone.check("#start input[type=checkbox]");
     await phone.tap("#start button");
     await phone.waitForSelector(act("a"));
@@ -149,6 +155,8 @@ async function check(page,name){
     assert.equal(election.phase,"review");
     assert.equal(await screen.locator("[data-win]").count(),0);
     await phone.fill("#decision input[name=pin]",pin);
+    await phone.press("#decision input[name=pin]","Enter");
+    assert.equal(election.phase,"review","closing the keyboard must not publish the result");
     await phone.tap("#decision button");
     await phone.waitForSelector(act("certificates"));
     await screen.bringToFront();

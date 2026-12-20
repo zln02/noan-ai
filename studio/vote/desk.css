@@ -1,0 +1,119 @@
+/* Operator screens only. The projected rink and printed forms keep their own layout. */
+@media screen {
+  .paper-room .pr .studio-back,
+  .paper-room .pr .brand {min-height:44px;display:inline-flex;align-items:center;gap:7px}
+  .pr .studio-back svg {width:20px;height:20px}
+  .pr #signal {flex:none}
+  .pr :is(input,select) {font-size:17px}
+  .pr #roster-status:empty {display:none}
+  .pr #roster-status {color:#076649;font-weight:700}
+  .pr .entry-role {display:flex;align-items:center;gap:12px}
+  .pr .entry-role svg {width:46px;height:46px;margin:0;background:#edf4ff;padding:10px;border-radius:14px;color:#154ac3}
+  .pr #entry p {margin:16px 0 22px}
+  .pr #entry input, .pr #decision input[type=password] {font-size:20px;letter-spacing:.1em}
+  .pr #entry input::placeholder,.pr #decision input::placeholder {letter-spacing:-.03em;font-size:16px}
+
+  /* The only preview contains the exact scene used in the broadcast. */
+  .paper-room .pr.home .welcome {display:block;margin:4px 0 22px}
+  .paper-room .pr.home .preview {display:flex;align-items:stretch;background:#091939;color:white}
+  .paper-room .pr.home .preview img {margin-left:auto;width:63%;height:auto;object-fit:cover}
+  .paper-room .pr.home .show-title {position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:22px;padding-left:5%;background:linear-gradient(90deg,#091939 24%,#091939 37%,#09193900 52%)}
+  .paper-room .pr.home .show-title h1 {color:white;font-size:clamp(31px,4.15vw,47px);letter-spacing:-.055em;line-height:1.18}
+  .paper-room .pr.home .show-title span {position:static;background:#ffffff18;border:1px solid #fff6;border-radius:32px;min-height:46px;font-size:16px;padding:9px 17px}
+  .paper-room .pr.home .mode {display:grid;grid-template-columns:auto minmax(0,1fr);padding:24px;align-content:stretch}
+  .paper-room .pr.home .mode>span+span {display:flex;flex-direction:column;align-items:flex-start;height:100%}
+  .paper-room .pr.home .mode em {margin-bottom:20px}
+  .paper-room .pr.home .mode b {margin-top:auto}
+  .paper-room .pr.home .modes {margin-bottom:20px}
+  .pr.home .phone-hint,.pr.home .home-tools {display:flex;gap:14px;align-items:center;justify-content:space-between}
+  .pr.home .phone-hint {justify-content:start;border-block:1px solid var(--rule);padding:20px 6px}
+  .pr.home .phone-hint svg {width:32px;height:32px;margin:0;flex:none;color:#304769}
+  .pr.home .phone-hint h2 {font-size:18px}
+  .pr.home .phone-hint p {margin:4px 0 0}
+  .pr.home .home-tools {padding-top:14px;flex-wrap:wrap;font-size:16px;color:#344867}
+  .pr.home .home-tools a {display:inline-flex;align-items:center;min-height:44px}
+  .pr.home details.history {padding:0 14px 10px}
+  .pr.home details.history:not([open]) {padding-bottom:0}
+  .pr.home .history summary {padding-block:14px}
+
+  /* Desktop pairs the print and connection tasks. Phones start with the actual count. */
+  .paper-room .pr .prep-column {display:grid;min-width:0;gap:16px}
+  .paper-room .pr .desk-start .prep-print .paper-files {padding:0;margin:0;border:0}
+  .paper-room .pr .desk-start .team-check p {margin:0 0 10px}
+  .paper-room .pr .desk-start .team-check .lineup {margin:0}
+  .paper-room .pr .team-check .lineup+.lineup {margin-top:10px}
+  .paper-room .pr .desk-start .connect-desk #start {margin:0;padding:22px;border:1px solid var(--rule)}
+  .paper-room .pr .desk-start #start .start-note {font-size:15px;text-align:center;margin:10px 0 0}
+  .paper-room .pr main .links [data-act=copy-screen] {grid-column:auto;box-shadow:inset 0 0 0 1px #bbcdf0;background:white;color:#164bc1}
+  .paper-room .pr .prep-connect .device-links {margin-top:10px}
+  .paper-room .pr .prep-connect .device-links button {padding:12px 6px}
+  .paper-room .pr main .tally .tally-row .plus em {padding:6px 10px;background:var(--accent);border-radius:10px;color:#fff;font-size:18px;font-weight:850;line-height:1.28;letter-spacing:0}
+  .paper-room .pr main .tally .tally-row .plus b {font-size:clamp(21px,2.1vw,26px);font-weight:850}
+  .paper-room .pr main .tally .tally-row .minus:enabled {background:white;color:#344964;border:1px solid #9facc2}
+  .paper-room .pr main .tally .tally-row .plus:disabled em {opacity:.5}
+  .paper-room .pr main .tally .tally-row .plus .candidate-line>span>small {font-size:clamp(13px,1.2vw,15px);color:#344863}
+  .paper-room .pr main .tally .tally-row .plus .candidate-line>span>span {font-size:clamp(17px,1.45vw,20px)}
+  .pr .tally #total {font-size:20px}
+  .pr .tally .tap-help {font-size:15px}
+  .paper-room .pr main .tally .ack:not(.saved) {color:#304766}
+  .pr main .result-check #decision .check {margin-top:12px}
+  .pr .result-check #decision p {font-size:15px}
+  .pr .result-check h1 {margin-top:6px}
+  .pr .result-check #decision button {scroll-margin-bottom:18px}
+  .pr .sheet .team label {min-width:0}
+  .pr .history a {min-height:44px}
+  .pr .team-check .lineup:last-child {margin-bottom:0}
+  .pr .result-check .lineup strong {font-variant-numeric:tabular-nums}
+  .pr .result-check .paper-proof dd {font-weight:800}
+  .pr .result-check [data-act=reopen] {color:#25456e}
+}
+@media screen and (max-width:939px) {
+  .paper-room .pr .desk-start .prep-column {display:contents}
+  .paper-room .pr .desk-start {gap:12px}
+  .paper-room .pr .desk-start .team-check {order:1}
+  .paper-room .pr .desk-start .connect-desk #start {order:2;width:100%;padding:16px}
+  .paper-room .pr .desk-start .prep-connect {order:3}
+  .paper-room .pr .desk-start .prep-print {order:4}
+  .paper-room .pr main .desk-start .team-check {padding:10px 14px 14px}
+  .paper-room .pr .desk-start .team-check .lineup {padding:9px 6px 10px}
+  .paper-room .pr .desk-start .team-check .barline h1 {font-size:21px}
+  .paper-room .pr .desk-start .team-check .lineup+.lineup {margin-top:8px}
+  .paper-room .pr .desk-start .team-check p {margin-bottom:6px}
+  .paper-room .pr .desk-start .team-check .lineup>div {padding-bottom:5px}
+  .paper-room .pr .desk-start #start .pair {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .paper-room .pr .desk-start #start .pair label {min-width:0}
+}
+@media screen and (max-width:760px) {
+  .paper-room .pr.home .welcome {margin:0 0 14px}
+  .paper-room .pr.home .preview {flex-direction:column;border-radius:18px}
+  .paper-room .pr.home .preview img {width:100%;height:auto}
+  .paper-room .pr.home .show-title {position:static;display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:6px;padding:6px 14px;background:none}
+  .paper-room .pr.home .show-title h1 {font-size:clamp(18px,5vw,25px)}
+  .paper-room .pr.home .show-title span {padding:0;min-height:42px;background:none;border:none;font-size:15px;gap:6px}
+  .paper-room .pr.home .show-title .play {height:18px;width:18px}
+  .paper-room .pr.home .modes {grid-template-columns:1fr;gap:12px;margin-bottom:14px}
+  .paper-room .pr.home .mode {padding:18px 16px;gap:12px}
+  .paper-room .pr.home .mode em {margin-bottom:14px}
+  .paper-room .pr.home .mode b {text-align:center;min-height:44px}
+  .pr.home .phone-hint {padding:15px 5px;align-items:start;gap:10px}
+  .pr.home .phone-hint svg {width:24px;height:24px}
+  .pr.home .home-tools {gap:5px;font-size:15px}
+  .pr.home .home-tools .try-link {padding:8px 11px}
+  .paper-room .pr main .result-check {padding:15px}
+  .paper-room .pr main .result-check .lineup {padding:10px 6px;margin:9px 0}
+  .pr main .result-check .lineup>div {padding-bottom:4px}
+  .pr .result-check .paper-proof {margin:8px 0}
+  .pr .result-check #decision p {margin:8px 0}
+  .paper-room .pr main .tally .tally-row .plus em {padding:5px 7px;font-size:17px}
+  .paper-room .pr main .tally .tally-row .plus {gap:8px;padding:10px}
+  .paper-room .pr main .tally .tally-row .plus .candidate-line>span>small {min-height:0}
+  .paper-room .pr main .tally .tally-row .minus {font-size:19px;padding-inline:3px}
+}
+@media screen and (max-width:365px) {
+  .paper-room .pr.home .mode {padding:15px 12px;gap:8px}
+  .paper-room .pr.home .show-title {padding-inline:10px}
+  .paper-room .pr.home .mode b {padding-inline:10px}
+  .paper-room .pr .desk-start .connect-desk #start {padding:12px}
+  .paper-room .pr main .tally .tally-row .plus {gap:5px;padding-inline:6px}
+  .paper-room .pr main .tally .tally-row .plus .candidate-line>span>small {min-height:2.52em;display:grid;align-items:center}
+}

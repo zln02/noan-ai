@@ -1,6 +1,6 @@
 /* Offline bundle for the five tools that can run without a server.
    Bump CACHE_VERSION whenever the bundled pages or assets change. */
-var CACHE_VERSION = 'noan-studio-v69';
+var CACHE_VERSION = 'noan-studio-v70';
 var CACHE_PREFIX = 'noan-studio-';
 var FILES = [
   'index.html',
@@ -27,6 +27,7 @@ var FILES = [
   'math/index.html',
   'vote/index.html',
   'vote/room.css',
+  'vote/desk.css',
   'vote/election-docs.css',
   'vote/track/preview.jpg',
   'vote/track/racer-1.webp',
@@ -63,7 +64,6 @@ var FILES = [
   'thumbs/dokdo.webp',
   'thumbs/math.webp',
   'thumbs/quiz.webp',
-  'thumbs/vote.webp',
   '../shared/tokens.css',
   '../shared/site.css',
   '../shared/portal.css',
