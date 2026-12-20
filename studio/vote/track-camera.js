@@ -93,6 +93,7 @@ window.createIceTrack = function ($stage) {
     // Give both teams a single bow on the applause cue; the final tally stays on screen.
     const curtain = mode === 'win' && !paused && age >= 8 && age < 13.2;
     if (curtain) shot = 'front';
+    $stage.toggleAttribute('data-curtain', curtain);
     const change = shot !== previousShot;
     if (change) {
       if (previousShot && !paused && mode === 'counting' && c && left > 0 && t - lastCut > 1.5) {
@@ -100,7 +101,6 @@ window.createIceTrack = function ($stage) {
       }
       if (curtain || (previousShot === 'front' && shot === 'podium' && age >= 13.2))
         cut('glide',t,leader);
-      $stage.toggleAttribute('data-curtain',curtain);
       $stage.dataset.shot = shot;
       previousShot = shot;
       lastEvent = t;
@@ -291,9 +291,13 @@ window.createIceTrack = function ($stage) {
     }
     const lift = chase && go ? 1.6 * rig.bend - rig.drive : 0;
     backdrop.style.transform = rig.zoom === 1 ? '' : 'translate(' + rig.pan + '%, ' + lift + '%) scale(' + rig.zoom + ')';
+    // Push out of the bend with the leading skate. Keep both sides of a tie
+    // at equal distance and never change the position of the score strip.
+    rig.focal = !paused && go && (chase || shot === 'rail' || shot === 'approach') ? 2400 : 0;
     rig.positions = positions;
     for (let i = 0; i < 2; i++) {
       const p = positions[i];
+      p.depth = rig.focal ? (p.y - 450) * 1.68 + rig.drive * 108 : 0;
       p.winner = shot === 'podium' && i === leader;
       p.pace = pace;
       p.energy = go * racers[i].energy;
@@ -312,7 +316,7 @@ window.createIceTrack = function ($stage) {
     }
     c.stroke();
   }
-  // Project the heel through the shoe, base and orthographic camera
+  // Project the heel through the shoe, base and active camera
   // rotations in arena.js. A lifted skate leaves a weaker trace on the ice.
   function blade(rig, r, i, foot) {
     const wave = sin(r.phase), strength = rig.power * r.pace;
@@ -325,10 +329,14 @@ window.createIceTrack = function ($stage) {
       lateral = foot * (15 + max(-push, 0) * 24) + lean * (16 * wave - lift * 42) - 21 * sin(toe),
       along = 23 * push + lift * 9 - 21 * cos(toe) * cos(0.45 * lift),
       dx = lateral * cos(heading) + along * sin(heading),
-      dy = (along * cos(heading) - lateral * sin(heading)) * sin(rig.pitch);
+      z = along * cos(heading) - lateral * sin(heading),
+      dy = z * sin(rig.pitch),
+      dz = z * cos(rig.pitch) * r.size,
+      near = rig.focal ? 1 / (rig.focal - r.depth - dz) : 0,
+      scale = near ? rig.focal * near : 1;
     return {
-      x: r.x + (dx * cos(rig.roll) - dy * sin(rig.roll)) * r.size,
-      y: r.y + (dy * cos(rig.roll) + dx * sin(rig.roll)) * r.size,
+      x: r.x + (dx * cos(rig.roll) - dy * sin(rig.roll)) * r.size * scale + (r.x - 800) * dz * near,
+      y: r.y + (dy * cos(rig.roll) + dx * sin(rig.roll)) * r.size * scale + (r.y - 450) * dz * near,
       weight: 1 - 0.86 * clamp(lift * 1.9),
     };
   }
@@ -397,6 +405,45 @@ window.createIceTrack = function ($stage) {
         g.lineTo(-back + z, -h - z * 0.4);
       }
       g.fill();
+    }
+    g.restore();
+  }
+  // Inset ice markings sweep from the far boards to the lens. Project the
+  // curves and their short inlaid dashes from a common point on the horizon.
+  function edgeLines(rig, horizon) {
+    const corner = rig.shot !== 'approach';
+    const centre = 800 + rig.pan * 21;
+    const bend = corner ? 405 + rig.drive * 165 : 0;
+    const x = (side, u) => centre + side * (72 + 1040 * u) + bend * u * (1 - 2 * u);
+    g.save();
+    g.globalCompositeOperation = 'screen';
+    const glint = g.createLinearGradient(0, horizon, 0, 600);
+    glint.addColorStop(0, '#c2faff00');
+    glint.addColorStop(.37, '#cdffff6e');
+    glint.addColorStop(1, '#ffffffed');
+    g.fillStyle = glint;
+    for (const side of [-1, 1]) {
+      g.beginPath();
+      const first = x(side, 0);
+      const mid = first + (side * 1040 + bend) / 2;
+      g.moveTo(first, horizon);
+      g.quadraticCurveTo(mid, horizon + 182, x(side, 1), horizon + 364);
+      g.lineTo(x(side, 1) + 10, horizon + 364);
+      g.quadraticCurveTo(mid + 4, horizon + 182, first, horizon);
+      g.fill();
+      for (let j = 0; j < 10; j++) {
+        const phase = frac(travel * .64 + j / 10);
+        const u = phase / (4 - 3 * phase);
+        const v = min(1, u + .009 + u * .064);
+        const a = x(side, u) - side * u * 64, b = x(side, v) - side * v * 64;
+        const top = horizon + 364 * u, bottom = horizon + 364 * v;
+        g.beginPath();
+        g.moveTo(a, top);
+        g.lineTo(b, bottom);
+        g.lineTo(b + v * 29, bottom);
+        g.lineTo(a + u * 29, top);
+        g.fill();
+      }
     }
     g.restore();
   }
@@ -632,6 +679,7 @@ window.createIceTrack = function ($stage) {
         // A low tracking camera sees ice scratches slide faster in the
         // foreground. Draw each depth band as one stroke.
         const horizon = chasing ? 247 + 27 * rig.bend - 21 * rig.drive : 267;
+        if (rig.focal) edgeLines(rig, horizon);
         const speed = chasing ? 1.1 + rig.drive * 0.64 - rig.bend * 0.54 : 1;
         for (let layer = 0; layer < 3; layer++) {
           g.beginPath();
@@ -723,6 +771,23 @@ window.createIceTrack = function ($stage) {
       g.fillRect(890, 0, 605, 590);
       if (enabled()) for (let i = 0; i < 5; i++) firework(t, i, rig.age);
       g.restore();
+      // Concentric reflections run across the ice once at the medal reveal.
+      if (enabled() && rig.age < 2.2) {
+        g.save();
+        g.translate(1190, 534);
+        g.scale(1, .16);
+        for (let j = 0; j < 3; j++) {
+          const u = clamp((rig.age - .23 * j) / 1.62);
+          if (!u || u === 1) continue;
+          g.globalAlpha = .82 * (1 - u) * sin(PI * min(1, u * 3));
+          g.strokeStyle = j === 1 ? '#ffcc63' : '#fff6d1';
+          g.lineWidth = 10 * (1 - u) + 2;
+          g.beginPath();
+          g.ellipse(0, 0, 230 + 425 * ease(u), 212 + 190 * ease(u), 0, 0, 2 * PI);
+          g.stroke();
+        }
+        g.restore();
+      }
       laurels(rig.age);
     }
     if (!stop && enabled()) {

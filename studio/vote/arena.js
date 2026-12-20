@@ -1,4 +1,4 @@
-/* Orthographic rink. No ballots or candidate names enter the WebGL scene. */
+/* Flat cameras for the scoreboard views, perspective for the moving cameras. No ballots or candidate names enter the WebGL scene. */
 window.createRacers = function (T, canvas, numbers) {
   'use strict';
   const { sin, cos, PI, abs, min, max } = Math;
@@ -7,7 +7,10 @@ window.createRacers = function (T, canvas, numbers) {
   const r = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   r.outputEncoding = T.sRGBEncoding;
   const scene = new T.Scene(),
-    camera = new T.OrthographicCamera(-800, 800, 450, -450, 1, 5000);
+    flat = new T.OrthographicCamera(-800, 800, 450, -450, 1, 5000),
+    // At the rink centre both lenses frame exactly the same 1600 × 900 area.
+    track = new T.PerspectiveCamera(2 * Math.atan(450 / 2400) * 180 / PI, 16 / 9, 1, 5000);
+  let camera = flat;
   camera.position.set(0, 465, 2400);
   camera.lookAt(0, 0, 0);
   const world = new T.Group();
@@ -15,6 +18,7 @@ window.createRacers = function (T, canvas, numbers) {
   const aim = new T.Vector3(),
     look = new T.Quaternion();
   function cameraRig(a) {
+    camera = a.focal ? track : flat;
     const pitch = a.pitch,
       yaw = a.yaw;
     camera.position.set(2400 * sin(yaw) * cos(pitch), 2400 * sin(pitch), 2400 * cos(yaw) * cos(pitch));
@@ -23,7 +27,9 @@ window.createRacers = function (T, canvas, numbers) {
     look.copy(camera.quaternion);
   }
   function pin(obj, x, y, depth) {
-    aim.set(x - 800, 450 - y, depth).applyQuaternion(look);
+    // Back-project the skate anchor so the boots stay on the scoring marks.
+    const k = camera === track ? 1 - depth / 2400 : 1;
+    aim.set((x - 800) * k, (450 - y) * k, depth).applyQuaternion(look);
     obj.position.copy(aim);
   }
   scene.add(new T.HemisphereLight(0xeaf5ff, 0x83b8ea, 0.49));
@@ -91,7 +97,7 @@ window.createRacers = function (T, canvas, numbers) {
         shader.fragmentShader = 'uniform sampler2D grain; varying vec2 fabricUV;\n' + shader.fragmentShader;
       }
       const detail = glossy ? `
-        vec3 ray = reflect(vec3(0.,0.,-1.), normal);
+        vec3 ray = reflect(-eyeRay, normal);
         float line = abs(ray.y - .53 + .13 * ray.x);
         float strip = (1. - smoothstep(.012,.105,line)) * smoothstep(.10,.58,ray.x * ray.x);
         float soft = 1. - smoothstep(.04,.46,abs(ray.y-.55));
@@ -104,7 +110,8 @@ window.createRacers = function (T, canvas, numbers) {
         paint += vec3(.43,.64,.93) * edge * (.26 + .36*fibre);
       ` : 'paint += vec3(.14,.23,.4) * edge;';
       shader.fragmentShader = shader.fragmentShader.replace(output, `
-        float edge = pow(1. - clamp(normal.z,0.,1.), 2.75);
+        vec3 eyeRay = isOrthographic ? vec3(0.,0.,1.) : normalize(vViewPosition);
+        float edge = pow(1. - clamp(dot(normal, eyeRay),0.,1.), 2.75);
         vec3 paint = outgoingLight;
         ${detail}
         gl_FragColor = vec4(paint, diffuseColor.a);
@@ -379,7 +386,7 @@ window.createRacers = function (T, canvas, numbers) {
         face = rig.face;
       const bob = winner ? 1.7 * sin(3 * t) : pace * (1.15 - glide * 3.2);
       const transfer = sin(u - .34) * strength;
-      pin(base, x, y - jump * 19 * size, rig.shot === 'chase' ? (y - 450) * 1.48 : i * 12);
+      pin(base, x, y - jump * 19 * size, rig.focal ? rig.positions[i].depth : i * 12);
       base.rotation.order = 'YXZ';
       base.rotation.y = winner ? 0.04 * sin(t * 3) : face + wave * 0.082 * strength;
       base.scale.setScalar(size);
@@ -388,7 +395,8 @@ window.createRacers = function (T, canvas, numbers) {
       head.position.y = 113 + 1.3 * cos(u + .65) * strength + 67 * breath + 3 * surprise;
       pin(shade, x, y + 1, winner ? 52 : -285);
       shade.quaternion.copy(look);
-      shade.scale.set((143 - 46 * jump) * size, (23 + 22 * rig.pitch) * size, 1);
+      const shadow = rig.focal ? size * (rig.focal + 285) / (rig.focal - rig.positions[i].depth) : size;
+      shade.scale.set((143 - 46 * jump) * shadow, (23 + 22 * rig.pitch) * shadow, 1);
       if (winner) {
         pin(holder, x, y, -3);
         holder.scale.setScalar(size);
