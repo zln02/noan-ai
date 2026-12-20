@@ -9,7 +9,14 @@ const base="https://vote.test/studio/vote/index.html";
 const root=path.resolve(__dirname,"..");
 const pin="372184"; // Only the local mock accepts this value.
 const operators=new Map(), errors=[];
-let election,adminKey,helperKey,entry;
+let election,adminKey,helperKey,entry,featured,displayBox;
+function listing(p){
+  if(p.op==="list")return {ok:true,channel:featured||null};
+  if(!featured||featured.tag!==p.tag||p.pin!==pin)return {ok:false,reason:"denied"};
+  if(p.op==="wall")return displayBox;
+  assert.equal(p.op,"chair");
+  return {...lookup({op:"open",pin,code:entry.code}),code:entry.code};
+}
 function lookup(p){
   const denied={ok:false,reason:"denied"};
   if(p.op==="open")return p.pin===pin&&entry?.code===p.code ? {ok:true,salt:entry.salt,box:entry.box}:denied;
@@ -68,11 +75,12 @@ async function open(browser,url,width){
   await page.addInitScript(()=>Object.defineProperty(navigator,"clipboard",{value:{writeText:async v=>{window.saved=v}}}));
   await page.route("**/*",async r=>{
     const req=r.request(), u=new URL(req.url());
-    if(["/rest/v1/rpc/vote_room","/rest/v1/rpc/vote_room_revise","/rest/v1/rpc/vote_room_access"].includes(u.pathname)) {
+    if(["/rest/v1/rpc/vote_room","/rest/v1/rpc/vote_room_revise","/rest/v1/rpc/vote_room_access","/rest/v1/rpc/vote_lobby"].includes(u.pathname)) {
       const headers={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"POST, OPTIONS"};
       headers["access-control-allow-headers"]="authorization,apikey,content-type";
       if(req.method()==="OPTIONS")return r.fulfill({status:204,headers});
       const args=req.postDataJSON().p;
+      if(u.pathname.endsWith("_lobby"))return r.fulfill({json:listing(args),headers});
       if(u.pathname.endsWith("_access"))return r.fulfill({json:lookup(args),headers});
       if(u.pathname.endsWith("_revise"))args.op="revise";
       return r.fulfill({json:reply(args),headers});
@@ -143,6 +151,72 @@ async function check(page,name){
     assert.ok(direct.startsWith(base+"#school="));
     const decoded=Buffer.from(direct.split("=")[1],"base64url").toString("hex");
     assert.equal(decoded,wall.split("=")[1].replace(".","")+entry.code);
+    // Use an isolated featured listing. No candidate names, channel number or
+    // viewer capability belong in the listing, page URL, or browser history.
+    const crypto=require("node:crypto");
+    featured={tag:"b".repeat(32),school:"새봄학교",title:"학생회 임원 선거",phase:"ready",paused:false};
+    const salt="f".repeat(32);
+    const key=crypto.pbkdf2Sync(pin,"paper-entry-v1:"+featured.tag+":"+salt,600000,32,"sha256");
+    const iv=crypto.randomBytes(12), cipher=crypto.createCipheriv("aes-256-gcm",key,iv);
+    const raw=JSON.stringify({id:decoded.slice(0,32),screen:decoded.slice(32,96)});
+    const box=Buffer.concat([iv,cipher.update(raw),cipher.final(),cipher.getAuthTag()]).toString("base64url");
+    displayBox={ok:true,salt,box};
+    for(const width of [1280,390,320]){
+      const home=await open(browser,base,width);
+      await home.waitForSelector("#listing-chair");
+      await check(home,"listing"+width);
+      assert.match(await home.innerText("#listing"),/개표 대기 중/);
+      assert.equal(await home.isVisible("#access"),false);
+      assert.ok(!((await home.innerText("body")).includes(entry.code)));
+      await home.click("#listing-chair");
+      await check(home,"listingPIN"+width);
+      await home.fill("#listing-entry input","9999");
+      await home.press("#listing-entry input","Enter");
+      await home.waitForFunction(()=>document.querySelector("#listing-error")?.textContent.includes("5번"));
+      assert.equal(await home.inputValue("#listing-entry input"),"");
+      await home.fill("#listing-entry input",pin);
+      await home.click("#listing-wall");
+      assert.equal(await home.inputValue("#listing-entry input"),"");
+      const before=operators.size;
+      if(width===1280){
+        await home.fill("#listing-entry input",pin);
+        await home.click("#listing-entry button");
+        await home.waitForSelector("#match");
+        assert.equal(home.url(),base);
+        assert.equal(await home.locator("#start,#access,.lineup,#listing").count(),0);
+        assert.equal(operators.size,before);
+        assert.ok(await home.evaluate(()=>!Object.keys(localStorage).some(k=>k.startsWith("paper."))));
+        await home.click(".vs-exit");
+        await home.waitForSelector("#listing-chair");
+        assert.equal(await home.isVisible("#listing-entry"),false);
+      }else{
+        await home.click("#listing-chair");
+        await home.fill("#listing-entry input",pin);
+        await home.click("#listing-entry button");
+        await home.waitForSelector("#start");
+        assert.equal(home.url(),base);
+        assert.equal(await home.getAttribute("#display","href"),wall);
+        await home.click(act("lock"));
+        await home.waitForSelector("#listing-chair");
+        assert.equal(await home.isVisible("#listing-entry"),false);
+      }
+      await home.close();
+    }
+    const change=await open(browser,base,390);
+    await change.waitForSelector("#listing");
+    const refresh=()=>change.evaluate(()=>window.dispatchEvent(new Event("online")));
+    featured.phase="counting";
+    await refresh();
+    await change.waitForFunction(()=>document.querySelector("#listing-phase").dataset.state==="counting");
+    featured.paused=true;
+    await refresh();
+    await change.waitForFunction(()=>document.querySelector("#listing-phase").dataset.state==="paused");
+    featured=null;
+    await refresh();
+    await change.waitForSelector("#access");
+    assert.ok(await change.isHidden("#listing"));
+    await change.close();
+    console.log("PASS public home, mobile single PIN, wall without devices or keys, phase updates and removal");
     const priorDevices=operators.size;
     const mismatch=await open(browser,base+"#school="+Buffer.from("0".repeat(32)+decoded.slice(32),"hex").toString("base64url"),390);
     await mismatch.click("#school-chair");

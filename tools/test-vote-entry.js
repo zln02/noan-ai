@@ -20,6 +20,12 @@ async function open(browser, width, reducedMotion="reduce") {
   page.on("pageerror", err => errors.push(err.message));
   await page.route("**/*", async route => {
     const url = new URL(route.request().url());
+    if (url.pathname === "/rest/v1/rpc/vote_lobby") {
+      const headers={"access-control-allow-origin":"*","access-control-allow-headers":"authorization,apikey,content-type","access-control-allow-methods":"POST, OPTIONS"};
+      if (route.request().method()==="OPTIONS") return route.fulfill({status:204,headers});
+      assert.deepEqual(route.request().postDataJSON(),{p:{op:"list"}});
+      return route.fulfill({json:{ok:true,channel:null},headers});
+    }
     if (url.origin !== new URL(base).origin || route.request().method() !== "GET") {
       errors.push("Unexpected network call: " + url.pathname);
       return route.abort();

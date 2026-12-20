@@ -341,6 +341,56 @@ def check_access(db):
     print("PASS chair entry, helper isolation, PIN lockout, QR fallback, collisions, expiry and removal")
 
 
+def check_lobby(db):
+    def lobby(op="list", **args):
+        return db.execute("select public.vote_lobby(%s)", (Jsonb(dict(op=op, **args)),)).fetchone()[0]
+
+    assert not db.execute("select has_function_privilege('outsider','public.vote_lobby(jsonb)','execute')").fetchone()[0]
+    for role in ("anon", "authenticated"):
+        assert not db.execute("select has_table_privilege(%s,'private.vote_listing','SELECT, INSERT, UPDATE, DELETE')",
+                              (role,)).fetchone()[0]
+    empty = dict(ok=True, channel=None)
+    denied = dict(ok=False, reason="denied")
+    assert lobby() == empty
+    tag, code = "a"*32, "20510729"
+    for practice in [True,False]:
+        db.execute("set role anon")
+        ok(rpc(db, "create", OWNER, pin=PIN, admin=ADMIN, join=JOIN, labels=LABELS,
+               practice=practice, eligible=5), "ready", EMPTY)
+        desk = dict(salt="a"*32, box="AE__8-"*36)
+        wall = dict(salt="b"*32, box="JL__7-"*34)
+        p = dict(op="register", id=ID, device=OWNER, admin=ADMIN, code=code, **desk)
+        assert db.execute("select public.vote_room_access(%s)",(Jsonb(p),)).fetchone()[0]["ok"]
+        db.execute("reset role")
+        db.execute("insert into private.vote_listing(room,tag,school,title,wall_salt,wall_box) values (%s,%s,%s,%s,%s,%s)",
+                   (ID,tag,"학교","선거",wall["salt"],wall["box"]))
+        db.execute("set role anon")
+        if practice:
+            assert lobby()==empty and lobby("wall",pin=PIN,tag=tag)==denied
+            assert rpc(db, "close", OWNER, version=1, pin=PIN)["ok"]
+            continue
+        assert lobby()==dict(ok=True,channel=dict(tag=tag,school="학교",title="선거",phase="ready",paused=False))
+        assert lobby("register",tag=tag,pin=PIN)==denied
+        assert lobby("chair",tag="a",pin=PIN)==denied
+        assert lobby("wall",tag=tag)==denied
+        assert lobby("wall",tag=tag,pin=PIN)==dict(ok=True,**wall)
+        assert lobby("chair",tag=tag,pin=PIN)==dict(ok=True,code=code,**desk)
+        assert len(rpc(db,"read",OWNER)["devices"])==1
+        for role in ["wall","chair","wall","chair","wall"]:
+            assert lobby(role,tag=tag,pin=WRONG)==denied
+        assert lobby("chair",tag=tag,pin=PIN)==denied
+        assert lobby("wall",tag=tag,pin=PIN)==denied
+        assert db.execute("select public.vote_room_access(%s)",(Jsonb(dict(op="open",code=code,pin=PIN)),)).fetchone()[0]==denied
+        db.execute("reset role")
+        db.execute("update private.vote_room set phase='counting',paused=true")
+        assert lobby()["channel"]["paused"] and lobby()["channel"]["phase"]=="counting"
+        db.execute("update private.vote_room set expires_at=now()-interval '1 minute'")
+        assert lobby()==empty and lobby("chair",tag=tag,pin=PIN)==denied
+    db.execute("truncate private.vote_room cascade")
+    assert lobby()==empty
+    print("PASS featured room isolation, wall vs chair, shared lockout, practice, expiry, cascade")
+
+
 def check(uri):
     with connect(uri) as db:
         LIVE["install"](db)
@@ -349,6 +399,8 @@ def check(uri):
         check_pin_upgrade(db)
         db.execute((MIGRATION.parent / "20261220161000_vote_room_access.sql").read_text())
         check_access(db)
+        db.execute((MIGRATION.parent / "20261220165500_vote_lobby.sql").read_text())
+        check_lobby(db)
         db.execute((MIGRATION.parent / "20261220154500_vote_room_revise.sql").read_text())
         db.execute("set role anon")
         check_revision(db, uri)
