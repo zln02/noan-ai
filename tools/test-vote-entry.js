@@ -38,6 +38,7 @@ async function open(browser, width, reducedMotion="reduce") {
 
 async function paper(page) {
   await page.goto(base);
+  assert.equal(await page.getAttribute(".speech-link","href"), "speech.html");
   assert.equal(await page.getAttribute(".studio-back","href"), "../index.html#student-election");
   await page.waitForFunction(()=>document.querySelector(".preview img")?.naturalWidth>0);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -140,6 +141,7 @@ async function broadcast(browser) {
   assert.equal(await page.textContent("#confirm strong"), "선관위 최종 확인 중");
   assert.equal(await page.textContent("#flag"), "");
   assert.ok(await page.locator("#audit-art").isVisible());
+  assert.equal(await page.textContent("#result"), "");
   assert.equal(await page.textContent("#count"), "개표 63 / 63장");
   assert.ok(await page.isHidden("#match"));
   assert.equal(await page.evaluate(() => document.getElementById("wipe").getAnimations({subtree:true}).length), 0);
@@ -150,12 +152,17 @@ async function broadcast(browser) {
   assert.equal(await page.textContent(".air-caption span"),"학생회 임원 선거 결과입니다.");
   assert.ok((await page.textContent(".studio-credit")).includes("CLOVA Dubbing"));
   assert.equal(await page.textContent("#confirm strong"), "선관위 확인 완료");
+  assert.equal(await page.textContent("#result"), "");
   assert.equal(await page.locator(".lane-num").count(), 0);
   await page.waitForSelector(".tv-victory");
   assert.equal(await page.locator("#wipe").getAttribute("data-cut"), "gold");
   assert.match(await page.innerText(".tv-victory h1"), /기호 2번 팀 당선/);
   assert.deepEqual(await page.locator(".champions strong").allTextContents(), ["구름","바람","하늘"]);
   assert.match(await page.textContent("#result"), /무효 1표/);
+  assert.deepEqual(await page.locator("#result .tally-team strong").allTextContents(), ["30표","32표"]);
+  assert.deepEqual(await page.locator("#result .tally-team em").allTextContents(), ["48.4%","51.6%"]);
+  assert.equal(await page.textContent("#result .elected b"), "기호 2번");
+  assert.match(await page.textContent("#result .tally-total"), /총 63장유효 62표/);
   await page.context().close();
 }
 

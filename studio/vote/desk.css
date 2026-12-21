@@ -290,3 +290,20 @@
     .pr #listing-picker:not([hidden]) {grid-template-columns:minmax(0,1fr);gap:7px;padding:14px;font-size:16px}
   }
 }
+
+@media screen {
+  .paper-room .pr.home .speech-link {
+    display:flex;align-items:center;gap:10px;min-height:54px;margin:6px 0 18px;
+    padding:10px 16px;border:1px solid #d4c5ac;border-radius:13px;
+    font-weight:800;font-size:17px;background:#fffaf1;color:#3b2c17;text-decoration:none;
+  }
+  .paper-room .pr.home .speech-link:hover {background:#f7ecd9}
+  .pr.home .speech-link svg {width:23px;height:23px;flex:none;margin:0}
+  .pr.home .speech-link small {margin-left:auto;color:#6d532c;font-size:15px;font-weight:700}
+  .pr.home .speech-link b {font-size:20px;margin-left:2px}
+  @media (max-width:430px) {
+    .paper-room .pr.home .speech-link {font-size:16px;gap:7px;padding:9px 10px}
+    .pr.home .speech-link small {font-size:13px}
+    .pr.home .speech-link svg {display:none}
+  }
+}

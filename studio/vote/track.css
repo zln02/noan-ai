@@ -1154,3 +1154,32 @@
 }
 @keyframes title-settle {from {opacity:0;scale:.89;translate:0 .85cqw} to {opacity:1;scale:1;translate:0 0}}
 @keyframes twinkle {0%,65%,100% {scale:.83} 78% {scale:1.05} 92%,100% {rotate:90deg}}
+
+/* The lower third stays up during both the podium and the closing bow. */
+#stage[data-win] #band {height:33%;grid-template-rows:65% 35%}
+#stage[data-win] #result {
+  display:grid;grid-template-columns:1fr 1fr 24%;padding:0 1.1cqw;gap:0;
+  color:#fffcf4;background:#19191c;letter-spacing:-.025em;
+}
+#result .tally-team {
+  display:flex;align-items:center;justify-content:center;gap:1.14cqw;
+  font-size:2.05cqw;height:68%;
+}
+#result .tally-team + div {border-left:.12cqw solid #ffffff52}
+#result .tally-team b {color:#eee9de;font-weight:700}
+#stage #result .tally-team strong {font-size:3.16cqw;color:white;letter-spacing:-.04em}
+#result .tally-team em {font-size:2.61cqw;font-style:normal;font-weight:900}
+#result .tally-team.elected em,#stage #result .elected strong {color:#ffda86}
+#result .tally-team small {
+  font-size:1.62cqw;letter-spacing:0;background:#ffdf9f;color:#38220e;
+  padding:.32cqw .44cqw;border-radius:.28cqw;
+}
+#result .tally-total {text-align:center;display:grid;gap:.32cqw}
+#result .tally-total b {font-size:2.16cqw;color:white}
+#result .tally-total small {font-size:1.58cqw;font-weight:700;color:#ebdfc9}
+
+/* Five-digit totals and two-digit team numbers must also fit at 4:3. */
+#stage[data-win] #result.compact .tally-team {gap:.64cqw;font-size:1.79cqw}
+#stage[data-win] #result.compact .tally-team strong {font-size:2.56cqw}
+#stage[data-win] #result.compact .tally-team em {font-size:2.15cqw}
+#stage[data-win] #result.compact .tally-total small {font-size:1.32cqw}

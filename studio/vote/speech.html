@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#090817">
+<title>2027학년도 노안중학교 학생자치회 임원 선거</title>
+<link rel="icon" href="../../assets/noan-ai-icon-32.png">
+<link rel="preload" href="track/Black.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Winter;src:url(track/Black.woff2) format('woff2');font-weight:900;font-display:swap}
+@font-face{font-family:Winter;src:url(track/Bold.woff2) format('woff2');font-weight:700;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:#08071a;color:white;overflow:hidden;font-family:Winter,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;user-select:none}
+main{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 78%,#203d86,#08071a 82%);cursor:pointer;overflow:hidden}
+main::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0b061fb8,transparent 62%),url(winter-night.jpg) center bottom/cover no-repeat}
+main::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 64% 40% at 50% 36%,#18052559,transparent),linear-gradient(0deg,#190b2126,transparent 20%);pointer-events:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#snow{z-index:3}
+header{position:absolute;z-index:2;top:36.5%;left:50%;width:100%;transform:translate(-50%,-50%);text-align:center;font-size:min(1vw,1.92vh)}
+.seal{width:5em;height:5em;display:block;margin:0 auto 1.55em;color:#ffdc8a;filter:drop-shadow(0 0 .7em #ffa041aa)}
+p{margin:0;display:flex;align-items:center;justify-content:center;gap:2.1em;color:#fff1c4;text-shadow:0 .15em .65em #27101e}
+p span{font-weight:700;font-size:3.63em;letter-spacing:.075em}
+p::before,p::after{content:"";width:10em;height:.12em;background:linear-gradient(90deg,transparent,#f3cc7f);box-shadow:.28em 0 .43em -.08em #ffeab9}
+p::after{transform:rotate(180deg)}
+h1{margin:1.38em 0 0;font-size:1em;line-height:1.13;white-space:nowrap;font-weight:900;word-spacing:1.22em;filter:drop-shadow(0 .19em 0 #5a4436) drop-shadow(0 .36em 0 #211731) drop-shadow(0 .56em 1em #07071dd9)}
+h1 span{display:inline-block;font-size:10.05em;letter-spacing:-.037em;color:#fffcf4;padding-right:.06em}
+h1 span:last-child{color:#ffe096}
+@supports ((background-clip:text) or (-webkit-background-clip:text)){
+ h1 span{background-image:linear-gradient(111deg,transparent 41%,#fff 50%,transparent 58%),linear-gradient(#fff 11%,#fffcf1 47%,#e6dcdb 79%,#fffffa 94%);background-position:100% 50%,center;background-size:280% 100%,100% 100%;background-clip:text;-webkit-background-clip:text;color:transparent}
+ h1 span:last-child{background-image:linear-gradient(111deg,transparent 41%,#fffbe7 50%,transparent 58%),linear-gradient(#fff6cf 8%,#ffe8aa 38%,#ffcb67 76%,#fff5bc 96%)}
+}
+.ornament{margin:2.25em auto 0;position:relative;width:45em;height:1.7em;background:linear-gradient(90deg,transparent,#ffdb8d 40%,transparent 47% 53%,#ffdb8d 60%,transparent) center/100% .12em no-repeat}
+.ornament::after{content:"";position:absolute;inset:0;margin:auto;width:1.65em;height:1.65em;background:#ffe3a4;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
+nav{position:fixed;bottom:max(15px,env(safe-area-inset-bottom));right:18px;display:flex;gap:8px;z-index:5;transition:opacity .28s}
+button,a{background:#161323ed;color:white;font:700 16px Winter,sans-serif;text-decoration:none;border:1px solid #ffffff61;border-radius:10px;padding:0 16px;min-height:46px;display:grid;place-items:center;cursor:pointer}
+button[hidden]{display:none}
+button:hover,a:hover,button:focus-visible,a:focus-visible{background:#ffdf97;color:#20182c}
+body.idle nav:not(:focus-within){opacity:0;pointer-events:none}
+body.idle main{cursor:none}
+@media(max-aspect-ratio:1/1){
+ header{font-size:1.52vw;top:38%}
+ h1{line-height:1.09;white-space:normal}
+ h1 span{display:block;font-size:11.6em}
+ .seal{width:7.3em;height:7.3em;margin-bottom:2.8em}
+ p span{font-size:4.25em}
+ p::before,p::after{width:4.2em}
+ nav{right:0;left:0;justify-content:center;gap:5px}
+ button,a{padding:0 10px;font-size:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .seal{animation:stamp 1.15s cubic-bezier(.2,.8,.2,1) both}
+ p span{animation:school 1.55s cubic-bezier(.19,.75,.18,1) both}
+ h1 span{animation:arrive 1.3s cubic-bezier(.19,.82,.2,1) both,shine 12s ease-in-out infinite 1.4s}
+ h1 span:nth-child(2){animation-delay:.14s,1.82s}
+ h1 span:nth-child(3){animation-delay:.26s,2.05s}
+ .ornament{animation:trace 1.35s .5s ease-out both}
+}
+body.still header *{animation:none}
+body.resumed header :is(.seal,p span,.ornament){animation:none}
+body.resumed:not(.still) header h1 span{animation-name:shine;animation-duration:12s;animation-delay:0s;animation-iteration-count:infinite}
+@keyframes stamp{from{transform:scale(1.6) rotate(-24deg);opacity:0}}
+@keyframes arrive{from{transform:perspective(5em) rotateX(-40deg) translateY(.42em);opacity:.08}}
+@keyframes school{from{letter-spacing:.24em;opacity:.1}}
+@keyframes shine{0%{background-position:100% center,center}17%,100%{background-position:0% center,center}}
+@keyframes trace{from{transform:scaleX(0);opacity:0}}
+</style>
+</head>
+<body>
+<main aria-label="후보 연설 배경">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <header>
+    <svg class="seal" viewBox="0 0 100 100" fill="none" stroke="currentColor" aria-hidden="true">
+      <circle cx="50" cy="50" r="47" stroke-width="1"/>
+      <circle cx="50" cy="50" r="38" stroke-width="5"/>
+      <path d="M44 26V74M44 44L69 58" stroke-width="8"/>
+    </svg>
+    <p><span>2027학년도 노안중학교</span></p>
+    <h1><span>학생자치회</span> <span>임원</span> <span>선거</span></h1>
+    <div class="ornament" aria-hidden="true"></div>
+  </header>
+  <canvas id="snow" aria-hidden="true"></canvas>
+</main>
+<nav aria-label="화면 설정">
+  <a href="index.html">선거 홈</a>
+  <button id="motion" type="button">움직임 멈춤</button>
+  <button id="screen" type="button">전체 화면</button>
+</nav>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const sky=$('sky').getContext('2d'),snow=$('snow').getContext('2d');
+const quiet=matchMedia('(prefers-reduced-motion: reduce)');
+let frozen=quiet.matches,frame=0,last=0,time=0,w,h,idle;
+const tau=2*Math.PI;
+const flakes=Array.from({length:210},()=>({
+  x:Math.random(),y:Math.random(),speed:.023+Math.random()*.065,
+  phase:Math.random()*tau,r:.6+Math.random()**3*2.9
+}));
+function glow(c,x,y,r,color){
+  const g=c.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,color);g.addColorStop(1,'transparent');
+  c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);
+}
+function star(c,x,y,r){
+  c.beginPath();c.moveTo(x-r,y);c.quadraticCurveTo(x,y,x,y-r*1.6);
+  c.quadraticCurveTo(x,y,x+r,y);c.quadraticCurveTo(x,y,x,y+r*1.6);
+  c.quadraticCurveTo(x,y,x-r,y);c.fill();
+}
+// Fan beams originate at the roof. The two sides move independently of the text.
+function skies(t){
+  sky.clearRect(0,0,w,h);
+  sky.globalCompositeOperation='lighter';
+  for(const side of [-1,1]){
+    const x=w*.5+side*Math.min(w*.21,h*.38),y=h*.785;
+    sky.save();sky.translate(x,y);
+    for(let j=0;j<4;j++){
+      sky.save();sky.rotate(side*((j-1.5)*.31+.21+Math.sin(t*.39+j*.8)*.22));
+      const g=sky.createLinearGradient(0,0,0,-h*.91);
+      g.addColorStop(0,'#ffd17a55');g.addColorStop(.36,'#f4bf7c19');g.addColorStop(1,'transparent');
+      sky.fillStyle=g;sky.beginPath();sky.moveTo(-2,0);sky.lineTo(-.082*h,-h);
+      sky.lineTo(.082*h,-h);sky.lineTo(2,0);sky.fill();sky.restore();
+    }
+    glow(sky,0,0,.095*h,'#ffa339ad');sky.restore();
+  }
+  glow(sky,w*.5,h*.81,h*.19,'rgba(255,150,62,'+(.22+.07*Math.sin(t*1.6))+')');
+  for(let i=0;i<68;i++){
+    const f=flakes[i],x=f.x*w,y=f.y*h*.68;
+    sky.globalAlpha=.52+.43*Math.sin(t*(.88+f.speed*15)+f.phase);
+    sky.fillStyle='#ffecbe';star(sky,x,y,f.r*h/680);
+  }
+  sky.globalAlpha=1;
+  // Fine streams of gold climb the two edges and cross below the title.
+  for(const side of [-1,1]){
+    for(let j=0;j<12;j++){
+      const level=j/11,s=Math.sin(t*.58+level+side*.64);
+      const y=h*(.66+level*.033+.016*s);
+      const g=sky.createLinearGradient(0,0,w,0);
+      g.addColorStop(0,'#ffb654a6');g.addColorStop(.21,'#ffe99876');g.addColorStop(.48,'#ffc44819');
+      g.addColorStop(.84,'#fb8f3c60');g.addColorStop(1,'#ffb34d98');
+      sky.strokeStyle=g;sky.lineWidth=j===5?h*.0026:h*.00095;
+      sky.save();if(side===-1){sky.translate(w,0);sky.scale(-1,1)}
+      sky.beginPath();sky.moveTo(-.05*w,h*(.39+.17*level+s*.06));
+      sky.bezierCurveTo(w*.21,h*(.65+.12*level),w*.33,y+.055*h,w*.55,y);
+      sky.bezierCurveTo(w*.76,y-.047*h,w*.88,h*(.55+.09*level),w*1.06,h*(.67-.14*level));
+      sky.stroke();sky.restore();
+    }
+  }
+  for(let j=0;j<3;j++){
+    const u=((t+3.6*j+1.9)%11)/2.5;
+    if(u>1)continue;
+    const x=w*(.065+u*.87),y=h*(.05+.17*(1-u)**2);
+    sky.globalAlpha=Math.sin(u*Math.PI);
+    const g=sky.createLinearGradient(x-w*.19,0,x,0);
+    g.addColorStop(0,'transparent');g.addColorStop(1,'#ffe6ad');
+    sky.strokeStyle=g;sky.lineWidth=h*.002;
+    sky.beginPath();sky.moveTo(x,y);sky.quadraticCurveTo(x-.095*w,y+.037*h*(1-u),x-.19*w,y+.083*h*(1-u)+h*.008);sky.stroke();
+    glow(sky,x,y,h*.029,'#ffc263');sky.fillStyle='white';star(sky,x,y,h*.012);
+    sky.globalAlpha=1;
+  }
+}
+function paint(t){
+  skies(t);
+  snow.clearRect(0,0,w,h);
+  for(const f of flakes){
+    const x=(f.x+.024*Math.sin(f.phase+t*.63))*w,y=((f.y+t*f.speed)%1.04-.02)*h;
+    const behindTitle=y>h*.15&&y<h*.61&&x>w*.1&&x<w*.9;
+    snow.globalAlpha=(behindTitle ? .18 : .75)*(.77+.23*Math.sin(t*1.71+f.phase));
+    snow.fillStyle=f.r>2.5?'#ffe2a4':'#fff';
+    snow.beginPath();snow.arc(x,y,f.r*h/930,0,tau);snow.fill();
+  }
+  snow.globalAlpha=1;
+}
+function size(){
+  const k=Math.min(1.7,devicePixelRatio||1,2048/Math.max(innerWidth,innerHeight));
+  w=Math.max(1,Math.round(innerWidth*k));h=Math.max(1,Math.round(innerHeight*k));
+  for(const c of [sky,snow]){c.canvas.width=w;c.canvas.height=h}
+  paint(time);
+}
+function loop(now){
+  if(now-last>=32){
+    if(last)time+=Math.min(.09,(now-last)/1000);
+    last=now;paint(time);
+  }
+  frame=requestAnimationFrame(loop);
+}
+function sync(){
+  cancelAnimationFrame(frame);last=0;
+  $('motion').textContent=frozen?'움직임 켜기':'움직임 멈춤';
+  document.body.classList.toggle('still',frozen);
+  if(frozen)document.body.classList.add('resumed');
+  if(!frozen&&!document.hidden)frame=requestAnimationFrame(loop);
+}
+function reveal(){
+  document.body.classList.remove('idle');clearTimeout(idle);
+  idle=setTimeout(()=>document.body.classList.add('idle'),2600);
+}
+const root=document.documentElement;
+const full=()=>document.fullscreenElement||document.webkitFullscreenElement;
+async function toggle(){
+  try{
+    if(full())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+    else await (root.requestFullscreen||root.webkitRequestFullscreen).call(root);
+    document.activeElement.blur();
+  }catch{reveal()}
+}
+function updateFull(){$('screen').textContent=full()?'전체 화면 종료':'전체 화면';reveal()}
+if(!root.requestFullscreen&&!root.webkitRequestFullscreen)$('screen').hidden=true;
+$('screen').onclick=toggle;
+$('motion').onclick=()=>{frozen=!frozen;sync();$('motion').blur()};
+document.querySelector('main').onclick=toggle;
+addEventListener('keydown',e=>{
+  reveal();
+  if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key.toLowerCase()==='f'){e.preventDefault();toggle()}
+  if(e.code==='Space'&&e.target===document.body){e.preventDefault();$('motion').click()}
+});
+for(const evt of ['pointermove','pointerdown','focusin'])addEventListener(evt,reveal);
+for(const evt of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(evt,updateFull);
+document.addEventListener('visibilitychange',sync);
+quiet.addEventListener?.('change',()=>{frozen=quiet.matches;sync()});
+addEventListener('resize',size);size();sync();reveal();
+</script>
+</body>
+</html>

@@ -462,6 +462,9 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       </form>
     </section>
     <p id="listing-note" role="status"></p>
+    <a class="speech-link" href="speech.html" target="_blank" rel="noopener noreferrer">
+      ${icon("screen")}<span>후보 연설용 화면 열기</span><small>노안중학교 · 무음</small><b aria-hidden="true">↗</b>
+    </a>
     <section class="welcome">
       <a class="preview" href="#demo" aria-label="방송 미리보기 · 가상 후보로 진행합니다"><img src="track/preview.jpg" alt="빙상 트랙을 달리는 두 눈정령">
         <div class="show-title"><h1>학생회 개표방송</h1><span><i class="play"></i>방송 미리보기</span></div>

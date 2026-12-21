@@ -209,6 +209,7 @@ window.createStationShow = function (host, board) {
     const idx = Number(b > a),
       valid = a + b;
     const shares = valid ? [Math.round((a * 1000) / valid), 1000 - Math.round((a * 1000) / valid)] : null;
+    const percent = (i) => shares ? (shares[i] / 10).toFixed(1) + '%' : '';
     const ready = d.phase === 'ready';
     const status = win
       ? '최종 결과'
@@ -319,13 +320,21 @@ window.createStationShow = function (host, board) {
     headline(call, sub, win, win ? teams[idx] : null);
     const result = $('#result');
     result.replaceChildren();
+    result.classList.toggle('compact', win && (total >= 1000 || numbers.some(n => n > 9)));
     if (win) {
-      part(result, 'b', '기호 ' + numbers[idx] + '번 당선');
-      [a, b].forEach((n, i) => part(result, 'span', '기호 ' + numbers[i] + '번　' + fmt(n) + '표'));
-      part(result, 'span', '무효 ' + fmt(bad) + '표');
-      const finalTotal = part(result, 'span', '총 ');
-      part(finalTotal, 'strong', fmt(total));
-      finalTotal.append('장');
+      // Shares use valid ballots only. Keep both teams on screen through the closing bow.
+      [a, b].forEach((n, i) => {
+        const line = part(result, 'div');
+        line.className = 'tally-team' + (idx === i ? ' elected' : '');
+        part(line, 'b', '기호 ' + numbers[i] + '번');
+        part(line, 'strong', fmt(n) + '표');
+        part(line, 'em', percent(i));
+        if (idx === i) part(line, 'small', '당선');
+      });
+      const totals = part(result, 'div');
+      totals.className = 'tally-total';
+      part(totals, 'b', '총 ' + fmt(total) + '장');
+      part(totals, 'small', '유효 ' + fmt(valid) + '표　무효 ' + fmt(bad) + '표');
     }
     const summary = $('.rink-summary');
     const overview = document.createDocumentFragment();
@@ -360,7 +369,7 @@ window.createStationShow = function (host, board) {
           { boxShadow: 'inset 0 .1cqw 0 #fff0' },
         ], {duration:550,easing:'ease-out'});
       }
-      const share = shares ? (shares[i] / 10).toFixed(1) + '%' : '';
+      const share = percent(i);
       const badge = tile.querySelector('.stats strong');
       if (badge.textContent !== number) {
         badge.replaceChildren('기호 ');
