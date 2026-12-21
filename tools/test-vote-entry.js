@@ -115,6 +115,7 @@ async function broadcast(browser) {
   await page.setViewportSize({width:1280,height:720});
   await page.waitForSelector(".lane-num", {timeout:15000});
   assert.equal(await page.innerText("#mast small b"), "연습 방송");
+  assert.match(await page.textContent(".air-score"), /개표 중/);
   assert.equal(sheets.size, 2, "Both racers need a fallback when Three.js is unavailable");
   const fits = await page.evaluate(() => {
     const bounds = selector => document.querySelector(selector).getBoundingClientRect();
@@ -162,6 +163,15 @@ async function broadcast(browser) {
 async function recordings(browser) {
   const page = await open(browser, 1280);
   const audio = [];
+  // Inspect the actual Web Audio source, not just the label in the control.
+  await page.addInitScript(() => {
+    const play = AudioBufferSourceNode.prototype.start;
+    window.musicStarts = [];
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.buffer?.duration > 270) window.musicStarts.push([args[1],this.loop,this.loopStart,this.loopEnd]);
+      return play.apply(this,args);
+    };
+  });
   page.on("request", r=>{if (r.url().endsWith(".mp3")) audio.push(new URL(r.url()).pathname);});
   await page.goto(base);
   assert.deepEqual(audio, []);
@@ -181,11 +191,15 @@ async function recordings(browser) {
   assert.ok(audio.every(file=>file.startsWith("/studio/vote/broadcast/")));
   assert.equal(await page.locator(".air-dock input[type=file]").count(), 0);
   assert.match(await page.textContent(".air-feedback"), /해설 음성 37개 연결됨/);
-  assert.match(await page.textContent(".air-score"), /행사 음악/);
+  assert.match(await page.textContent(".air-score"), /대기 음악/);
+  assert.deepEqual(await page.evaluate(()=>musicStarts), [[0,true,4,49]]);
+  assert.equal(await page.getAttribute("#stage","data-total"),"0");
   assert.ok(await page.locator(".air-caption").isHidden());
   await page.click(".tv-trigger");
   await page.waitForSelector(".air-caption:visible");
   assert.equal(await page.innerText(".air-caption strong"), "해설");
+  // Reduced motion previews intentionally jump to the close race at 32/63.
+  assert.deepEqual(await page.evaluate(()=>musicStarts.map(m=>m[0])),[0,129]);
   await page.click(".air-toggle");
   assert.equal(await page.getAttribute(".air-toggle","aria-pressed"), "false");
   await page.click(".air-mix");

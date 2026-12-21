@@ -51,7 +51,7 @@
   .paper-room .pr main .tally .tally-row .plus b {font-size:clamp(21px,2.1vw,26px);font-weight:850}
   .paper-room .pr main .tally .tally-row .minus:enabled {background:white;color:#344964;border:1px solid #9facc2}
   .paper-room .pr main .tally .tally-row .plus:disabled em {opacity:.5}
-  .paper-room .pr main .tally .tally-row .plus .candidate-line>span>small {font-size:clamp(13px,1.2vw,15px);color:#344863}
+  .paper-room .pr main .tally .tally-row .plus .candidate-line>span>small {font-size:clamp(13px,1.2vw,15px);color:#44413f}
   .paper-room .pr main .tally .tally-row .plus .candidate-line>span>span {font-size:clamp(17px,1.45vw,20px)}
   .pr .tally #total {font-size:20px}
   .pr .tally .tap-help {font-size:15px}
@@ -162,23 +162,37 @@
   .pr.home #access {grid-template-columns:1fr;gap:10px}
 }
 
+@media screen {
+  body.paper-room:not(.vote-wall) {background:#f6f5f1;color:#242320}
+  .paper-room .pr {--ink:#242320;--muted:#514f4b;--rule:#dedcd6;--blue:#1c4ab7}
+  .pr .t0 {--accent:#143fa9;--solid:#194ed0;--tint:#edf2ff}
+  .pr .t1 {--accent:#ab232f;--solid:#c52d36;--tint:#ffefed}
+  .paper-room .pr main .tally .tally-row .plus .candidate-line>span:first-child>small {color:var(--accent);font-weight:800}
+  .paper-room .pr main .candidate-line>span>span {color:#1d1c1c;letter-spacing:.01em}
+}
+
 /* Share the school banner and two roles between home and private links. */
 @media screen {
   .paper-room .pr.school {max-width:950px}
   .pr.school header {height:clamp(66px,11vh,100px)}
-  .pr .school-event {background:#fff;border-radius:26px;box-shadow:0 16px 44px #1028560e}
-  .pr .school-banner {position:relative;isolation:isolate;overflow:hidden;background:#091939;border-radius:26px 26px 0 0}
-  .school-banner img {position:absolute;inset:0 0 0 auto;width:63%;height:100%;object-fit:cover;z-index:-2}
-  .school-banner::before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#091939 37%,#091939cc 39%,#09193900 47%);z-index:-1}
+  .pr .school-event {background:#fff;border-radius:26px;box-shadow:0 1px 3px #44381b12,0 12px 36px #44381b0e}
+  .pr .school-banner {position:relative;isolation:isolate;overflow:hidden;background:#fff9eb;border-radius:26px 26px 0 0}
+  .school-banner img {position:absolute;inset:0 0 0 auto;width:56%;height:100%;object-fit:cover;z-index:-2}
+  .school-banner::before {content:"";position:absolute;inset:0;background:linear-gradient(100deg,#fff9eb 46%,#e4b85f 46.1% 46.55%,transparent 46.65%);z-index:-1}
   .school-intro {display:flex;flex-direction:column;justify-content:center;align-items:flex-start;width:44%;min-height:clamp(200px,25.8vw,250px);padding:30px 0 30px 4%;overflow-wrap:anywhere}
-  .pr :is(#school-title,#listing-title) {font-size:clamp(30px,4.3vw,46px);color:white;font-weight:850;line-height:1.18;text-wrap:balance}
-  .pr :is(#school-name,#listing-school) {font-size:clamp(19px,2.35vw,25px);margin:22px 0 5px;color:#cadcff;font-weight:700}
-  :is(#school-phase,#listing-phase) {display:inline-flex;align-items:center;gap:9px;color:#fff;background:#ffffff17;border:1px solid #ffffff3d;padding:6px 14px;border-radius:26px;font-weight:700;font-size:16px}
-  :is(#school-phase,#listing-phase)::before {content:"";width:9px;height:9px;background:#56edbc;box-shadow:0 0 10px #56edbc66;border-radius:50%}
-  :is(#school-phase,#listing-phase):is([data-state=paused],[data-state=review],[data-state=offline])::before {background:#ffca62;box-shadow:none}
+  .pr :is(#school-title,#listing-title) {font-size:clamp(30px,4.3vw,46px);color:#211f1b;font-weight:850;line-height:1.18;text-wrap:balance}
+  .pr :is(#school-name,#listing-school) {font-size:clamp(19px,2.35vw,25px);margin:22px 0 5px;color:#825213;font-weight:750}
+  :is(#school-phase,#listing-phase) {display:inline-flex;align-items:center;gap:9px;color:#11543e;background:#e3f4e8;border:1px solid #bfddcc;padding:6px 14px;border-radius:26px;font-weight:700;font-size:16px}
+  :is(#school-phase,#listing-phase)::before {content:"";width:9px;height:9px;background:#0b8056;border-radius:50%}
+  :is(#school-phase,#listing-phase):is([data-state=paused],[data-state=review],[data-state=offline]) {color:#7b4b00;background:#fff0ca;border-color:#f2cc82}
+  :is(#school-phase,#listing-phase):is([data-state=paused],[data-state=review],[data-state=offline])::before {background:#ab640a}
   .school-choices,:is(.pr.school #access,.pr.home #listing-entry):not([hidden]) {display:grid;grid-template-columns:1fr 1fr;padding:22px;gap:16px}
-  .pr .school-choice {display:flex;align-items:center;text-align:left;justify-content:start;gap:16px;min-width:0;border-radius:18px;padding:24px;background:#edf3fe;color:#112e67}
-  .pr :is(#school-wall,#listing-wall) {color:#fff;background:#154fc9}
+  .pr .school-choice {display:flex;align-items:center;text-align:left;justify-content:start;gap:16px;min-width:0;border-radius:18px;padding:24px;background:#f1efea;color:#282521}
+  .pr :is(#school-wall,#listing-wall) {color:#fff;background:#242425}
+  .pr :is(#school-wall,#listing-wall) svg {color:#ffda83}
+  .pr :is(#school-wall,#listing-wall) small {color:#ffedc7}
+  .pr :is(#school-chair,#listing-chair) svg {color:#80521f}
+  .pr :is(#listing-entry,#access) button {background:#282522;color:white}
   .pr .school-choice svg {flex:none;width:32px;height:32px;margin:0}
   .school-choice i {margin-left:auto;font-size:26px;font-style:normal;line-height:1}
   .school-choice strong {font-size:clamp(21px,2.8vw,26px);font-weight:800;letter-spacing:-.05em}
@@ -224,13 +238,13 @@
   .paper-room .pr.home.featured {max-width:950px}
   .pr.home #other-channels>summary, #listing-note:empty, #listing-error:empty {display:none}
   .pr.home.featured #other-channels>summary {
-    display:list-item;cursor:pointer;color:#3b5478;font-size:16px;font-weight:700;padding:14px 2px;
+    display:list-item;cursor:pointer;color:#514f4b;font-size:16px;font-weight:700;padding:14px 2px;
   }
   .pr.home.featured #other-channels {margin:0 0 24px;border-bottom:1px solid var(--rule)}
   .pr.home.featured .welcome {float:right;margin:0}
   .paper-room .pr.home.featured .preview {
     display:inline-flex;align-items:center;min-height:48px;border:0;border-radius:12px;
-    background:none;color:#254978;box-shadow:none;aspect-ratio:auto;padding:0 2px;
+    background:none;color:#53452e;box-shadow:none;aspect-ratio:auto;padding:0 2px;
   }
   .pr.home.featured .preview :is(img,h1),.pr.home.featured .preview::before,.pr.home.featured .preview::after {display:none}
   .paper-room .pr.home.featured .show-title {position:static;background:none;padding:0;display:block}
@@ -242,7 +256,7 @@
   #listing-entry button {white-space:nowrap}
   #listing-error {grid-column:1/-1;margin:0;color:#9d351c}
   #listing-wall[aria-expanded=true] i {transform:rotate(180deg)}
-  #listing-wall[aria-expanded=true] {box-shadow:inset 0 0 0 3px #072968}
+  #listing-wall[aria-expanded=true] {box-shadow:inset 0 0 0 3px #daab50}
   .pr.home #listing-note:not(:empty) {padding:10px 14px;background:#fff3d8;color:#68400f;border-radius:12px}
   @media(max-width:740px) {
     .paper-room .pr.home.featured {max-width:510px}
@@ -260,11 +274,11 @@
 @media screen {
   .pr #listing-picker:not([hidden]) {
     display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;
-    gap:16px;margin:0;padding:16px 20px;font-size:17px;font-weight:750;color:#173056;
+    gap:16px;margin:0;padding:16px 20px;font-size:17px;font-weight:750;color:#362e21;
   }
   .pr #listing-select {
     min-width:0;width:100%;height:48px;padding:0 10px;border-radius:12px;
-    background:#f2f6ff;border:1px solid #b7c7e2;color:#123975;
+    background:#faf9f6;border:1px solid #bbb7b0;color:#27231d;
     font:inherit;font-size:16px;text-overflow:ellipsis;
   }
   .pr #listing-select:focus-visible {outline:3px solid #1658c9;outline-offset:2px}

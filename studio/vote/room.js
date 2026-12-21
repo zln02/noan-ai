@@ -166,7 +166,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
             <p id="access-note" role="status"></p>
           </form>
         </section>
-        <p class="school-help">소리는 전광판에서 ‘방송 켜기’를 누르세요.</p>`,"school");
+        <p class="school-help">전광판에서 ‘방송 켜기’를 누르면 대기 음악이 나와요.</p>`,"school");
       const form=$("#access"), toggle=$("#school-chair"), pass=form.elements.pin;
       bindAccess();
       function expand(open){
@@ -449,7 +449,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       </div>
       <div class="school-choices">
         <button class="school-choice" type="button" id="listing-wall" aria-expanded="false" aria-controls="listing-entry">
-          ${icon("screen")}<span><strong>전광판 보기</strong><small>노트북 · 개표방송</small></span><i aria-hidden="true">⌄</i>
+          ${icon("screen")}<span><strong>전광판 보기</strong><small>노트북 · 대기 음악과 방송</small></span><i aria-hidden="true">⌄</i>
         </button>
         <button class="school-choice" type="button" id="listing-chair" aria-expanded="false" aria-controls="listing-entry">
           ${icon("keypad")}<span><strong>선관위 입장</strong><small>휴대폰 · 정보 수정과 개표</small></span><i aria-hidden="true">⌄</i>
@@ -687,7 +687,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
       <div class="prep-column connect-desk">
         <section class="sheet prep-connect">
           <h2>전광판과 휴대폰 연결</h2>
-          <p>체육관에는 전광판 창만 띄우세요.</p>
+          <p>전광판에서 ‘방송 켜기’를 누르면 대기 음악이 나와요.</p>
           ${connections()}
         </section>
         <form class="sheet" id="start">
@@ -696,7 +696,7 @@ window.paperRoom = function ({app,esc,rand,makeKey,sha256,lockJson,unlockJson,qr
           <p id="compare" role="status"></p>
           <label class="check"><input type="checkbox" required>후보와 서명 수, 투표지 수를 확인했어요.</label>
           ${submit("개표 시작")}
-          <p class="start-note">시작하면 전광판에서 해설이 나와요.</p>
+          <p class="start-note">시작하면 대기 음악에서 개표 음악과 해설로 넘어가요.</p>
         </form>
       </div>`;
     }else if(p==="ready"){

@@ -67,7 +67,7 @@ function createElectionCues() {
 
 // Same offsets as tools/prepare-vote-music.py. The channel cannot supply URLs.
 const cuesheet = {
-  ready:    {title:'개표 준비', start:0,   loop:4,      end:49},
+  ready:    {title:'대기 음악', start:0,   loop:4,      end:49},
   count:    {title:'개표 중',   start:50,  loop:54.72,  end:128},
   race:     {title:'접전',     start:129, loop:135,    end:191},
   review:   {title:'최종 확인', start:192, loop:196.35, end:218},
@@ -541,7 +541,9 @@ window.createBroadcastAudio = function (host) {
     const title = '개표 해설';
     voice.setAttribute('aria-label',title);
     $('.air-label').textContent = title;
-    $('.air-short').textContent = toggle.disabled ? '준비 중' : label;
+    const waiting = stage === 'ready' && pack;
+    $('.air-short').textContent = toggle.disabled ? '준비 중' : waiting ? '대기 음악' : label;
+    toggle.title = !enabled && waiting ? '대기 음악을 켭니다. 개표 시작 후 해설이 나옵니다.' : action;
     caption.querySelector('strong').textContent = label;
     toggle.setAttribute('aria-label', ready() && !enabled ? action + ' · ' + label + (pack && recordings.size ? ' · 음악' : '') : action);
     dock.classList.toggle('on-air', enabled);
@@ -661,9 +663,8 @@ window.createBroadcastAudio = function (host) {
   }
 
   function score(delay = 0) {
-    // An armed board stays silent until a start signal, including when
-    // the audio context unlocks late or a preview is reset.
-    if (stage === 'ready') { fadeOut(.28); describeMusic(); return; }
+    // The lobby has a music-only loop. Keep its transport independent of
+    // ballot events and let the existing crossfade hand off to the first call.
     if (!audible() || !pack || !moment || track?.key === moment) return;
     // Polls, reconnects and tab changes must not replay the closing cue.
     if (moment === 'review' && reviewPlayed) return;
@@ -673,7 +674,8 @@ window.createBroadcastAudio = function (host) {
     const now = ctx.currentTime;
     // Keep the suspense bed underneath the opening drum hits. Avoid a
     // silent gap when a chair approves before the verification music ends.
-    fadeOut(final && delay ? delay-.48 : final ? .32 : 1.26);
+    const kickoff = track?.key === 'ready' && moment === 'count';
+    fadeOut(final && delay ? delay-.48 : final ? .32 : kickoff ? .92 : 1.26);
     const node = ctx.createBufferSource(), bus = ctx.createGain();
     node.buffer = pack;
     // This cue has a prepared loop seam. If checking takes longer, keep
@@ -687,10 +689,10 @@ window.createBroadcastAudio = function (host) {
     node.connect(bus);
     bus.connect(bed);
     // Apply each cue's trim on its own side of the fade, including delayed starts.
-    const trim = final ? 1.06 : moment === 'review' ? .62 : moment === 'ready' ? .47 : .92;
+    const trim = final ? 1.06 : moment === 'review' ? .62 : moment === 'ready' ? .64 : .92;
     bus.gain.setValueAtTime(0,now);
     if (delay) bus.gain.setValueAtTime(0,now+delay);
-    bus.gain.linearRampToValueAtTime(trim,now + delay + (change && !final ? 1.04 : .18));
+    bus.gain.linearRampToValueAtTime(trim,now + delay + (kickoff ? .75 : moment === 'ready' ? 1.25 : change && !final ? 1.04 : .18));
     track = {key:moment,node,gain:bus.gain};
     node.onended = () => {
       node.disconnect(); bus.disconnect();
@@ -772,6 +774,7 @@ window.createBroadcastAudio = function (host) {
   function update(next, ratio, beat, count) {
     const prev = stage, before = tally;
     stage = next;
+    if (stage !== prev) display();
     moment = musicFor(stage,count,moment);
     if (moment !== 'review' && stage !== 'quiet') reviewPlayed = false;
     tally = stage === 'counting' && count && validTally(count) && !count.hold ? count : null;

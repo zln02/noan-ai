@@ -81,7 +81,7 @@ window.createStationShow = function (host, board) {
             <span class="studio-credit">CLOVA Dubbing</span>
           </div>
         </div>
-        <div id="standby"><span class="school-sign"></span><strong>학생회 임원 선거</strong><b>개표방송</b></div>
+        <div id="standby"><span class="school-sign"></span><strong>학생회 임원 선거</strong><b>개표방송</b><i class="snow-mark" aria-hidden="true"></i></div>
         <div id="flash"></div>
         <div id="audit-art" aria-hidden="true">
           <svg viewBox="0 0 180 180" width="100%" height="100%" fill="none">
@@ -137,7 +137,9 @@ window.createStationShow = function (host, board) {
     el.replaceChildren();
     for (let i = 0; i < 3; i++) {
       const line = part(el, 'div');
-      part(line, 'span', roles[i]);
+      const role = part(line, 'span', roles[i]);
+      role.className = 'office';
+      if (i === 0) line.classList.add('president');
       part(line, 'strong', names[i] || '');
     }
   }
@@ -151,7 +153,7 @@ window.createStationShow = function (host, board) {
       // Names are centred at their intrinsic width, then fitted around the
       // centre of their own cell, including four-syllable and long names.
       const cell = row.closest('.members,.champions');
-      const available = cell ? row.parentElement.clientWidth - 2 : row.clientWidth;
+      const available = cell ? row.parentElement.clientWidth - Math.max(3, row.parentElement.clientWidth * .065) : row.clientWidth;
       return available > 0 && row.scrollWidth > available + 1 ? available / row.scrollWidth : 1;
     });
     rows.forEach((row, i) => {
@@ -359,7 +361,12 @@ window.createStationShow = function (host, board) {
         ], {duration:550,easing:'ease-out'});
       }
       const share = shares ? (shares[i] / 10).toFixed(1) + '%' : '';
-      tile.querySelector('.stats strong').textContent = number;
+      const badge = tile.querySelector('.stats strong');
+      if (badge.textContent !== number) {
+        badge.replaceChildren('기호 ');
+        part(badge, 'b', numbers[i]);
+        badge.append('번');
+      }
       roster(tile.querySelector('.members'), teams[i]);
       pts.classList.toggle('lane-num', visible);
       pts.replaceChildren();
