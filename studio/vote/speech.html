@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#090817">
+<meta name="theme-color" content="#052e30">
 <title>2027학년도 노안중학교 학생자치회 임원 선거</title>
 <link rel="icon" href="../../assets/noan-ai-icon-32.png">
 <link rel="preload" href="track/Black.woff2" as="font" type="font/woff2" crossorigin>
@@ -12,75 +12,63 @@
 @font-face{font-family:Winter;src:url(track/Black.woff2) format('woff2');font-weight:900;font-display:swap}
 @font-face{font-family:Winter;src:url(track/Bold.woff2) format('woff2');font-weight:700;font-display:swap}
 *{box-sizing:border-box}
-body{margin:0;background:#08071a;color:white;overflow:hidden;font-family:Winter,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;user-select:none}
-main{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 78%,#203d86,#08071a 82%);cursor:pointer;overflow:hidden}
-main::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0b061fb8,transparent 62%),url(winter-night.jpg) center bottom/cover no-repeat}
-main::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 64% 40% at 50% 36%,#18052559,transparent),linear-gradient(0deg,#190b2126,transparent 20%);pointer-events:none}
+body{margin:0;overflow:hidden;background:#052e30;color:#fff8df;font-family:Winter,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;user-select:none}
+main{position:fixed;inset:0;cursor:pointer;overflow:hidden}
+main::before{content:"";position:absolute;inset:0;background:url(speech-winter.jpg) center bottom/100% 100% no-repeat}
 canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#snow{z-index:3}
-header{position:absolute;z-index:2;top:36.5%;left:50%;width:100%;transform:translate(-50%,-50%);text-align:center;font-size:min(1vw,1.92vh)}
-.seal{width:5em;height:5em;display:block;margin:0 auto 1.55em;color:#ffdc8a;filter:drop-shadow(0 0 .7em #ffa041aa)}
-p{margin:0;display:flex;align-items:center;justify-content:center;gap:2.1em;color:#fff1c4;text-shadow:0 .15em .65em #27101e}
-p span{font-weight:700;font-size:3.63em;letter-spacing:.075em}
-p::before,p::after{content:"";width:10em;height:.12em;background:linear-gradient(90deg,transparent,#f3cc7f);box-shadow:.28em 0 .43em -.08em #ffeab9}
-p::after{transform:rotate(180deg)}
-h1{margin:1.38em 0 0;font-size:1em;line-height:1.13;white-space:nowrap;font-weight:900;word-spacing:1.22em;filter:drop-shadow(0 .19em 0 #5a4436) drop-shadow(0 .36em 0 #211731) drop-shadow(0 .56em 1em #07071dd9)}
-h1 span{display:inline-block;font-size:10.05em;letter-spacing:-.037em;color:#fffcf4;padding-right:.06em}
-h1 span:last-child{color:#ffe096}
+header{position:absolute;top:35.6%;left:50%;width:100%;transform:translate(-50%,-50%);text-align:center;font-size:min(1.17vw,1.53vh);white-space:nowrap}
+p{margin:0;display:flex;align-items:center;justify-content:center;gap:1.4em;color:#fff2cd}
+p span{font-size:3.48em;font-weight:700;letter-spacing:.068em;word-spacing:.06em;text-shadow:0 .07em .16em #002121}
+p i{width:5.6em;height:2px;background:linear-gradient(90deg,transparent,#ffc865);position:relative}
+p i:last-child{transform:scaleX(-1)}
+p i::after{content:"";position:absolute;right:0;top:50%;width:.71em;height:.71em;background:#ffda8f;transform:translateY(-50%) rotate(45deg)}
+h1{font-size:1em;font-weight:900;line-height:1.11;margin:1.22em 0 0}
+h1 span{display:block;margin:auto;width:max-content;padding:0 .1em 0 .04em;font-size:10.65em;letter-spacing:-.011em;filter:drop-shadow(0 .018em 0 #d7b994) drop-shadow(0 .019em 0 #9c7048) drop-shadow(0 .032em .034em #011f1c93);color:#fffdf0}
+h1 span+span{font-size:11.35em;word-spacing:.075em;letter-spacing:.005em;color:#ffcf6b;filter:drop-shadow(0 .019em 0 #d79839) drop-shadow(0 .019em 0 #99521c) drop-shadow(0 .04em .04em #00282aa8)}
 @supports ((background-clip:text) or (-webkit-background-clip:text)){
- h1 span{background-image:linear-gradient(111deg,transparent 41%,#fff 50%,transparent 58%),linear-gradient(#fff 11%,#fffcf1 47%,#e6dcdb 79%,#fffffa 94%);background-position:100% 50%,center;background-size:280% 100%,100% 100%;background-clip:text;-webkit-background-clip:text;color:transparent}
- h1 span:last-child{background-image:linear-gradient(111deg,transparent 41%,#fffbe7 50%,transparent 58%),linear-gradient(#fff6cf 8%,#ffe8aa 38%,#ffcb67 76%,#fff5bc 96%)}
+ h1 span{background:linear-gradient(#fffdf2 43%,#fff0d5 100%);color:transparent;background-clip:text;-webkit-background-clip:text}
+ h1 span+span{background:linear-gradient(176deg,#fff6ba 6%,#ffdc80 42%,#ffc258 82%,#ffe699);color:transparent;background-clip:text;-webkit-background-clip:text}
 }
-.ornament{margin:2.25em auto 0;position:relative;width:45em;height:1.7em;background:linear-gradient(90deg,transparent,#ffdb8d 40%,transparent 47% 53%,#ffdb8d 60%,transparent) center/100% .12em no-repeat}
-.ornament::after{content:"";position:absolute;inset:0;margin:auto;width:1.65em;height:1.65em;background:#ffe3a4;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
-nav{position:fixed;bottom:max(15px,env(safe-area-inset-bottom));right:18px;display:flex;gap:8px;z-index:5;transition:opacity .28s}
-button,a{background:#161323ed;color:white;font:700 16px Winter,sans-serif;text-decoration:none;border:1px solid #ffffff61;border-radius:10px;padding:0 16px;min-height:46px;display:grid;place-items:center;cursor:pointer}
+nav{position:fixed;z-index:2;bottom:max(16px,env(safe-area-inset-bottom));right:max(18px,env(safe-area-inset-right));display:flex;align-items:center;background:#052523f5;border:1px solid #fff5cf70;border-radius:30px;box-shadow:0 4px 20px #00130f40;gap:2px;padding:4px;transition:opacity .25s}
+button,a{display:grid;place-items:center;min-height:44px;padding:0 17px;border:none;border-radius:24px;background:transparent;color:#fffdee;text-decoration:none;font:700 16px Winter,"Malgun Gothic",sans-serif;cursor:pointer}
+#screen{background:#ffdc89;color:#092827}
 button[hidden]{display:none}
-button:hover,a:hover,button:focus-visible,a:focus-visible{background:#ffdf97;color:#20182c}
+button:hover,a:hover,button:focus-visible,a:focus-visible,#screen:hover{background:white;color:#133937}
 body.idle nav:not(:focus-within){opacity:0;pointer-events:none}
 body.idle main{cursor:none}
+@media(max-aspect-ratio:3/2){
+ main::before{background-size:cover}
+}
+@media(max-aspect-ratio:5/4){
+ header{font-size:min(1.45vw,1.48vh)}
+}
 @media(max-aspect-ratio:1/1){
- header{font-size:1.52vw;top:38%}
- h1{line-height:1.09;white-space:normal}
- h1 span{display:block;font-size:11.6em}
- .seal{width:7.3em;height:7.3em;margin-bottom:2.8em}
- p span{font-size:4.25em}
- p::before,p::after{width:4.2em}
- nav{right:0;left:0;justify-content:center;gap:5px}
+ main::before{top:auto;height:76%;background-size:cover;mask-image:linear-gradient(transparent,#000 23%);-webkit-mask-image:linear-gradient(transparent,#000 23%)}
+ header{font-size:min(1.69vw,1.55vh);top:38%}
+ p span{font-size:4em}
+ p i{width:3em}
+ h1{margin-top:2em;line-height:1.14}
+}
+@media(max-width:480px){
+ nav{right:50%;transform:translateX(50%);width:max-content;gap:0}
  button,a{padding:0 10px;font-size:14px}
 }
 @media(prefers-reduced-motion:no-preference){
- .seal{animation:stamp 1.15s cubic-bezier(.2,.8,.2,1) both}
- p span{animation:school 1.55s cubic-bezier(.19,.75,.18,1) both}
- h1 span{animation:arrive 1.3s cubic-bezier(.19,.82,.2,1) both,shine 12s ease-in-out infinite 1.4s}
- h1 span:nth-child(2){animation-delay:.14s,1.82s}
- h1 span:nth-child(3){animation-delay:.26s,2.05s}
- .ornament{animation:trace 1.35s .5s ease-out both}
+ body:not(.settled) p{animation:rise .8s ease-out both}
+ body:not(.settled) h1 span{animation:rise 1s .11s cubic-bezier(.19,.78,.22,1) both}
+ body:not(.settled) h1 span+span{animation-delay:.24s}
 }
-body.still header *{animation:none}
-body.resumed header :is(.seal,p span,.ornament){animation:none}
-body.resumed:not(.still) header h1 span{animation-name:shine;animation-duration:12s;animation-delay:0s;animation-iteration-count:infinite}
-@keyframes stamp{from{transform:scale(1.6) rotate(-24deg);opacity:0}}
-@keyframes arrive{from{transform:perspective(5em) rotateX(-40deg) translateY(.42em);opacity:.08}}
-@keyframes school{from{letter-spacing:.24em;opacity:.1}}
-@keyframes shine{0%{background-position:100% center,center}17%,100%{background-position:0% center,center}}
-@keyframes trace{from{transform:scaleX(0);opacity:0}}
+@keyframes rise{from{opacity:.12;transform:translateY(2.4rem) scale(.96)}}
+@media(prefers-reduced-motion:reduce){nav{transition:none}}
 </style>
 </head>
 <body>
 <main aria-label="후보 연설 배경">
-  <canvas id="sky" aria-hidden="true"></canvas>
+  <canvas id="lights" aria-hidden="true"></canvas>
   <header>
-    <svg class="seal" viewBox="0 0 100 100" fill="none" stroke="currentColor" aria-hidden="true">
-      <circle cx="50" cy="50" r="47" stroke-width="1"/>
-      <circle cx="50" cy="50" r="38" stroke-width="5"/>
-      <path d="M44 26V74M44 44L69 58" stroke-width="8"/>
-    </svg>
-    <p><span>2027학년도 노안중학교</span></p>
-    <h1><span>학생자치회</span> <span>임원</span> <span>선거</span></h1>
-    <div class="ornament" aria-hidden="true"></div>
+    <p><i aria-hidden="true"></i><span>2027학년도 노안중학교</span><i aria-hidden="true"></i></p>
+    <h1><span>학생자치회</span> <span>임원 선거</span></h1>
   </header>
-  <canvas id="snow" aria-hidden="true"></canvas>
 </main>
 <nav aria-label="화면 설정">
   <a href="index.html">선거 홈</a>
@@ -90,94 +78,122 @@ body.resumed:not(.still) header h1 span{animation-name:shine;animation-duration:
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const sky=$('sky').getContext('2d'),snow=$('snow').getContext('2d');
+const lights=$('lights').getContext('2d');
 const quiet=matchMedia('(prefers-reduced-motion: reduce)');
-let frozen=quiet.matches,frame=0,last=0,time=0,w,h,idle;
+let frozen=quiet.matches,frame=0,last=0,time=quiet.matches?2:0,w,idle,planeY,maskTop,maskBottom;
 const tau=2*Math.PI;
-const flakes=Array.from({length:210},()=>({
-  x:Math.random(),y:Math.random(),speed:.023+Math.random()*.065,
-  phase:Math.random()*tau,r:.6+Math.random()**3*2.9
-}));
-function glow(c,x,y,r,color){
+let seed=27;
+function random(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+function glow(c,x,y,r,alpha){
   const g=c.createRadialGradient(x,y,0,x,y,r);
-  g.addColorStop(0,color);g.addColorStop(1,'transparent');
-  c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);
+  g.addColorStop(0,'rgba(255,204,88,'+alpha+')');g.addColorStop(1,'rgba(255,167,41,0)');
+  c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);
 }
-function star(c,x,y,r){
-  c.beginPath();c.moveTo(x-r,y);c.quadraticCurveTo(x,y,x,y-r*1.6);
-  c.quadraticCurveTo(x,y,x+r,y);c.quadraticCurveTo(x,y,x,y+r*1.6);
-  c.quadraticCurveTo(x,y,x-r,y);c.fill();
+function poly(c,fill,...p){
+  c.fillStyle=fill;c.beginPath();c.moveTo(p[0],p[1]);
+  for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);
+  c.closePath();c.fill();
 }
-// Fan beams originate at the roof. The two sides move independently of the text.
-function skies(t){
-  sky.clearRect(0,0,w,h);
-  sky.globalCompositeOperation='lighter';
-  for(const side of [-1,1]){
-    const x=w*.5+side*Math.min(w*.21,h*.38),y=h*.785;
-    sky.save();sky.translate(x,y);
-    for(let j=0;j<4;j++){
-      sky.save();sky.rotate(side*((j-1.5)*.31+.21+Math.sin(t*.39+j*.8)*.22));
-      const g=sky.createLinearGradient(0,0,0,-h*.91);
-      g.addColorStop(0,'#ffd17a55');g.addColorStop(.36,'#f4bf7c19');g.addColorStop(1,'transparent');
-      sky.fillStyle=g;sky.beginPath();sky.moveTo(-2,0);sky.lineTo(-.082*h,-h);
-      sky.lineTo(.082*h,-h);sky.lineTo(2,0);sky.fill();sky.restore();
-    }
-    glow(sky,0,0,.095*h,'#ffa339ad');sky.restore();
-  }
-  glow(sky,w*.5,h*.81,h*.19,'rgba(255,150,62,'+(.22+.07*Math.sin(t*1.6))+')');
-  for(let i=0;i<68;i++){
-    const f=flakes[i],x=f.x*w,y=f.y*h*.68;
-    sky.globalAlpha=.52+.43*Math.sin(t*(.88+f.speed*15)+f.phase);
-    sky.fillStyle='#ffecbe';star(sky,x,y,f.r*h/680);
-  }
-  sky.globalAlpha=1;
-  // Fine streams of gold climb the two edges and cross below the title.
-  for(const side of [-1,1]){
-    for(let j=0;j<12;j++){
-      const level=j/11,s=Math.sin(t*.58+level+side*.64);
-      const y=h*(.66+level*.033+.016*s);
-      const g=sky.createLinearGradient(0,0,w,0);
-      g.addColorStop(0,'#ffb654a6');g.addColorStop(.21,'#ffe99876');g.addColorStop(.48,'#ffc44819');
-      g.addColorStop(.84,'#fb8f3c60');g.addColorStop(1,'#ffb34d98');
-      sky.strokeStyle=g;sky.lineWidth=j===5?h*.0026:h*.00095;
-      sky.save();if(side===-1){sky.translate(w,0);sky.scale(-1,1)}
-      sky.beginPath();sky.moveTo(-.05*w,h*(.39+.17*level+s*.06));
-      sky.bezierCurveTo(w*.21,h*(.65+.12*level),w*.33,y+.055*h,w*.55,y);
-      sky.bezierCurveTo(w*.76,y-.047*h,w*.88,h*(.55+.09*level),w*1.06,h*(.67-.14*level));
-      sky.stroke();sky.restore();
-    }
-  }
-  for(let j=0;j<3;j++){
-    const u=((t+3.6*j+1.9)%11)/2.5;
-    if(u>1)continue;
-    const x=w*(.065+u*.87),y=h*(.05+.17*(1-u)**2);
-    sky.globalAlpha=Math.sin(u*Math.PI);
-    const g=sky.createLinearGradient(x-w*.19,0,x,0);
-    g.addColorStop(0,'transparent');g.addColorStop(1,'#ffe6ad');
-    sky.strokeStyle=g;sky.lineWidth=h*.002;
-    sky.beginPath();sky.moveTo(x,y);sky.quadraticCurveTo(x-.095*w,y+.037*h*(1-u),x-.19*w,y+.083*h*(1-u)+h*.008);sky.stroke();
-    glow(sky,x,y,h*.029,'#ffc263');sky.fillStyle='white';star(sky,x,y,h*.012);
-    sky.globalAlpha=1;
-  }
+function disk(c,x,y,r,color){
+  c.beginPath();c.arc(x,y,r,0,tau);c.fillStyle=color;c.fill();
+}
+function star(c,x,y,r,color){
+  c.beginPath();c.moveTo(x-r,y);c.quadraticCurveTo(x,y,x,y-r*1.44);
+  c.quadraticCurveTo(x,y,x+r,y);c.quadraticCurveTo(x,y,x,y+r*1.44);
+  c.quadraticCurveTo(x,y,x-r,y);c.fillStyle=color;c.fill();
+}
+const flakes=Array.from({length:176},()=>({
+  x:random(),y:random(),s:random()**2,phase:random()*tau
+}));
+
+// The lanterns are anchored to the painting. These points are in original image pixels.
+const points=[[111,283,46],[46,353,25],[106,425,17],[1540,350,32],[1609,258,52],
+ [1603,410,18],[746,820,20],[1075,792,25],[837,708,23],[837,824,33],[837,604,11]];
+const trail=new Path2D('M-42 7 C-83 23 -139 22 -127 0 C-113 -18 -104 22 -193 19 Q-225 18 -265 -1');
+const flourish=new Path2D('M8 23 C65 17 132 -78 78 -67 C46 -60 52 -3 112 -27 Q167 -47 181 -102 M10 32 Q83 14 109 48 C128 76 84 85 85 54 C86 37 115 15 146 16 Q201 13 216 -17');
+const rays=[[1,181,-102,9],[2,41,-38,6],[3,151,16,10],[4,15,76,5],[5,219,-20,5],[6,134,-107,3]];
+function glider(c,W,t){
+  const scale=Math.min(W/940,1);
+  const x=W/2,y=planeY;
+  const arrive=Math.pow(Math.max(0,1-t/1.9),3);
+  c.save();c.translate(x-.61*W*arrive,y+26*arrive-14*Math.sin(arrive*4));
+  c.scale(scale,scale);
+  c.rotate(-arrive*.4);
+  glow(c,0,0,76,.12);
+  c.strokeStyle='#ffda8b9e';c.lineWidth=1.8;c.setLineDash([5,6]);c.stroke(trail);
+  star(c,-193,19,5,'#fff5be');
+  c.translate(0,Math.sin(t*.91)*2);
+  c.rotate(.06*Math.sin(t*.84));
+  poly(c,'#ffda76',-51,-4,49,-30,-20,11);
+  poly(c,'#d68429',-20,11,49,-30,-11,32);
+  poly(c,'#ffefad',-11,32,-9,13,49,-30);
+  poly(c,'#ffe397',-9,13,49,-30,16,23);
+  poly(c,'#fff6d4',-51,-4,49,-30,-7,-10);
+  star(c,57,-17,6,'#ffe998');
+  c.restore();
 }
 function paint(t){
-  skies(t);
-  snow.clearRect(0,0,w,h);
-  for(const f of flakes){
-    const x=(f.x+.024*Math.sin(f.phase+t*.63))*w,y=((f.y+t*f.speed)%1.04-.02)*h;
-    const behindTitle=y>h*.15&&y<h*.61&&x>w*.1&&x<w*.9;
-    snow.globalAlpha=(behindTitle ? .18 : .75)*(.77+.23*Math.sin(t*1.71+f.phase));
-    snow.fillStyle=f.r>2.5?'#ffe2a4':'#fff';
-    snow.beginPath();snow.arc(x,y,f.r*h/930,0,tau);snow.fill();
+  const c=lights;
+  c.clearRect(0,0,w,900);
+
+  const height=w<=900?684:900;
+  const ratio=w<=1350?Math.max(w/1672,height/941):w/1672;
+  const dy=w<=1350?ratio:height/941;
+  for(const [px,py,r] of points){
+    const x=w*.5+(px-836)*ratio,y=900+(py-941)*dy;
+    if(x<-r||x>w+r)continue;
+    const pulse=.5+.46*Math.sin(px+t*1.3);
+    glow(c,x,y,1.9*r*Math.min(ratio,dy),pulse*.43);
+    c.globalAlpha=pulse;
+    star(c,x,y,r*dy*.24,'#fffce5');
+    c.globalAlpha=1;
   }
-  snow.globalAlpha=1;
+  if(w<1340){
+    for(const side of [-1,1]){
+      const x=w*(.5+side*.39);
+      const y=planeY+25*Math.min(1,w/480);
+      c.fillStyle='#ffd48888';c.fillRect(x,0,.95,y);
+      glow(c,x,y,39,.25);star(c,x,y,14,'#ffe090');star(c,x,y,6,'#fff8de');
+    }
+  }
+  // Paired curls stay outside the type, including the 4:3 projector layout.
+  if(w>1080){
+    for(const side of [-1,1]){
+      c.save();
+      c.translate(w/2+side*350,340);
+      c.scale(side*Math.min(1.18,(w/2-350)/345),.95);
+      c.strokeStyle='#ffdd8dba';c.lineWidth=1.6;
+      c.stroke(flourish);
+      for(const [i,x,y,r] of rays){
+        c.globalAlpha=.79+Math.sin(t*1.15+side*i)*.21;
+        glow(c,x,y,r*3,.24);star(c,x,y,r,'#ffe499');
+      }
+      c.restore();
+    }
+  }
+  glider(c,w,t);
+  for(const f of flakes){
+    const x=f.x*w+Math.sin(t*.58+f.phase)*14;
+    const y=(f.y*920+t*(11+f.s*27))%920-10;
+    const muted=y>maskTop&&y<maskBottom&&Math.abs(x-w/2)<Math.min(w*.41,400);
+    c.globalAlpha=(muted ? .13 : .76)*(.8+.2*Math.sin(f.phase+t*1.4));
+    if(f.s>.94)star(c,x,y,f.s*3.8,'#ffefb7');
+    else disk(c,x,y,.7+2.1*f.s,'#fffce7');
+  }
+  c.globalAlpha=1;
 }
 function size(){
-  const k=Math.min(1.7,devicePixelRatio||1,2048/Math.max(innerWidth,innerHeight));
-  w=Math.max(1,Math.round(innerWidth*k));h=Math.max(1,Math.round(innerHeight*k));
-  for(const c of [sky,snow]){c.canvas.width=w;c.canvas.height=h}
+  const k=Math.min(2,devicePixelRatio||1,2560/Math.max(innerWidth,innerHeight));
+  const width=Math.max(1,Math.round(innerWidth*k)),height=Math.max(1,Math.round(innerHeight*k));
+  w=900*innerWidth/innerHeight;
+  lights.canvas.width=width;lights.canvas.height=height;
+  lights.setTransform(width/w,0,0,height/900,0,0);
+  const title=document.querySelector('header').getBoundingClientRect();
+  maskTop=title.top*900/innerHeight;maskBottom=title.bottom*900/innerHeight;
+  planeY=Math.max(50,maskTop*.54);
   paint(time);
 }
+document.fonts.ready.then(size);
 function loop(now){
   if(now-last>=32){
     if(last)time+=Math.min(.09,(now-last)/1000);
@@ -189,7 +205,7 @@ function sync(){
   cancelAnimationFrame(frame);last=0;
   $('motion').textContent=frozen?'움직임 켜기':'움직임 멈춤';
   document.body.classList.toggle('still',frozen);
-  if(frozen)document.body.classList.add('resumed');
+  if(frozen){document.body.classList.add('settled');time=Math.max(time,1.9);paint(time)}
   if(!frozen&&!document.hidden)frame=requestAnimationFrame(loop);
 }
 function reveal(){
