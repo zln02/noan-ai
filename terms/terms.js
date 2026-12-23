@@ -21,14 +21,6 @@
       esc(t.term) + ' 애니메이션 재생' + (t.duration_sec ? ' ' + mmss(t.duration_sec) + ' (' + secText(t.duration_sec) + ')' : '') + '">' + art + '<span class="tcard-play">' + PLAY + '</span>' + dur + '</button>';
   }
 
-  var ICO = {
-    bi: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h13a3 3 0 0 1 0 6H6a2 2 0 0 1-2-2z"/><path d="M17 13h3"/></svg>',
-    real: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>',
-    use: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'
-  };
-  function row(kind, lab, text) {
-    return '<div class="tc-row is-' + kind + '"><dt class="tc-lab">' + ICO[kind] + lab + '</dt><dd>' + esc(text) + '</dd></div>';
-  }
   /* 한 줄 답: 「용어 =」 다음 줄만 크게. 그 꼴이 아니면 두 줄을 이어서 */
   function keyLine(t) {
     var s = t.summary || [];
@@ -37,9 +29,8 @@
   }
   /* 비유가 없는 편은 그림 첫 장면 「예 · …」를 같은 자리에 보여 준다 (자리가 늘 같게) */
   function example(t) {
-    if (t.analogy_line || t.analogy) return row('bi', '비유', t.analogy_line || t.analogy);
-    var ex = String(t.scene_label || '').replace(/^예\s*·\s*/, '');
-    return ex ? row('bi', '예', ex) : '';
+    if (t.analogy_line || t.analogy) return '<p class="tc-gap"><b>비유</b> ' + esc(t.analogy_line || t.analogy) + '</p>';
+    return '';
   }
   function card(t) {
     var ready = t.status === 'ready' && t.file;
@@ -48,8 +39,8 @@
     return '<article class="tcard" id="t-' + esc(t.id) + '"><div class="tcard-media">' + thumb(t, ready) + '</div>' +
       '<div class="tcard-body"><h3 class="tcard-title">' + esc(t.term) + (t.en ? ' <span class="tcard-en">' + esc(t.en) + '</span>' : '') + '</h3>' +
       (keyLine(t) ? '<p class="tcard-sum">' + esc(keyLine(t)) + '</p>' : '') +
-      '<dl class="tc-rows">' + example(t) + row('use', '활용', t.use || '') + '</dl>' +
-      '<details class="tcard-caps"><summary>더 보기 · 진짜 이름 · ' + esc(gapLab) + '</summary>' +
+      (t.use ? '<p class="tcard-use"><b>이렇게 써요</b>' + esc(t.use) + '</p>' : '') +
+      '<details class="tcard-caps"><summary>자세히 보기</summary>' + example(t) +
         '<p class="tc-gap"><b>진짜</b> ' + esc(t.real || t.meaning) + '</p>' +
         (t.real_more ? '<p class="tc-gap"><b>조금 더</b> ' + esc(t.real_more) + '</p>' : '') +
         (t.gap ? '<p class="tc-gap"><b>' + esc(gapLab) + '</b> ' + esc(t.gap) + '</p>' : '') +
@@ -140,7 +131,7 @@
     var html = order.length ? order.map(function (g, gi) {
       var list = data.items.filter(function (t) { return t.group === g; });
       if (!list.length) return '';
-      return '<section class="t-group" aria-labelledby="tg-' + g + '"><h2 class="t-group-h" id="tg-' + g + '"><span>' + (gi + 1) + '</span>' + esc(groups[g]) + ' <small>' + list.length + '편</small></h2>' +
+      return '<section class="t-group" aria-labelledby="tg-' + g + '"><h2 class="t-group-h" id="tg-' + g + '">' + esc(groups[g]) + '</h2>' +
         '<div class="term-grid">' + list.map(card).join('') + '</div></section>';
     }).join('') : '<div class="term-grid">' + data.items.map(card).join('') + '</div>';
     box.innerHTML = html;

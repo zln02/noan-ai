@@ -70,12 +70,20 @@ test('공개 작품은 동의 기준을 갖고, 실제 도구 링크는 파일�
 
 test('안내서 검색 화면과 모든 정보 페이지가 공유 스타일을 사용한다', () => {
   const home = read('index.html');
-  /* 홈은 Alpine 화면: 「전체」 탭이 카드 수를 보이고, 16번(업무 지시서) 카드가 있어야 한다 */
-  assert.match(home, /전체 <small x-text="tasks\.length"><\/small>/);
+  /* 홈은 결과 그림으로 고르는 화면: 안내서마다 그림(items)이나 「막힐 때」 줄(ask)이 있어야 한다 */
+  const box = {};
+  new Function('window', read('guide/previews.js'))(box);
+  for (const task of tasks.tasks) {
+    const preview = box.NoanPreview.items[task.id] || box.NoanPreview.ask[task.id];
+    assert.ok(preview, `${task.id}: 결과 그림이나 막힐 때 줄이 없음`);
+    assert.ok(box.NoanPreview.shotStep[task.id] <= task.steps.length, `${task.id}: 화면 그림이 붙을 단계가 없음`);
+  }
+  assert.match(home, /guide\/previews\.js/);
   assert.match(home, /id="16"/);
+  assert.match(read('training/index.html'), /home-v2\.css/, '연수 쪽: 공유 스타일 누락');
   for (const page of ['about/index.html', 'class/index.html', 'contest/index.html',
     'library/index.html', 'library/rules.html', 'library/approval.html',
-    'showcase/index.html', 'training/index.html']) {
+    'showcase/index.html']) {
     assert.match(read(page), /portal-pages\.css/, `${page}: 공유 스타일 누락`);
   }
 });

@@ -21,15 +21,6 @@ window.GUIDES_DATA = [
   "checked": "2026-09-06"
  },
  {
-  "tool": "미리캔버스",
-  "kind": "official",
-  "verdict": "link",
-  "url": "https://help.miricanvas.com/hc/ko/articles/50160277897881",
-  "source": "help.miricanvas.com",
-  "note": "전남교육청 교직원용 Pro 연동 절차 · 적용 10~20분",
-  "checked": "2026-10-21"
- },
- {
   "tool": "퀴즈앤",
   "kind": "official",
   "verdict": "summary",
