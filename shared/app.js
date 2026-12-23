@@ -88,7 +88,7 @@
     { key: 'home',   label: '홈',       href: 'index.html',          ico: 'home',   at: [] },
     { key: 'iamodu', label: '아이모두', href: 'iamodu/index.html',   ico: 'iamodu', at: ['iamodu'] },
     { key: 'ai',     label: 'AI 알기',  href: 'terms/index.html',       ico: 'ai',     at: ['ai', 'terms', 'how-ai-answers'] },
-    { key: 'learn',  label: '연수·자료', href: 'training/index.html', ico: 'learn',  at: ['training', 'library', 'showcase', 'contest', 'start'] },
+    { key: 'learn',  label: '연수', href: 'training/index.html', ico: 'learn',  at: ['training', 'library', 'showcase', 'contest', 'start'] },
     { key: 'help',   label: '도움',     href: 'start/index.html#stuck', ico: 'help', at: ['about'] }
   ];
 
@@ -142,10 +142,14 @@
     for (var i = 0; i < navs.length; i++) {
       var nav = navs[i];
       var cta = nav.querySelector('[class*="cta"]');
-      var html = TABS.map(function (t) {
-        var label = t.key === 'home' ? '업무별 안내서' : t.label;
+      /* 자주 쓰는 순서: 업무 안내서 · 수업 도구 · 아이모두 · AI 알기 · 연수 · 도움 */
+      var links = TABS.map(function (t) {
+        var label = t.key === 'home' ? '업무 안내서' : t.label;
         return '<a href="' + ROOT + t.href + '"' + (t.key === key ? ' class="is-here" aria-current="page"' : '') + '>' + label + '</a>';
-      }).join('') + '<a href="' + ROOT + 'studio/index.html">수업 도구</a>';
+      });
+      var tool = /\/studio\//.test(location.pathname);
+      links.splice(1, 0, '<a href="' + ROOT + 'studio/index.html"' + (tool ? ' class="is-here" aria-current="page"' : '') + '>수업 도구</a>');
+      var html = links.join('');
       nav.innerHTML = html;
       if (cta) nav.appendChild(cta);
     }
