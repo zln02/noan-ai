@@ -9,18 +9,18 @@ window.SESSIONS_DATA = [
   "title": "업무 편해지기",
   "deck": "training/s1.html",
   "minutes": 120,
-  "attendees": null,
+  "attendees": 12,
   "survey_summary": null,
-  "next": "문서 마무리 — 한컴어시스턴트"
+  "next": null
  },
  {
   "no": 2,
   "date": "2026-11-23",
   "time": "14:00",
   "title": "AI에게 무기를 주면",
-  "deck": "training/s2-deck-v2.html",
+  "deck": "training/s2-deck-e.html",
   "minutes": 60,
-  "attendees": null,
+  "attendees": 12,
   "survey_summary": null,
   "next": null
  }

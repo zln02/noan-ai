@@ -44,7 +44,7 @@
     {
       "id": "prompt",
       "term": "부탁 글",
-      "en": "prompt · 부탁 글",
+      "en": "prompt · 프롬프트",
       "group": "first",
       "analogy": "부탁 글",
       "analogy_line": "「맛있는 거 주세요」보다 「김치볶음밥, 달걀 추가, 안 맵게」라고 적은 부탁 글이 원하는 요리를 받아요.",
