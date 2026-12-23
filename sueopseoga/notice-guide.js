@@ -90,7 +90,7 @@ function renderNoticeGuide() {
     '<p class="source-demo-title">PDF 추가와 원문 근거 확인</p><div class="path-actions">' +
     '<a class="action" href="https://www.youtube.com/watch?v=kGbfe2O4_3g&amp;t=79s" target="_blank" rel="noopener">1:19 소스 추가 장면 ↗</a>' +
     '<a class="path-text-link" href="https://www.youtube.com/watch?v=kGbfe2O4_3g&amp;t=567s" target="_blank" rel="noopener">9:27 출처 확인 장면 ↗</a>' +
-    '<a class="path-text-link" href="../training/s1.html#11" target="_blank" rel="noopener">노안중 연수 · JneGPT 공문 읽기 시연 ↗</a></div></div>' +
+    '<a class="path-text-link" href="../training/s1.html#10" target="_blank" rel="noopener">노안중 연수 · JneGPT 공문 읽기 시연 ↗</a></div></div>' +
     '<details class="notice-refs"><summary>참고 영상과 원본 안내서</summary>' +
     '<div class="notice-ref-grid">' + noticeReferences.map((item) =>
       '<a href="' + item.url + '" target="_blank" rel="noopener"><small>' + item.type + '</small><strong>' + item.title +

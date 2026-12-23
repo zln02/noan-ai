@@ -10,7 +10,7 @@ const resultExamples = {
     video: 'assets/examples/slides-process.mp4',
     captions: 'slides-process.vtt',
     steps: ['미리캔버스 AI 프레젠테이션에서 설명할 내용을 넣습니다.', '생성된 목차를 보고 어울리는 디자인을 고릅니다.', '완성된 초안을 편집 화면에서 열어 내용과 숫자를 확인합니다.'],
-    link: 'https://zln02.github.io/noan-ai/training/s1.html#13',
+    link: 'https://zln02.github.io/noan-ai/training/s1.html#12',
     action: '연수 시연 전체 보기 ↗'
   },
   worksheet: {
@@ -21,7 +21,7 @@ const resultExamples = {
     videoDescription: 'JneGPT로 일차함수 문항과 채점 기준을 만드는 노안중 연수 녹화.',
     alt: '기울기와 y절편을 묻는 중학교 2학년 수학 활동지 완성본',
     video: '../training/assets/s1/s13-scene04.mp4',
-    link: '../training/s1.html#14',
+    link: '../training/s1.html#13',
     action: '연수 시연 전체 보기 ↗',
     steps: ['학년·단원·문항 수를 정해 요청합니다.', '문제와 답을 대조하고 학생용에서 정답을 뺍니다.', '학생용 파일을 문서로 저장한 뒤 PDF를 엽니다.']
   },
