@@ -44,7 +44,7 @@
       label: '만들기',
       href: 'index.html',
       ico: 'home',
-      at: ['recipe.html', 'code.html', 'share.html', 'safe.html', 'studio']
+      at: ['recipe.html', 'follow.html', 'code.html', 'share.html', 'safe.html', 'studio']
     },
     { key: 'site', label: '추천 사이트', short: '사이트', href: 'sites.html', ico: 'site', at: ['sites.html'] },
     { key: 'plug', label: '시작하기', href: 'attach.html', ico: 'plug', at: ['attach.html'] },
@@ -146,7 +146,7 @@
   function offlineNotice() {
     var el = null;
     function update() {
-      if (!navigator.onLine && !el) el = note('인터넷이 끊겨 있습니다. 저장된 화면으로 보여 드립니다.');
+      if (!navigator.onLine && !el) el = note('인터넷이 끊겼어요. 저장해 둔 화면을 보여 드려요.');
       if (navigator.onLine && el) {
         el.remove();
         el = null;

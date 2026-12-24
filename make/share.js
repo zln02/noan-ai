@@ -21,6 +21,7 @@
       '<rect x="20" y="5" width="40" height="54" rx="7" fill="#fff" stroke="#16233A" stroke-width="4"/><path d="M29 16h9v9h-9zM43 16h9v9h-9zM29 30h9v9h-9zM45 32h5v5h-5z" fill="#16233A"/><path d="M36 51h8" stroke="#16233A" stroke-width="3"/>',
     print:
       '<path d="M24 6h32v16H24z" fill="#fff" stroke="#16233A" stroke-width="3"/><rect x="10" y="20" width="60" height="26" rx="6" fill="#7DB4F2"/><path d="M24 36h32v22H24z" fill="#fff" stroke="#16233A" stroke-width="3"/>',
+    link: '<rect x="6" y="14" width="68" height="26" rx="13" fill="#fff" stroke="#16233A" stroke-width="3"/><circle cx="20" cy="27" r="5" fill="#2FA35B"/><path d="M31 27h32" stroke="#16233A" stroke-width="4" stroke-linecap="round"/><path d="M40 46v12M34 52l6 6 6-6" fill="none" stroke="#1568D2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
     web: '<circle cx="40" cy="32" r="25" fill="#D8E9FD" stroke="#16233A" stroke-width="3"/><path d="M15 32h50M40 7q-20 25 0 50M40 7q20 25 0 50" fill="none" stroke="#16233A" stroke-width="3"/>'
   };
   const PRIV = [
@@ -144,6 +145,50 @@
           '글자가 잘리면 종이가 아까워요. 인쇄 창에서 크기는 100%, 종이는 A4로 맞춰요.',
           ['인쇄', 0, menu(['A4', '크기 100%'], '한 장만')],
           '<p class="ln">정답이 함께 나오면 이렇게 말해요.</p>' + cp('정답은 빼고 문제만 한 장으로 만들어 줘.')
+        ]
+      ]
+    ],
+    [
+      'link',
+      '오래 쓰는 주소',
+      [
+        PRIV,
+        [
+          'GitHub에 가입해요.',
+          '파일을 올려 두면 무료로 인터넷 주소를 만들어 주는 곳이에요. 비밀번호는 선생님만 알아요.',
+          ['github.com', 0, '<span class="btn2 hot">Sign up</span>'],
+          '<p class="ln"><a class="mlink" href="https://github.com/signup" target="_blank" rel="noopener">GitHub 가입하기</a></p>'
+        ],
+        [
+          '새 저장소를 만들어요.',
+          '저장소는 파일을 담는 상자예요. 이름은 quiz처럼 영어로 짧게 짓고, <b>Public</b>을 골라요. 누구나 볼 수 있다는 뜻이에요.',
+          ['github.com/new', 0, menu(['Repository name: quiz', 'Public'], 'Create repository')],
+          '<p class="ln"><a class="mlink" href="https://github.com/new" target="_blank" rel="noopener">새 저장소 만들기</a></p>'
+        ],
+        [
+          '파일 이름을 index.html로 바꿔요.',
+          '주소를 열면 이 이름의 파일을 맨 먼저 보여 주기로 약속되어 있어요.',
+          ['교사 스튜디오 폴더', 0, menu(['퀴즈쇼.html'], 'index.html')],
+          ''
+        ],
+        [
+          '파일을 끌어다 올려요.',
+          '새 저장소 화면에서 <b>uploading an existing file</b>을 누르고 파일을 놓아요. 그다음 <b>Commit changes</b>를 눌러요. 「저장하기」라는 뜻이에요.',
+          ['github.com', 0, menu(['index.html'], 'Commit changes')],
+          ''
+        ],
+        [
+          '주소를 켜요.',
+          '<b>Settings</b>, <b>Pages</b>를 차례로 누르고, Branch를 <b>main</b>으로 바꾼 뒤 <b>Save</b>를 눌러요.',
+          ['github.com', ['Code', 'Settings', 'Pages'], menu(['Branch: main'], 'Save')],
+          '<p class="ln">몇 분 뒤 같은 화면에 주소가 나와요. 404가 보이면 조금 더 기다려요.</p>'
+        ],
+        [
+          'QR로 만들어 보여 줘요.',
+          '학생은 카메라로 찍기만 하면 돼요. 내 휴대폰으로 먼저 열어 봐요.',
+          ['QR', 0, U.scene('classroom', '', '<div class="qrb hot">' + qr + '</div>')],
+          cp('이 주소로 QR 만들어 줘: ') +
+            '<p class="ln">그만 쓸 때는 Settings 맨 아래에서 저장소를 지우면 주소도 사라져요.</p>'
         ]
       ]
     ],

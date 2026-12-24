@@ -31,6 +31,7 @@ function write(file, text) {
 const PAGES = [
   'index.html',
   'recipe.html',
+  'follow.html',
   'attach.html',
   'plans.html',
   'share.html',
@@ -46,25 +47,46 @@ const PAGES = [
 ];
 const FOOTER = {
   note: '학생 이름, 사진, 성적은 어떤 AI에도 넣지 마세요. 로고는 각 회사의 상표이고, 이 사이트는 그 회사들과 관계가 없어요.',
-  links: [
-    ['attach.html', '시작하기'],
-    ['share.html', '나눠 주기'],
-    ['safe.html', '학생에게 주기 전에'],
-    ['sites.html', '추천 사이트'],
-    ['code.html', '언어 고르기'],
-    ['plans.html', '요금과 로봇'],
-    ['studio/index.html', '학교 프로그램'],
-    ['terms/index.html', 'AI 알기'],
-    ['training/index.html', '연수'],
-    ['work.html', '업무 안내서'],
-    ['about/index.html', '이 사이트는요']
-  ]
+  /* 묶음 이름, [가는 곳, 보이는 말] */
+  groups: [
+    [
+      '만들기',
+      [
+        ['follow.html', '처음부터 따라가기'],
+        ['attach.html', '시작하기'],
+        ['share.html', '나눠 주기'],
+        ['safe.html', '학생에게 주기 전에']
+      ]
+    ],
+    [
+      '찾아보기',
+      [
+        ['sites.html', '추천 사이트'],
+        ['studio/index.html', '학교 프로그램'],
+        ['work.html', '업무 안내서'],
+        ['code.html', '언어 고르기']
+      ]
+    ],
+    [
+      '배우기',
+      [
+        ['terms/index.html', 'AI 알기'],
+        ['plans.html', '요금과 로봇'],
+        ['training/index.html', '연수'],
+        ['about/index.html', '이 사이트는요']
+      ]
+    ]
+  ],
+  help: ['follow.html#help', '막혔을 때 보기']
 };
 const up = (file) => '../'.repeat(file.split('/').length - 1);
 
 function footer(file) {
-  const links = FOOTER.links.map(([href, label]) => `<a href="${up(file)}${href}">${label}</a>`).join('');
-  return `<footer class="g-footer"><div class="g-wrap"><p>${FOOTER.note}</p><p>${links}</p></div></footer>`;
+  const link = ([href, label], cls = '') => `<a${cls} href="${up(file)}${href}">${label}</a>`;
+  const groups = FOOTER.groups
+    .map(([name, links]) => `<div><b>${name}</b>${links.map((item) => link(item)).join('')}</div>`)
+    .join('');
+  return `<footer class="g-footer"><div class="g-wrap"><nav class="fgs" aria-label="모든 쪽">${groups}<div><b>도움</b>${link(FOOTER.help, ' class="fhelp"')}</div></nav><p>${FOOTER.note}</p></div></footer>`;
 }
 for (const file of PAGES) {
   write(

@@ -43,10 +43,10 @@
         row.textContent = '보내는 중…';
         send(taskId, b.getAttribute('data-v') === '1').then(
           function () {
-            row.textContent = '고맙습니다. 안내서를 고치는 데 씁니다.';
+            row.textContent = '고마워요. 안내서를 고치는 데 쓸게요.';
           },
           function () {
-            row.textContent = '지금은 보낼 수 없습니다. 안내서는 그대로 쓰실 수 있어요.';
+            row.textContent = '지금은 보낼 수 없어요. 안내서는 그대로 쓸 수 있어요.';
           }
         );
       });
