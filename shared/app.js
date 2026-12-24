@@ -96,7 +96,7 @@
     { key: 'ai',    label: 'AI 알기', href: 'terms/index.html',    ico: 'ai',    at: ['ai', 'terms', 'how-ai-answers'] },
     { key: 'learn', label: '연수',    href: 'training/index.html', ico: 'learn', at: ['training'] }
   ];
-  var OLD = ['work.html', 'iamodu', 'library', 'showcase', 'contest', 'start', 'about', 'sueopseoga'];
+  var OLD = ['work.html', 'library', 'about'];
 
   function currentKey() {
     var rel = location.href.replace(ROOT, '').replace(/[?#].*$/, '');

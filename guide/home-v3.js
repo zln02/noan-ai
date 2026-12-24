@@ -29,15 +29,14 @@ const Store = window.NoanGuideStore = {
 const toast = (t) => { if (window.NoanApp) window.NoanApp.toast(t); };
 
 /* ---------- 목록에 나오는 것 ---------- */
-const EXTRA = { 'kit-approval-draft': 'approval-draft', 'kit-reply-tracker': 'reply-tracker', 'kit-survey-summary': 'survey-summary' };
 const TOOLS = [
   ['quiz', '행사 퀴즈쇼', '한 명씩 나와 문제를 풀고 순위를 겨뤄요.', 'assets/home/quiz.webp', '퀴즈 게임 축제 행사'],
   ['vote', '학생회 선거', '투표용지 인쇄부터 개표 방송까지 이어져요.', 'assets/home/vote.webp', '선거 투표 개표 학생자치'],
   ['dokdo-ox', '독도 OX 퀴즈', '독도 이야기가 맞는지 틀리는지 골라요.', 'assets/home/dokdo-ox.webp', '독도 퀴즈 게임']
 ];
 const byId = (id) => DATA.tasks.find((t) => t.id === id);
-const href = (id) => EXTRA[id] ? 'sueopseoga/index.html#task/' + EXTRA[id] : '#' + byId(id).no;
-const exists = (id) => !!(EXTRA[id] || byId(id));
+const href = (id) => '#' + byId(id).no;
+const exists = (id) => !!byId(id);
 function titleOf(t) { const p = PV.items[t.id], a = PV.ask[t.id]; return p ? p[1] : a ? a[0] : t.title; }
 function lineOf(t) { const p = PV.items[t.id], a = PV.ask[t.id]; return p ? p[2] : a ? a[1] : t.what || t.when; }
 function hayOf(id) {
@@ -70,8 +69,7 @@ function drawList() {
     return '<section class="kind"><h2>' + PV.kinds[k][1] + '</h2><div class="gal ' + lay + '">' + ids.map((id, i) => card(id, !i && lay === 'g1')).join('') + '</div></section>';
   }).join('') + (!kind || kind === 'ask' ? '<section class="kind"><h2>막힐 때</h2><div class="ask">' +
     Object.keys(PV.ask).filter(exists).map((id) => line(href(id), PV.ask[id][0], PV.ask[id][1])).join('') +
-    line('sueopseoga/index.html#tips', '링크가 안 열리거나 날짜가 헷갈려요', '자주 막히는 순간 네 가지를 풀어 놨어요.') +
-    line('start/index.html#stuck', '그 밖에 자주 막히는 여덟 가지', '설치, 로그인, 저장이 안 될 때 봐요.') + '</div></section>' : '');
+    line('attach.html#alt', 'AI가 못 한다고 할 때', '내려받기나 파일 만들기가 안 될 때 봐요.') + '</div></section>' : '');
 }
 
 function drawMine() {
