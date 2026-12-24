@@ -84,5 +84,10 @@ const scene = (n, v, inner) => { const s = SC[n]; return '<div class="sc"><img s
 /* 처음이면 준비 문장을 앞에 붙인다 */
 const ready = (v) => { try { if (v !== undefined) localStorage.setItem('noan-ready', v ? '1' : ''); return localStorage.getItem('noan-ready') === '1'; } catch (e) { return false; } };
 const full = (t, first) => first ? M.FIRST + M.ALSO + t : t;
+/* 예전에 와 본 기기는 저장해 둔 옛 메뉴가 한 번 나온다. 새 파일이 준비되면 한 번만 다시 연다. */
+if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+  let once = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!once && !$('.g-nav a[href$="sites.html"]')) { once = true; location.reload(); } });
+}
 window.NoanUI = { logo, scene, ready, full, wizard, back, $, esc, still, bot, BOTS, bat, vid, watch, copy, cp, win, HAND, point };
 })();
