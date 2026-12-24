@@ -1,7 +1,7 @@
 /* 노안중 AI 안내서 — 오프라인용 서비스 워커.
    화면 글과 데이터는 미리 담아 두고(precache), 그림은 본 만큼 담는다(runtime).
    안내서 문장이나 파일 목록을 바꿨다면 CACHE_VERSION 숫자를 하나 올린다. 이 파일 하나만 고치면 된다. */
-var CACHE_VERSION = 'noan-guide-v51';
+var CACHE_VERSION = 'noan-guide-v52';
 var CACHE_PREFIX = 'noan-guide-';
 var CORE = [
   'assets/logos/antigravity.svg', 'assets/logos/apple.svg', 'assets/logos/arduino.svg', 'assets/logos/claude.svg', 'assets/logos/codex.svg', 'assets/logos/cplusplus.svg', 'assets/logos/gemini.svg', 'assets/logos/github.svg', 'assets/logos/google.svg', 'assets/logos/googlechrome.svg', 'assets/logos/googleclassroom.svg', 'assets/logos/html5.svg', 'assets/logos/javascript.svg', 'assets/logos/kakaotalk.svg', 'assets/logos/openai.svg', 'assets/logos/padlet.svg', 'assets/logos/python.svg', 'assets/logos/scratch.svg', 'assets/logos/supabase.svg', 'assets/logos/threedotjs.svg', 'assets/logos/unity.svg', 'assets/logos/webassembly.svg', 'assets/scene/classroom.webp', 'assets/scene/gym.webp', 'assets/scene/laptop.webp', 'assets/scene/tablet.webp',
