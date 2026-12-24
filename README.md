@@ -35,14 +35,14 @@
 | 무엇 | 결과 | 근거 |
 | --- | --- | --- |
 | 하려는 일별 안내서 | **25장**, 인쇄본 28쪽 | [`data/tasks.json`](data/tasks.json) |
-| 교육청 AI 도구 사전 | **46개** | [`data/iamodu-tools.json`](data/iamodu-tools.json) |
+| 교육청 AI 도구 정리 | **46개**. 화면은 12월에 닫고 자료만 남겼습니다 | [`data/iamodu-tools.json`](data/iamodu-tools.json) |
 | 14px보다 작은 글씨 | 16쪽에서 435곳 → **39곳** (11월) | [측정 기록](docs/ux/readability-2026-11.md) |
 | 처음 보이는 글자 수 | 쪽마다 **11~27%** 줄임 | [문구 기록](docs/ux/keyword-copy-2026-11.md) |
 
 ## 고칠 점
 
 - [ ] **얼마나 쓰였는지 세지 않았습니다.** 교사 12명은 안내한 사람 수입니다. 실제로 쓴 사람 수와 줄어든 시간은 모릅니다. 이름 없이 횟수만 세는 기능이 먼저 필요합니다.
-- [ ] 작은 글씨가 자료실과 도구 사전에 14곳씩 남아 있습니다. 메뉴에 있는 화면은 한 곳씩입니다. (12월 24일, 휴대전화 화면)
+- [ ] 작은 글씨가 자료실에 14곳 남아 있습니다. 메뉴에 있는 화면은 한 곳씩입니다. (12월 24일, 휴대전화 화면)
 - [ ] 점검을 손으로 돌립니다. 올릴 때마다 저절로 돌게 해야 합니다.
 
 ## 고치는 방법
@@ -64,7 +64,6 @@ node --test tools/test-portal.js   # 화면과 링크 시험 5개
 | [`index.html`](index.html), [`make/`](make/) | 말 한 줄로 수업 자료 만들기. 12월부터 첫 화면 |
 | [`work.html`](work.html), [`guide/`](guide/) | 하려는 일별 안내서 |
 | [`sites.html`](sites.html) | 쓸 만한 다른 사이트 |
-| [`iamodu/`](iamodu/) | 교육청 AI 도구 사전 |
 | [`training/`](training/) | 연수 자료 두 번 |
 | [`terms/`](terms/) | AI 낱말을 움직이는 그림으로 설명 |
 | [`docs/README_자세한기록.md`](docs/README_자세한기록.md) | 폴더 구조, 자료 흐름, 점검 도구, 모든 측정값 |
