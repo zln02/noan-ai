@@ -57,15 +57,14 @@ test('모든 업무 카드에 실제 화면과 결과 예시가 연결된다', (
   }
 });
 
-test('공개 작품은 동의 기준을 갖고, 실제 도구 링크는 파일이 존재한다', () => {
-  for (const item of json('data/showcase.json')) {
-    assert.equal(typeof item.consent, 'boolean', '동의 여부를 명시해야 함');
+test('예전 주소는 새 쪽으로 넘어가고, 넘어갈 파일이 있다', () => {
+  for (const page of ['sueopseoga', 'iamodu', 'contest', 'showcase', 'start', 'library']) {
+    const html = read(`${page}/index.html`);
+    assert.match(html, /location\.replace/, `${page}: 자동 이동이 없음`);
+    const goals = [...html.matchAll(/"(\.\.\/[^"#]+)/g)].map(match => match[1]);
+    assert.ok(goals.length, `${page}: 이동할 곳이 없음`);
+    for (const goal of goals) assert.ok(exists(goal.slice(3)), `${page}: 없는 쪽 ${goal}`);
   }
-  const page = read('showcase/index.html');
-  const links = [...page.matchAll(/href="\.\.\/(studio\/[^"#]+)"/g)].map(match => match[1]);
-  assert.ok(links.length >= 3, '활용 사례에 실제 도구가 없음');
-  for (const link of links) assert.ok(exists(link), `없는 도구: ${link}`);
-  assert.match(page, /consent === true/, '동의 필터가 빠짐');
 });
 
 test('안내서 검색 화면과 모든 정보 페이지가 공유 스타일을 사용한다', () => {
@@ -81,9 +80,7 @@ test('안내서 검색 화면과 모든 정보 페이지가 공유 스타일을 
   assert.match(home, /guide\/previews\.js/);
   assert.match(home, /id="16"/);
   assert.match(read('training/index.html'), /home-v2\.css/, '연수 쪽: 공유 스타일 누락');
-  for (const page of ['about/index.html', 'class/index.html', 'contest/index.html',
-    'library/index.html', 'library/rules.html', 'library/approval.html',
-    'showcase/index.html']) {
+  for (const page of ['about/index.html', 'class/index.html', 'library/rules.html', 'library/approval.html']) {
     assert.match(read(page), /portal-pages\.css/, `${page}: 공유 스타일 누락`);
   }
 });
