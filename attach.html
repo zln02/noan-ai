@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>시작하기 | 노안중 AI</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="교사 스튜디오를 Claude나 ChatGPT에 붙이는 방법을 눌러야 할 곳까지 하나씩 보여 주는 쪽">
+<link rel="icon" href="assets/noan-ai-icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/noan-ai-touch-180.png">
+<meta name="apple-mobile-web-app-title" content="노안중 AI">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/app.css">
+<link rel="stylesheet" href="guide/home-v2.css">
+<link rel="stylesheet" href="make/make.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1568D2">
+<script src="shared/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로</a>
+<header class="g-header">
+  <div class="g-wrap g-header-inner">
+    <a class="g-brand" href="index.html" aria-label="노안중학교 AI교육 포털"><img src="assets/logo.png" alt="노안중학교" width="120" height="40"><span class="g-brand-ai">AI교육 포털</span></a>
+    <nav class="g-nav" aria-label="주요 메뉴"><a class="g-nav-cta" href="attach.html">내 AI에 붙이기</a></nav>
+  </div>
+</header>
+<main id="main">
+<div class="g-wrap d2">
+  <div data-back></div><h1>문장 하나면 준비 끝이에요</h1><p class="lead">이 문장을 AI 대화창에 붙여 넣으세요. 내려받기, 설치, 설정은 AI가 알아서 해요.</p>
+  <div class="one" id="one"></div>
+  <p class="eg">2026년 12월 24일 claude.ai 대화창에서 가장 작은 모델 Haiku에게 이 문장과 퀴즈쇼 부탁을 함께 보냈더니, 질문 없이 준비하고 퀴즈쇼까지 만들었어요. 유료 계정으로 한 번 해 본 결과예요.</p>
+  <section class="sec"><h2>어디에 붙이나요?</h2><div class="picks4" id="picks" role="group" aria-label="쓰는 AI 고르기"></div>
+  <div id="wiz"></div><p class="eg">이해하기 쉽게 단순하게 그린 화면이에요. 실제 화면과 글자나 자리가 조금 다를 수 있어요.</p></section>
+  <section class="sec" id="alt"><h2>AI가 못 한다고 하면</h2><div class="faq">
+    <details><summary>「내려받을 수 없어요」라고 해요</summary><p>Claude에서는 설정(Settings)의 Capabilities에서 Allow network egress가 켜져 있는지 봐요. 그래도 안 되면 아래 가방 파일을 받아서 대화창에 끌어다 놓고, 「이 파일을 풀어서 START.md대로 준비해 줘」라고 말해요.</p><p><a class="go2" href="make/teacher-studio.zip" download>가방 파일 받기 (4MB)</a></p></details>
+    <details><summary>「파일을 만들 수 없어요」라고 해요</summary><p>Claude에서는 설정(Settings)의 Capabilities에서 Code execution and file creation을 켜요. AI가 게임 파일을 직접 만들려면 이 기능이 필요해요. ChatGPT는 보통 대화가 아니라 Codex에서 해야 해요.</p></details>
+    <details><summary>새 대화마다 붙이기 귀찮아요</summary><p>Claude에서는 왼쪽 「플러그인」(Plugins), Add, Add marketplace, Add from a repository를 차례로 누르고 <b>zln02/teacher-studio</b>를 넣으면 계속 남아요. Codex는 한 번만 하면 계속 남아요.</p></details>
+    <details><summary>학교 계정이라 메뉴가 없어요</summary><p>학교나 기관 요금제는 관리자가 허락해야 해요. 관리자에게 「코드 실행과 플러그인을 켜 주세요」라고 부탁하거나 개인 계정으로 해 보세요.</p></details>
+    <details><summary>중간에 멈췄어요</summary><p>배터리(사용량)를 다 쓴 거예요. 화면에 나온 시간까지 기다렸다가 「이어서 해 줘」라고 말해요.</p></details>
+  </div></section>
+  <section class="sec" id="ready"><h2>준비물은 이것뿐이에요</h2><p class="hint2">대부분 이미 되어 있어요. 하나씩 눈으로만 확인해 보세요.</p><p class="osn" id="osn" hidden></p>
+  <ul class="rdy">
+    <li><svg viewBox="0 0 80 64" aria-hidden="true"><rect x="8" y="8" width="64" height="38" rx="5" fill="#16233A"/><rect x="14" y="14" width="52" height="26" fill="#fff"/><path d="M26 56h28" stroke="#16233A" stroke-width="5" stroke-linecap="round"/></svg><b>컴퓨터와 크롬</b><p>만들 때는 컴퓨터가 편해요. 결과는 Chrome이나 Edge에서 열어요.</p><a href="https://www.google.com/chrome/" target="_blank" rel="noopener">Chrome 받기</a></li>
+    <li><svg viewBox="0 0 80 64" aria-hidden="true"><path d="M10 26q30-26 60 0M20 37q20-17 40 0M30 48q10-8 20 0" fill="none" stroke="#16233A" stroke-width="6" stroke-linecap="round"/><circle cx="40" cy="57" r="4" fill="#16233A"/></svg><b>인터넷</b><p>만들 때는 필요하고, 만든 파일을 수업에서 쓸 때는 없어도 돼요.</p></li>
+    <li><svg viewBox="0 0 80 64" aria-hidden="true"><rect x="10" y="10" width="60" height="44" rx="7" fill="#16233A"/><path d="M20 24l9 8-9 8M36 42h16" fill="none" stroke="#F8DC83" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><b>파이썬</b><p>Codex나 Claude Code를 쓸 때만 필요해요. 만든 것을 검사하는 무료 프로그램이에요. 3.9보다 새 버전이면 돼요.</p><a href="https://www.python.org/downloads/" target="_blank" rel="noopener">파이썬 받기</a></li>
+    <li><svg viewBox="0 0 80 64" aria-hidden="true"><path d="M12 18h56M12 32h56M12 46h56" stroke="#16233A" stroke-width="5" stroke-linecap="round"/><circle cx="28" cy="18" r="7" fill="#fff" stroke="#16233A" stroke-width="4"/><circle cx="52" cy="32" r="7" fill="#fff" stroke="#16233A" stroke-width="4"/><circle cx="36" cy="46" r="7" fill="#fff" stroke="#16233A" stroke-width="4"/></svg><b>내 설정</b><p>AI가 학교, 과목, 쓰는 기기를 한 번 묻고 기억해요. 바꿀 때는 「설정 바꿔 줘」라고 말해요.</p></li>
+  </ul>
+  <p class="eg">영상을 파일로 저장할 때만 도구를 하나 더 받아요. 약 150MB이고, AI가 먼저 물어본 뒤에 받아요. 학생 태블릿이 오래됐다면 <a class="mlink" href="studio/compat.html">태블릿에서 되는지 확인하기</a>를 눌러 봐요.</p></section>
+</div>
+</main>
+<footer class="g-footer"><div class="g-wrap"><p>학생 이름, 사진, 성적은 어떤 AI에도 넣지 마세요. 로고는 각 회사의 상표이고, 이 사이트는 그 회사들과 관계가 없어요.</p><p><a href="attach.html">시작하기</a><a href="share.html">나눠 주기</a><a href="sites.html">추천 사이트</a><a href="code.html">언어 고르기</a><a href="plans.html">요금과 로봇</a><a href="studio/index.html">학교 프로그램</a><a href="terms/index.html">AI 알기</a><a href="training/index.html">연수</a><a href="work.html">예전 업무 안내서</a><a href="about/index.html">소개</a></p></div></footer>
+<script src="make/data.js"></script>
+<script src="make/build.js"></script>
+<script src="make/ui.js"></script>
+<script src="make/attach.js"></script>
+</body>
+</html>
