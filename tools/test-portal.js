@@ -80,7 +80,7 @@ test('안내서 검색 화면과 모든 정보 페이지가 공유 스타일을 
 });
 
 test('포털의 내부 이동과 이미지 주소는 게시 파일에 연결된다', () => {
-  const pages = ['index.html', 'recipe.html', 'attach.html', 'plans.html', 'share.html', 'safe.html', 'code.html',
+  const pages = ['index.html', 'recipe.html', 'follow.html', 'attach.html', 'plans.html', 'share.html', 'safe.html', 'code.html',
     'sites.html', 'work.html', '404.html', 'offline.html', 'about/index.html', 'terms/index.html',
     'training/index.html', 'studio/index.html', 'how-ai-answers/index.html', 'library/rules.html'];
   for (const page of pages) {
@@ -115,4 +115,19 @@ test('AI 알기 열두 가지는 그림과 움직이는 설명을 갖는다', ()
     assert.ok(exists(`terms/anim/${id}.html`), `${id}: 움직이는 설명 없음`);
     assert.match(code, new RegExp(`^\\s+${id}:`, 'm'), `${id}: 카드 그림 없음`);
   }
+});
+
+test('추천 사이트 목록에 빠진 것과 겹친 것이 없다', () => {
+  const box = {};
+  for (const file of ['make/sites-data.js', 'make/sites-icons.js']) new Function('window', read(file))(box);
+  const { SITES, CATS, SUBJECTS, NOT_SEEN } = box.NoanSites;
+  assert.equal(new Set(SITES.map(site => site.id)).size, SITES.length, '이름이 겹침');
+  for (const site of SITES) {
+    assert.ok(CATS.some(cat => cat.id === site.cat), `${site.id}: 모르는 갈래`);
+    assert.match(site.url, /^https:\/\//, `${site.id}: 주소`);
+    assert.equal(site.steps.length, 3, `${site.id}: 쓰는 순서 세 가지`);
+    for (const subject of site.subjects || []) assert.ok(SUBJECTS.includes(subject), `${site.id}: 모르는 과목 ${subject}`);
+    if (site.photo) assert.ok(exists(`assets/sites/${site.photo}.webp`), `${site.id}: 화면 사진 없음`);
+  }
+  for (const id of NOT_SEEN) assert.ok(SITES.some(site => site.id === id), `${id}: 목록에 없음`);
 });
