@@ -1,0 +1,654 @@
+/* ==========================================================================
+   noan-ai — 일반 페이지 공통 스타일
+   ========================================================================== */
+
+.wrap {
+  width: 100%;
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+body {
+  min-width: 320px;
+  font-size: var(--fs-body);
+  line-height: 1.55;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+a {
+  color: var(--ink2);
+}
+
+h1 {
+  font-size: var(--fs-h1);
+  line-height: 1.15;
+}
+
+h2 {
+  font-size: 32px;
+  line-height: 1.2;
+}
+
+/* ==========================================================================
+   공통 내비게이션
+   ========================================================================== */
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+.nav-toggle {
+  display: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.nav-menu {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.nav-menu a {
+  padding: 8px 2px;
+  border-bottom: 3px solid transparent;
+  color: var(--text);
+  font-size: 17px;
+  text-decoration: none;
+}
+
+.nav-menu a:hover {
+  color: var(--ink);
+}
+
+.nav-menu a.is-active {
+  border-bottom-color: var(--mint);
+  color: var(--mint);
+  font-weight: 700;
+}
+
+.online-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mute);
+  flex: 0 0 auto;
+}
+
+.online-dot.is-online {
+  background: var(--mint);
+}
+
+/* ==========================================================================
+   공통 히어로
+   ========================================================================== */
+
+.hero {
+  padding: 64px 0;
+}
+
+.hero.dark {
+  position: relative;
+  overflow: hidden;
+  padding: 96px 0;
+  background: var(--ink);
+  color: #fff;
+}
+
+.hero.dark .eyebrow {
+  color: #eaf3f0;
+}
+
+.eyebrow {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: var(--mint);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+@keyframes noan-orb-float {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(-24px, 20px) scale(1.08);
+  }
+}
+
+/* ==========================================================================
+   버튼
+   ========================================================================== */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   섹션 / 그리드
+   ========================================================================== */
+
+.section {
+  padding: 56px 0;
+}
+
+.grid {
+  display: grid;
+  gap: 24px;
+  perspective: 1200px;
+}
+
+/* ==========================================================================
+   카드
+   ========================================================================== */
+
+.card {
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 8px 24px rgba(16, 42, 67, 0.06);
+}
+
+.card.tilt {
+  transform: rotateX(8deg) translateY(30px);
+  transform-style: preserve-3d;
+  opacity: 0;
+  transition:
+    transform 0.25s ease-out,
+    opacity 0.6s ease-out,
+    translate 0.6s ease-out;
+}
+
+.card.tilt.is-in {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0);
+  opacity: 1;
+}
+
+.card.is-centered {
+  max-width: 640px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.card.warn {
+  border: 2px solid var(--warm);
+}
+
+.card.gold {
+  border: 2px solid var(--gold);
+}
+
+.card.mint {
+  border: 2px solid var(--mint);
+}
+
+a.card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.card .badge {
+  margin-bottom: 12px;
+}
+
+a.card .btn {
+  margin-top: 16px;
+}
+
+/* ==========================================================================
+   배지
+   ========================================================================== */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.badge.mint {
+  background: var(--mint);
+  color: #fff;
+}
+
+.badge.warm {
+  background: var(--warm);
+  color: #fff;
+}
+
+.badge.ink {
+  background: var(--ink);
+  color: #fff;
+}
+
+.badge.mint,
+.badge.warm,
+.badge.ink {
+  font-size: 12px;
+}
+
+a.badge,
+a.badge:visited {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.badge:hover,
+a.badge:focus-visible {
+  border-color: var(--mint);
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   공통 A 디자인 히어로
+   ========================================================================== */
+
+/* ==========================================================================
+   타임라인
+   ========================================================================== */
+
+.tl {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+}
+
+/* ==========================================================================
+   상태 표기
+   ========================================================================== */
+
+/* ==========================================================================
+   표 / 목록 / 단계
+   ========================================================================== */
+
+.tw table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.tw th,
+.tw td {
+  padding: 16px 16px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.tw thead th {
+  border-bottom: 2px solid var(--line);
+  color: var(--text-dim);
+  font-size: 17px;
+  white-space: nowrap;
+}
+
+.tw tbody th {
+  font-weight: 700;
+}
+
+.tw caption {
+  padding-bottom: 8px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.tw [data-icon] {
+  display: inline-block;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+.tw table.wide {
+  min-width: 1120px;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: noan-step;
+}
+
+.steps li {
+  position: relative;
+  display: block;
+  min-height: 32px;
+  padding-left: 48px;
+  counter-increment: noan-step;
+}
+
+.steps li::before {
+  content: counter(noan-step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--mint);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.plain {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plain li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.plain li:last-child {
+  border-bottom: 0;
+}
+
+/* ==========================================================================
+   스크린샷 / 폼 / 안전 규칙
+   ========================================================================== */
+
+.shot {
+  position: relative;
+  display: grid;
+  width: 100%;
+  max-width: 720px;
+  padding: 8px;
+  overflow: hidden;
+  place-items: center;
+  aspect-ratio: 16/10;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--mute);
+  font-size: 15px;
+  text-align: center;
+}
+
+.shot::before {
+  content: attr(data-ph);
+  color: var(--mute);
+  font-size: 15px;
+}
+
+.shot img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius);
+  object-fit: cover;
+}
+
+.rules {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.rules th,
+.rules td {
+  width: 50%;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.rules thead th {
+  font-size: 20px;
+}
+
+.rules .no {
+  color: var(--stop);
+}
+
+/* ==========================================================================
+   보조 유틸리티
+   ========================================================================== */
+
+.muted {
+  color: var(--text-dim);
+}
+
+.small {
+  font-size: 16px;
+}
+
+.stack > * + * {
+  margin-top: 16px;
+}
+
+.big {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+/* ==========================================================================
+   대회 현황
+   ========================================================================== */
+
+.notice {
+  padding: 8px 16px;
+  border-left: 4px solid var(--warm);
+  border-radius: 0 10px 10px 0;
+  background: rgba(168, 79, 19, 0.09);
+  font-size: 16px;
+}
+
+.is-dim {
+  opacity: 0.62;
+}
+
+/* ==========================================================================
+   자료실 목록
+   ========================================================================== */
+
+/* ==========================================================================
+   운영 화면
+   ========================================================================== */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.filters select {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+}
+
+main a:not(.btn):not(.card):not(.brand):not(.hero-button):not(.help-card):not(.tool-card):not(.coordinator-card) {
+  color: var(--ink2);
+}
+
+main a:not(.btn):not(.card):not(.brand):not(.hero-button):not(.help-card):not(.tool-card):not(.coordinator-card):hover {
+  color: var(--mint);
+}
+
+/* ==========================================================================
+   푸터
+   ========================================================================== */
+
+.qr {
+  display: grid;
+  width: 160px;
+  height: 160px;
+  place-items: center;
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--mute);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* ==========================================================================
+   홈 전용 기본
+   ========================================================================== */
+
+/* ==========================================================================
+   홈 헤더
+   ========================================================================== */
+
+/* ==========================================================================
+   홈 히어로
+   ========================================================================== */
+
+/* ==========================================================================
+   지금 필요한 도움
+   ========================================================================== */
+
+/* ==========================================================================
+   홈 3열
+   ========================================================================== */
+
+/* ==========================================================================
+   자주 사용하는 도구
+   ========================================================================== */
+
+/* ==========================================================================
+   홈 푸터
+   ========================================================================== */
+
+/* ==========================================================================
+   반응형
+   ========================================================================== */
+
+@media (max-width: 720px) {
+  .wrap {
+    padding: 0 16px;
+  }
+
+  .nav-toggle {
+    display: inline-block;
+  }
+
+  .nav-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    max-height: 0;
+    overflow: hidden;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--card);
+  }
+
+  .nav-menu a {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .nav-menu a.is-active {
+    border-bottom: 1px solid var(--line);
+    box-shadow: inset 3px 0 0 var(--mint);
+  }
+
+  .nav-menu.is-open {
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+
+  .tl {
+    flex-direction: column;
+  }
+}
+
+/* ==========================================================================
+   모션 축소
+   ========================================================================== */
+
+/* ==========================================================================
+   인쇄
+   ========================================================================== */
+
+@media print {
+  .nav,
+  .skip {
+    display: none !important;
+  }
+
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  :root {
+    --paper: #ffffff;
+    --card: #ffffff;
+    --line: #b9cbc5;
+    --mute: #3f4f49;
+    --text: #16211d;
+    --text-dim: #3f4f49;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #fff;
+  }
+
+  body {
+    font-size: 11pt;
+  }
+
+  a[href]::after {
+    content: '';
+  }
+}

@@ -1,0 +1,1163 @@
+/* shared/readability.css — 가독성 손질 2026-11 (docs/ux/readability-2026-11.md)
+   맨 마지막 스타일시트로 읽는다. 기존 토큰·클래스는 그대로 두고 여기서 덮어쓴다.
+   수업 도구(studio/)는 이 파일을 읽지 않는다.
+   원칙: 본문 16px 이상 · 작은 글씨도 14px 이상 · 줄 간격 1.6 안팎 · PC 한 줄 40em 안쪽 · 누르는 곳 44px 이상. */
+
+/* 1. 글자 크기 토큰 — 15px 본문을 16px로, 13px 보조 글씨를 14px로 */
+:root {
+  --pm-fs-xs: 14px;
+  --pm-fs-sm: 16px;
+  --rd-measure: 40em;
+}
+
+/* 2. 값을 직접 적어 둔 곳 (토큰을 안 쓰는 글씨) */
+/* 공통 꼬리말·머리글 */
+.p-footer-grid,
+.p-footer-grid p,
+.p-footer-grid a,
+.p-footer-grid strong {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.p-footer-grid a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+}
+.need,
+.pm-eyebrow {
+  font-size: 14px;
+}
+.checked {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* 홈 · 업무별 안내서 목록 */
+.g-section-heading p,
+.g-first-heading p {
+  font-size: 16px;
+  line-height: 1.6;
+}
+/* 안내서 카드 · 한눈에 */
+.g-shot-caption,
+.g-result-shot figcaption {
+  font-size: 15px;
+  line-height: 1.55;
+}
+.g-mark span {
+  font-size: 13px;
+}
+
+/* 아이모두 */
+.dc-shot figcaption {
+  font-size: 14px;
+}
+.dc-shot figcaption {
+  line-height: 1.55;
+  color: var(--pm-ink-2);
+}
+
+/* AI 알기 · 4가지 AI · AI가 답하는 과정 */
+.flow-real,
+.flow-use {
+  font-size: 16px;
+}
+.flow-food,
+.how-cap-p {
+  font-size: 14px;
+}
+.how-cap-f,
+.how-att-h small {
+  font-size: 13px;
+}
+
+/* 연수 · 도움 */
+
+/* 3. 줄 길이 — PC에서 한 줄이 너무 길지 않게 (한글 약 40자) */
+.checked,
+.im-note,
+.flow-real,
+.flow-use {
+  max-width: var(--rd-measure);
+}
+.pm-head p,
+.page-hero p {
+  max-width: 42em;
+}
+
+/* 4. 줄 간격 — 한글 본문 1.6 안팎 */
+
+/* 5. 누르는 곳 44px */
+.g-nav-cta,
+.p-nav-cta {
+  min-height: 44px;
+  box-sizing: border-box;
+}
+.s-compat-link {
+  min-height: 44px;
+}
+.how-mode,
+#howMode {
+  min-height: 44px;
+}
+.how-ctl button,
+.how-dot {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* 6. 도구 사전 — 묶음 제목 · 조금 더 촘촘한 줄 */
+
+/* 7. 화면 그림 — 눌러서 크게 보기 (shared/zoom.js) */
+.zm-btn {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(18, 32, 58, 0.82);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 14px -4px rgba(18, 32, 58, 0.5);
+}
+.zm-btn span {
+  display: none;
+}
+/* 터치: 글자 없는 44px 돋보기만 모서리에 작게. 마우스: 평소엔 숨기고 그림에 올리거나 키보드로 오면 나타남 */
+@media (hover: hover) and (pointer: fine) {
+  .zm-btn span {
+    display: inline;
+  }
+  .zm-host > .zm-btn {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+  }
+  .zm-host:hover > .zm-btn,
+  .zm-host > .zm-btn:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.zm-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.zm-btn:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 2px;
+}
+.zm-host {
+  position: relative;
+}
+.zm-host img {
+  cursor: zoom-in;
+}
+.zm-view {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  background: #0b1424;
+  color: #fff;
+}
+.zm-view[hidden] {
+  display: none;
+}
+.zm-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  padding-top: max(8px, env(safe-area-inset-top));
+}
+.zm-cap {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.zm-bar button {
+  flex: none;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.zm-bar button:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 2px;
+}
+.zm-stage {
+  flex: 1 1 auto;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 12px;
+}
+.zm-stage > .zm-frame {
+  position: relative;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 8px;
+}
+.zm-stage > .zm-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: default;
+  border: 0;
+  border-radius: 8px;
+  max-width: none;
+}
+.zm-stage .zm-btn {
+  display: none;
+}
+.zm-hint {
+  margin: 0;
+  padding: 6px 12px 10px;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+  font-size: 14px;
+  color: #c9d6e8;
+  text-align: center;
+}
+html.zm-open,
+html.zm-open body {
+  overflow: hidden;
+}
+@media print {
+  .zm-btn,
+  .zm-view {
+    display: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zm-btn,
+  .zm-view {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* 8. 누를 곳 — 번호 동그라미 + 그림 아래 목록 (guide/work.js markHtml · markLegendHtml) */
+.g-mark-no {
+  position: absolute;
+  left: -13px;
+  top: -13px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #c62b30;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 3px 8px rgba(110, 20, 20, 0.35);
+  font-variant-numeric: tabular-nums;
+}
+.g-mark.is-top .g-mark-no {
+  top: 2px;
+}
+.g-mark.is-left .g-mark-no {
+  left: 2px;
+}
+.g-mark-legend {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--g-navy, #16233a);
+  word-break: keep-all;
+}
+.g-mark-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.g-mark-legend b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #c62b30;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1;
+}
+.g-mark-legend::before {
+  content: '누를 곳';
+  flex-basis: auto;
+  align-self: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #fdecec;
+  color: #a3243b;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+/* 9. 남은 작은 글씨 · 누르는 곳 (1차 측정 뒤 손질) */
+.g-nav-cta,
+.p-nav-cta {
+  font-size: 15px;
+}
+.p-footer-grid a {
+  padding: 0 8px;
+  min-width: 44px;
+  justify-content: center;
+}
+.p-nav > a,
+.g-nav > a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+.how-cap .how-cap-f {
+  font-size: 14px;
+}
+.how-cap .how-cap-p,
+.how-flow .flow-real,
+.how-flow .flow-use {
+  font-size: 16px;
+}
+.how-flow .flow-food {
+  font-size: 14px;
+}
+.how-ctl .how-dot,
+.how-ctl #howPrev,
+.how-ctl #howNext {
+  min-width: 44px;
+  min-height: 44px;
+}
+.badge,
+.card small,
+.tool small {
+  font-size: max(14px, 0.82em);
+}
+.muted,
+.steps li {
+  max-width: var(--rd-measure);
+}
+.how-flow .flow-real b,
+.how-flow .flow-use b {
+  font-size: 14px;
+}
+
+/* 10. 도움 「처음이라면 이 순서대로」 — 7칸 한 줄은 칸이 좁아 한 줄에 7~9자. 태블릿 2칸 · PC 4칸으로 */
+
+/* 11. 마지막 손질 — 더 센 선택자에 묻힌 값 */
+header .g-nav-cta,
+header .p-nav-cta {
+  font-size: 15px;
+}
+.how-flow p.flow-real,
+.how-flow p.flow-use,
+.im-note {
+  font-size: 16px;
+}
+.portal .badge,
+.portal .card small {
+  font-size: 14px;
+}
+@media (max-width: 859px) {
+  .tabbar a {
+    font-size: 13.5px;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* 10. 키워드 정리 2026-11 (docs/ux/keyword-copy-2026-11.md)
+   문장 대신 「굵은 낱말 + 짧은 한 줄」. 쪽 맨 위 「이 페이지에서 할 수 있는 것」 세 줄, 긴 설명은 「더 보기」로 접는다. */
+.kw-can {
+  max-width: var(--rd-measure);
+  margin: 16px 0 20px;
+  padding: 14px 16px 12px;
+  border-radius: var(--pm-r-sm, 12px);
+  background: var(--pm-sky, #eaf3ff);
+  border: 1px solid var(--pm-sky-line, #cfe2fb);
+  color: var(--pm-ink, #12203a);
+  text-align: left;
+}
+.kw-can > h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--pm-sky-ink, #0b5fc0);
+  letter-spacing: 0;
+}
+.kw-can ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  counter-reset: kw;
+}
+.kw-can li {
+  position: relative;
+  padding-left: 32px;
+  font-size: 16px;
+  line-height: 1.55;
+  counter-increment: kw;
+}
+.kw-can li::before {
+  content: counter(kw);
+  position: absolute;
+  left: 0;
+  top: 1px;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--pm-sky-ink, #0b5fc0);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
+.kw-can li b {
+  font-weight: 800;
+}
+.kw-can a {
+  font-weight: 700;
+}
+
+/* 라벨 · 값 줄 — <dl class="kw-rows"><div><dt>위치</dt><dd>도구모음 2쪽</dd></div>… */
+
+/* 낱말 칩 — <ul class="kw-chips"><li><b>시간</b> 3분</li>… */
+
+/* 더 보기 — 네이티브 <details class="kw-more"><summary>더 보기</summary>… */
+.kw-more {
+  margin: 8px 0;
+  max-width: var(--rd-measure);
+}
+.kw-more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 2px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--pm-sky-ink, #0b5fc0);
+  list-style: none;
+}
+.kw-more > summary::-webkit-details-marker {
+  display: none;
+}
+.kw-more > summary::before {
+  content: '+';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  font-size: 16px;
+  line-height: 1;
+}
+.kw-more[open] > summary::before {
+  content: '−';
+}
+.kw-more > :not(summary) {
+  font-size: 16px;
+  line-height: 1.6;
+}
+.kw-more p {
+  margin: 6px 0;
+}
+/* 홈 · 안내서 카드에 쓰는 키워드 칸 */
+
+/* ==========================================================================
+   9. 차분한 카드 · 읽기 쉬운 글씨 (2026-11-23)
+   연수(training/) 쪽은 그대로 두려고 body:not(.page-training) 안에서만 바꾼다.
+   - 카드: 바깥 묶음 20px · 안쪽 카드 16px 두 가지 반지름, 흰 바탕 + 한 가지 테두리 + 한 가지 그림자
+   - 파스텔 6색 돌림 → 흰 카드 + 같은 파란 아이콘 칸 (색은 뜻이 있을 때만)
+   - 13px 이하 글씨 → 14px 이상, 구역 사이 간격 고르게
+   ========================================================================== */
+body:not(.page-training) {
+  --pm-r-lg: 20px;
+  --pm-r: 16px;
+  --rd-r-out: 20px;
+  --rd-r-in: 16px;
+  --rd-line: #e1eaf5;
+  --rd-line-hover: #b9d5f8;
+  --rd-sh: 0 1px 2px rgba(22, 35, 58, 0.05), 0 8px 22px -16px rgba(30, 80, 150, 0.3);
+  --rd-sh-hover: 0 2px 4px rgba(22, 35, 58, 0.06), 0 16px 30px -18px rgba(30, 80, 150, 0.42);
+  --rd-icon-bg: #eef5ff;
+  --rd-icon-ink: #1568d2;
+}
+
+/* 바깥 묶음 */
+body:not(.page-training) :is(.panel, .p-panel, .pm-card, .model, .im-card, .ak-card) {
+  background: #fff;
+  border: 1px solid var(--rd-line);
+  border-radius: var(--rd-r-out);
+  box-shadow: var(--rd-sh);
+}
+body:not(.page-training) .toc .panel {
+  background: #fff;
+}
+
+/* 안쪽 카드 */
+body:not(.page-training) :is(.g-quick-card, .p-res-item, .hj-card, .dc-card, .p-row, .im-tool, .tool-card, .help-card) {
+  border-radius: var(--rd-r-in);
+}
+body:not(.page-training) :is(.g-quick-card, .im-tool, .tool-card, .help-card) {
+  background: #fff;
+  border: 1px solid var(--rd-line);
+  box-shadow: var(--rd-sh);
+}
+
+/* 파스텔 돌림 끄기: 모두 같은 흰 카드 + 같은 아이콘 칸 */
+body:not(.page-training) :is(.g-pastel-1, .g-pastel-2, .g-pastel-3, .g-pastel-4, .g-pastel-5, .g-pastel-6) {
+  background: #fff;
+  border-color: var(--rd-line);
+}
+body:not(.page-training) :is(.g-pastel-1, .g-pastel-2, .g-pastel-3, .g-pastel-4, .g-pastel-5, .g-pastel-6):hover {
+  border-color: var(--rd-line-hover);
+}
+
+/* 눌리는 카드: 살짝 떠오르기 (동작 줄이기면 없음) */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  body:not(.page-training) :is(a.g-quick-card, .g-quick-card:has(a), a.p-res-item, a.tool-card, a.help-card):hover {
+    transform: translateY(-2px);
+    box-shadow: var(--rd-sh-hover);
+  }
+}
+
+/* 작은 글씨 → 14px 이상 */
+body:not(.page-training)
+  :is(
+    .badge,
+    .brand-copy > span,
+    .hero-quote p,
+    .panel-list time,
+    .deadline-badge,
+    .coordinator-card small,
+    .tool-card strong,
+    .footer-brand p,
+    .footer-coordinator p,
+    .footer-qr p,
+    .nav-cta,
+    .help-card-copy > span,
+    .p-res-tag,
+    .p-footer-grid,
+    .library-quick-link small,
+    .tabbar a,
+    .g-card-time,
+    .g-card-prompt,
+    .soon,
+    .need,
+    .im-table thead th,
+    .how-cap,
+    .how-cap b,
+    .how-cap-f,
+    .how-att-h small,
+    .pm-eyebrow b,
+    .g-tool-pill,
+    .g-manuals span,
+    .g-mark span,
+    .g-footer-grid,
+    .g-printbar,
+    .g-card-arrow,
+    .g-nav > a,
+    .g-pager-lab,
+    .g-gl-lab,
+    .g-gl-body small,
+    .g-tabs button small,
+    .g-filter-n,
+    .g-recent-row b,
+    .g-card-copy,
+    .g-static-t small,
+    .im-mini-dur,
+    .im-p b,
+    .dc-no,
+    .hj-chip,
+    .hj-no,
+    .hj-card p .hj-lab
+  ) {
+  font-size: 14px;
+}
+body:not(.page-training) :is(.g-shot-caption, .g-result-note, .g-result-shot figcaption, .checked) {
+  font-size: 15px;
+  line-height: 1.6;
+}
+body:not(.page-training) .p-footer-grid :is(p, a, strong) {
+  font-size: 15px;
+}
+
+/* 본문 · 보조 설명 한 단계 크게 */
+body:not(.page-training) :is(.pm-card p, .p-detail-lede, .hj-card p, .hq-a p, .g-card-desc, .im-tool p, .dc-one) {
+  font-size: 17px;
+  line-height: 1.65;
+}
+body:not(.page-training) :is(.pm-head p, .page-hero p) {
+  font-size: 18px;
+  line-height: 1.65;
+}
+
+/* 보조 회색 글씨 한 단계 진하게 (흰 바탕 대비 7:1 이상) */
+body:not(.page-training) {
+  --pm-ink-2: #33445c;
+  --mute: #46586e;
+}
+
+/* 구역 사이 간격 고르게 */
+body:not(.page-training) :is(.pm-head, .st-head) {
+  margin-top: 40px;
+}
+body:not(.page-training) main > section + section {
+  margin-top: 28px;
+}
+
+/* 10. 홈 — 머리 아래 큰 바로 가기 네 칸 */
+/* 휴대폰: 두 칸 큰 타일 — 아이콘 위, 이름 아래 (엄지로 누르기 쉽게) */
+
+/* 11. 빈 상태 — 점선 상자 대신 그림 칸 + 짧은 말 + 할 일 단추 */
+
+/* 12. 번호 단계(.steps) — 줄글 목록 대신 번호 동그라미 + 이어지는 선 + 카드 */
+body:not(.page-training) ol.steps {
+  gap: 12px;
+  margin-bottom: 16px;
+}
+body:not(.page-training) ol.steps > li {
+  padding: 16px 18px 16px 72px;
+  min-height: 64px;
+  background: #fff;
+  border: 1px solid var(--rd-line);
+  border-radius: var(--rd-r-in);
+  box-shadow: var(--rd-sh);
+  font-size: 17px;
+  line-height: 1.65;
+  max-width: none;
+}
+body:not(.page-training) ol.steps > li::before {
+  top: 14px;
+  left: 16px;
+  width: 40px;
+  height: 40px;
+  font-size: 18px;
+  font-weight: 900;
+  background: #1568d2;
+  box-shadow: 0 0 0 4px #eef5ff;
+}
+body:not(.page-training) ol.steps > li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 35px;
+  top: 58px;
+  bottom: -14px;
+  width: 2px;
+  background: #d5e3f7;
+}
+
+/* 13. 카드 안 작은 덧말(.card-lede.small) — 14px 보다 작지 않게, 진하게 */
+body:not(.page-training) .muted.small {
+  font-size: 15px;
+  line-height: 1.6;
+  color: #3c4f66;
+}
+body:not(.page-training) .card {
+  border-radius: var(--rd-r-in);
+  border-color: var(--rd-line);
+  box-shadow: var(--rd-sh);
+}
+
+/* 14. 소개 — 하는 일 목록을 아이콘 줄 카드로 */
+
+/* 15. 누르는 곳 44px · 화살표 대비 */
+body:not(.page-training) :is(.btn, .portal-action) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px !important;
+  box-sizing: border-box;
+}
+body:not(.page-training) .section li > a[target='_blank'] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* 16. 카드 맨 위 아이콘 칸 (수업 주제 등) */
+
+/* 17. 예시 부탁 한 줄 + 복사 단추 (자료실 등) */
+
+/* 18. 휴대폰 홈: 할 일 타일이 빨리 보이게 — 안내 상자는 넓은 화면에서만 */
+
+/* 1단계: 구조를 유지하는 읽기 규칙. 이 파일을 쓰지 않는 발표 화면에는 적용하지 않는다. */
+:root {
+  --fs-body: var(--type-body);
+  --fs-h1: var(--type-display);
+  --rd-measure: var(--measure);
+  --pm-fs-xs: var(--type-micro);
+  --pm-fs-sm: var(--type-sub);
+  --pm-ink: var(--c-text);
+  --pm-ink-2: var(--c-sub);
+  --g-navy: var(--c-text);
+  --g-muted: var(--c-sub);
+  --text: var(--c-text);
+  --ink: var(--c-text);
+  --mute: var(--c-sub);
+  --radius: var(--r-card);
+  --pm-r: var(--r-card);
+  --pm-r-lg: var(--r-card);
+  --pm-r-sm: var(--r-card);
+  --pm-r-xs: var(--r-control);
+  --pm-r-pill: var(--r-control);
+  --rd-r-out: var(--r-card);
+  --rd-r-in: var(--r-card);
+}
+body,
+body:not(.page-training) {
+  --pm-ink-2: var(--c-sub);
+  --mute: var(--c-sub);
+  color: var(--c-text);
+  font-size: var(--type-body);
+  line-height: 1.7;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+/* 크기를 직접 지정한 레거시 카드에도 같은 위계를 쓴다. */
+body main :is(p, li, dd, td, th, blockquote, pre, summary, .card-lede, .muted, .g-card-desc, .kw-rows dd) {
+  font-size: var(--type-body);
+  line-height: 1.7;
+}
+body main :is(p, dd, blockquote, pre, .prose, .steps, .pm-steps, .dc-steps, .im-list) {
+  max-width: var(--measure);
+}
+body main :is(p, dd, .card-lede, .g-card-desc, .muted, .im-note, .im-faq-a, .dc-one) {
+  color: var(--c-text);
+}
+body main :is(h1, .g-hero-copy h1) {
+  font-size: var(--type-display);
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--c-text);
+}
+body main :is(h2, .section-title, .g-entry-title) {
+  font-size: var(--type-h2);
+  line-height: 1.35;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--c-text);
+}
+body main :is(h3, h4, h5, h6, .card-title, .g-entry-card > b, .g-static-t > b, .dc-h) {
+  font-size: var(--type-h3);
+  line-height: 1.45;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--c-text);
+}
+body
+  main
+  :is(
+    small,
+    figcaption,
+    .small,
+    .checked,
+    .g-when-line,
+    .g-tool-label,
+    .g-tool-pill,
+    .g-card-time,
+    .g-entry-card > span:last-child,
+    .g-static-t > small,
+    .pm-eyebrow,
+    .pm-hero-meta span,
+    .p-row-date,
+    .p-res-copy,
+    .p-list-help,
+    .p-note,
+    .g-shot-caption,
+    .g-result-note,
+    .dc-depth,
+    .dc-group,
+    .kw-rows dt,
+    .hj-no,
+    .hj-lab,
+    .im-mini-dur,
+    .im-p > b,
+    .tc-lab,
+    .tcard-dur
+  ) {
+  font-size: var(--type-sub);
+  line-height: 1.6;
+  color: var(--c-sub);
+}
+body :is(button, input, select, textarea, .btn, .portal-action, .hj-go, .g-search-form input, .g-search-form button) {
+  font-size: var(--type-body);
+}
+body :is(.tabbar a, .badge, .pm-chip, .hj-chip, .g-count, .g-filter-n, .g-tabs button small) {
+  font-size: var(--type-micro);
+  line-height: 1.4;
+}
+body :is(.g-nav, .p-nav, .g-footer, .p-footer-grid, .g-footer-links) :is(a, p, strong) {
+  font-size: var(--type-sub);
+}
+body main :is(.g-hero-tagline, .p-panel p, .pm-head p, .page-hero p) {
+  font-size: var(--type-body);
+}
+/* 본문과 링크는 대비 4.5:1 이상인 색을 쓴다. */
+body main a:not(.btn-primary):not(.hj-go):not(.g-entry-card):not(.card):not(.g-quick-card) {
+  color: var(--c-action);
+}
+body :is(.btn-primary, .hj-go, .g-search-form button, .g-card-copy) {
+  background: var(--c-action);
+  color: #fff;
+}
+body main :is(.kw-can, .g-kw-can) {
+  display: none;
+}
+/* 상자 속 상자는 배경·테두리 대신 구분선으로 나눈다. */
+body main :is(.panel .panel, .panel .pm-card, .panel .hj-card, .im-intro-text .im-p, .pm-card .kw-more, .card .rd-ask) {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid #d8e2f0;
+  box-shadow: none;
+}
+body
+  main
+  :is(
+    .panel,
+    .p-panel,
+    .pm-card,
+    .card,
+    .page-hero,
+    .g-panel,
+    .g-first-panel,
+    .g-quick-card,
+    .g-entry-card,
+    .g-static-card,
+    .g-glance,
+    .g-gl-more,
+    .im-tool,
+    .im-p,
+    .im-note,
+    .pm-callout,
+    .hj-card,
+    .hq details,
+    .st-tips,
+    .st-copy,
+    .st-pic,
+    .st-try li,
+    .portal-empty,
+    .rd-ask,
+    img,
+    figure
+  ) {
+  border-radius: var(--r-card);
+  box-shadow: none;
+}
+body
+  :is(
+    button,
+    input,
+    select,
+    textarea,
+    .btn,
+    .portal-action,
+    .hj-go,
+    .pm-chip,
+    .badge,
+    .hj-chip,
+    .kw-chips li,
+    .pm-hero-meta span,
+    .g-tool-pill,
+    .g-hero-badge,
+    .kw-more,
+    .pm-btn-ghost
+  ) {
+  border-radius: var(--r-control);
+}
+/* 여러 칸의 본문은 항목당 280px을 확보하고, 작은 화면에서는 컨테이너에 맞춘다. */
+body
+  main
+  :is(
+    .grid,
+    .grid.cols-2,
+    .grid.cols-3,
+    .grid.cols-4,
+    .g-entry,
+    .g-quick-grid,
+    .im-tools,
+    .pm-iconrow,
+    .pm-iconrow.is-3,
+    .pm-compare,
+    .g-support-grid,
+    .g-first-steps,
+    .flow.st-flow
+  ) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+body main :is(.grid, .g-entry, .g-quick-grid, .im-tools) > * {
+  min-width: 0;
+}
+/* start/의 7단계는 화면 폭과 관계없이 세로 목록으로 읽는다. */
+body main .g-first-steps {
+  margin: 12px 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+body main .g-first-steps li {
+  min-width: 0;
+}
+body main .g-first-steps :is(h3, p) {
+  font-size: var(--type-sub);
+}
+
+/* 레거시 선택자와 인라인 크기보다 이 여섯 값이 우선한다. */
+body main {
+  font-size: var(--type-body);
+}
+body main :is(span, b, strong, em, a, label, dt) {
+  font-size: inherit !important;
+}
+body main :is(p, li, dd, td, th, blockquote, pre, summary, .card-lede, .muted, .g-card-desc, .kw-rows dd) {
+  font-size: var(--type-body) !important;
+  line-height: 1.7;
+}
+body main :is(p, dd, blockquote, pre, .prose, .steps, .pm-steps, .dc-steps, .im-list) {
+  max-width: var(--measure) !important;
+}
+body main :is(h1, .g-hero-copy h1) {
+  font-size: var(--type-display) !important;
+}
+body main :is(h2, .section-title, .g-entry-title) {
+  font-size: var(--type-h2) !important;
+}
+body main :is(h3, h4, h5, h6, .card-title, .g-entry-card > b, .g-static-t > b, .dc-h) {
+  font-size: var(--type-h3) !important;
+}
+body
+  main
+  :is(
+    small,
+    figcaption,
+    .small,
+    .checked,
+    .g-when-line,
+    .g-tool-label,
+    .g-tool-pill,
+    .g-card-time,
+    .g-entry-card > span:last-child,
+    .g-static-t > small,
+    .pm-eyebrow,
+    .pm-hero-meta span,
+    .p-row-date,
+    .p-res-copy,
+    .p-list-help,
+    .p-note,
+    .g-shot-caption,
+    .g-result-note,
+    .dc-depth,
+    .dc-group,
+    .kw-rows dt,
+    .hj-no,
+    .hj-lab,
+    .im-mini-dur,
+    .im-p > b,
+    .tc-lab,
+    .tcard-dur,
+    .sec-nav a,
+    .p-hero-eyebrow
+  ) {
+  font-size: var(--type-sub) !important;
+  line-height: 1.6;
+  color: var(--c-sub);
+}
+body
+  main
+  :is(
+    button,
+    input,
+    select,
+    textarea,
+    .btn,
+    .button,
+    .portal-action,
+    .hj-go,
+    .g-search-form input,
+    .g-search-form button
+  ) {
+  font-size: var(--type-body) !important;
+}
+body main :is(.badge, .pm-chip, .hj-chip, .g-count, .g-filter-n, .g-tabs button small) {
+  font-size: var(--type-micro) !important;
+}
+body main :is(.g-first-number, .flow-n) {
+  font-size: var(--type-h3) !important;
+}
+body main :is(p, dd, .card-lede, .g-card-desc, .muted, .im-note, .im-faq-a, .dc-one) {
+  color: var(--c-text) !important;
+}
+body main :is(h1, h2, h3, h4, .card-title) {
+  color: var(--c-text) !important;
+  font-weight: 700;
+}
+body main :is(p, dd) {
+  font-weight: 400;
+}
+/* 기존 장식과 배치는 유지하면서, 상자/배지에 남아 있던 여러 둥글기를 통일한다. */
+body main :is([class], img, figure, article, section, details) {
+  border-radius: var(--r-card) !important;
+}
+body
+  main
+  :is(
+    button,
+    input,
+    select,
+    textarea,
+    .btn,
+    .button,
+    .portal-action,
+    .hj-go,
+    .pm-chip,
+    .badge,
+    .hj-chip,
+    .kw-chips li,
+    .pm-hero-meta span,
+    .g-tool-pill,
+    .g-hero-badge,
+    .kw-more,
+    .pm-btn-ghost,
+    .g-first-number,
+    .flow-n,
+    .hj-badge,
+    .g-search-form,
+    .g-filters button
+  ) {
+  border-radius: var(--r-control) !important;
+}
+body
+  main
+  :is(
+    .grid,
+    .grid.cols-2,
+    .grid.cols-3,
+    .grid.cols-4,
+    .g-entry,
+    .g-quick-grid,
+    .im-tools,
+    .pm-iconrow,
+    .pm-iconrow.is-3,
+    .pm-compare,
+    .g-support-grid,
+    .g-first-steps,
+    .flow.st-flow
+  ) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+/* s2의 기존 어두운 표지에서 흰 글자의 대비를 유지한다. */
+body main .hero :is(h1, h2, h3, p) {
+  color: #fff !important;
+}
+body main :is(dt, .how-cap, .how-cap-t, .how-cap-f, .how-cap-p) {
+  font-size: var(--type-sub) !important;
+}
+body main :is(li, span, b, strong, a) {
+  border-radius: var(--r-card) !important;
+}
+body main :is(a, span, b) {
+  border-radius: var(--r-control) !important;
+}
+body main :is(.im-mini-dur, .tcard-dur) {
+  color: #fff !important;
+}
+body main .how-cap-n {
+  color: #fff;
+  background: var(--c-action);
+}
+body main .how-dot[aria-current='step'] {
+  background: var(--c-action) !important;
+}
+body main .how-dot::before {
+  border-radius: var(--r-control);
+}
+body main :is(.motto, .more .button) {
+  color: #fff !important;
+}
+body main .button.main {
+  background: var(--c-action);
+  color: #fff !important;
+}
+body
+  main
+  :is(
+    .grid,
+    .grid.cols-2,
+    .grid.cols-3,
+    .grid.cols-4,
+    .g-entry,
+    .g-quick-grid,
+    .im-tools,
+    .pm-iconrow,
+    .pm-iconrow.is-3,
+    .pm-compare,
+    .g-support-grid,
+    .flow.st-flow,
+    .buttons
+  ) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)) !important;
+}
+body input::placeholder {
+  color: var(--c-sub);
+  opacity: 1;
+}
+body main :is(summary, .more > div) {
+  border-radius: var(--r-card) !important;
+}
+body main .g-prompt {
+  background: var(--c-text);
+}
+body main :is(.g-note, .g-evidence) {
+  font-size: var(--type-body) !important;
+}

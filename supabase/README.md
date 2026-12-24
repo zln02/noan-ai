@@ -75,4 +75,6 @@
 
 ## 수업서가 연수 자동 갱신
 
-K-MOOC와 전국평생학습 API를 기존 Supabase 프로젝트에서 매일 읽을 수 있다. 화면은 GitHub Pages에 둔다. 세부 절차와 수동 공고 관리 방법은 [연수 자료 운영](../docs/TRAINING-CATALOG.md)에 있다.
+# 쓰지 않는 함수
+
+`functions/training-sync`는 연수 목록 화면이 쓰던 것이다. 그 화면은 2026년 12월에 없앴다.

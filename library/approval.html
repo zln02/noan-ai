@@ -3,143 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>도구 승인 현황 · 노안중 AI교육</title>
+<title>새 주소로 옮겼어요 | 노안중 AI</title>
 <meta name="robots" content="noindex">
-<meta name="description" content="학생·교사가 쓰는 AI 도구의 승인 상태">
-<link rel="icon" href="../assets/noan-ai-icon-32.png" sizes="32x32">
-<link rel="apple-touch-icon" href="../assets/noan-ai-touch-180.png">
-<meta name="apple-mobile-web-app-title" content="노안중 AI">
-<link rel="stylesheet" href="../shared/tokens.css">
-<link rel="stylesheet" href="../shared/site.css">
-<link rel="stylesheet" href="../shared/portal.css">
-<link rel="stylesheet" href="../shared/portal-pages.css?v=20261021">
-<link rel="stylesheet" href="../shared/app.css">
-<link rel="stylesheet" href="../shared/vendor/open-props/open-props.subset.css">
-<link rel="stylesheet" href="../shared/premium.css">
-<link rel="stylesheet" href="../shared/readability.css">
-<link rel="manifest" href="../manifest.webmanifest">
-<meta name="theme-color" content="#1568D2">
-<script src="../shared/app.js"></script>
-</head>
-<body class="portal p-legacy page-approval">
-<a class="skip" href="#main">본문으로</a>
-<header class="p-header">
-  <div class="p-wrap p-header-inner">
-    <a class="p-brand" href="../index.html" aria-label="노안중학교 AI교육 홈">
-      <img src="../assets/logo.png" alt="노안중학교" width="120" height="40">
-      <span class="p-brand-name">AI교육 포털</span>
-    </a>
-
-    <nav class="p-nav" aria-label="주요 메뉴">
-      <a href="../training/index.html">연수</a>
-      <a href="../studio/index.html">활용 사례</a>
-      <a class="is-here" href="../sites.html">추천 사이트</a>
-      <a href="../studio/index.html">수업 도구</a>
-      <a href="../attach.html#alt">막혔을 때</a>
-      <a class="p-nav-cta" href="https://ai.jne.kr/" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path></svg>
-        아이모두 바로가기
-      </a>
-    </nav>
-  </div>
-</header>
-<main id="main">
-
-<div class="hero">
-  <div class="wrap">
-    <p class="eyebrow">자료실</p>
-    <h1>도구 승인 현황</h1>
-    <p class="lede">이 표는 학생·교사가 쓰는 도구의 승인 상태입니다. 승인 전 도구는 수업에 쓰지 않습니다.</p>
-  </div>
-</div>
-
-<section class="section">
-  <div class="wrap">
-    <h2 class="section-title">현황</h2>
-    <div id="approvalTable" aria-live="polite">
-      <p class="muted">불러오는 중…</p>
-    </div>
-    <p class="muted small">원천은 노션 「✅ 도구 승인 현황」 DB 이고, 이 쪽은 사본입니다. 바뀌면 <code>data/approval.json</code> 을 고칩니다.</p>
-  </div>
-</section>
-
-</main>
-<footer class="p-footer">
-  <div class="p-wrap p-footer-grid">
-    <img src="../assets/logo.png" alt="노안중학교" width="120" height="40">
-    <div><strong>노안중학교 AI교육</strong> · 근거: 전남교육청 「AI 활용 가이드라인」</div>
-    <p><a href="../index.html">업무별 안내서</a> · <a href="../studio/index.html">수업 도구</a> · <a href="../class/index.html">수업</a> · <a href="../about/index.html">소개</a> · <a href="../library/rules.html">안전 규칙 한 장</a></p>
-  </div>
-</footer>
-<script src="../shared/icons.js"></script>
-<script src="../shared/site.js"></script>
-<script src="../data/approval.js"></script>
+<!-- tools/build.js 가 만든다. 보낼 곳은 그 파일의 MOVED 표에서 고친다. -->
 <script>
-/* 도구 승인 현황 — approval.json 을 읽어 표를 그린다. 외부 요청 없음 */
 (function () {
-  'use strict';
-  var STATE = {
-    '사용 중':  { cls: 'state-ok',   sym: '●' },
-    '시범 중':  { cls: 'state-try',  sym: '◐' },
-    '심의 대기': { cls: 'state-hold', sym: '◌' },
-    '확인 중':  { cls: 'state-wait', sym: '?' },
-    '불가':     { cls: 'state-no',   sym: '✕' }
-  };
-  var COLS = ['도구명', '대상', '상태', '근거', '서버', '학생계정', '동의14', '비고'];
-  var HEAD = { '학생계정': '학생 계정', '동의14': '만14세 동의' };
-  var box = document.getElementById('approvalTable');
-
-  function esc(s) {
-    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  }
-
-  var NOWRAP = { '대상': 1, '상태': 1, '서버': 1, '학생계정': 1, '동의14': 1 };
-
-  function cell(row, key) {
-    var v = row[key];
-    var nw = NOWRAP[key] ? ' nw' : '';
-    if (key === '상태') {
-      var st = STATE[v] || { cls: '', sym: '·' };
-      return '<td class="' + st.cls + nw + '"><span class="state-sym" aria-hidden="true">' +
-        st.sym + '</span>' + esc(v) + '</td>';
-    }
-    if (typeof v === 'boolean') return '<td class="' + nw.trim() + '">' + (v ? '필요' : '해당 없음') + '</td>';
-    return '<td class="' + nw.trim() + '">' + esc(v == null ? '' : v) + '</td>';
-  }
-
-  function render(rows) {
-    var h = '<div class="tw"><table class="wide"><thead><tr>';
-    for (var c = 0; c < COLS.length; c++) {
-      h += '<th scope="col" class="nw">' + esc(HEAD[COLS[c]] || COLS[c]) + '</th>';
-    }
-    h += '</tr></thead><tbody>';
-    for (var i = 0; i < rows.length; i++) {
-      h += '<tr><th scope="row">' + esc(rows[i]['도구명']) + '</th>';
-      for (var j = 1; j < COLS.length; j++) h += cell(rows[i], COLS[j]);
-      h += '</tr>';
-    }
-    h += '</tbody></table></div>';
-    box.innerHTML = h;
-  }
-
-  function fail() {
-    box.innerHTML = '<p class="muted">표를 불러오지 못했습니다. ' +
-      '<a href="../data/approval.json">approval.json</a> 을 직접 여세요.</p>';
-  }
-
-  /* file:// 로 열면 크롬이 fetch 를 막는다. 그때는 approval.js 가 실어둔
-     같은 내용(window.APPROVAL_DATA)으로 그린다. tools/sync-data.js 가 둘을 맞춘다. */
-  function fallback() {
-    if (window.APPROVAL_DATA) { render(window.APPROVAL_DATA); return true; }
-    return false;
-  }
-
-  if (!window.fetch) { if (!fallback()) fail(); return; }
-  fetch('../data/approval.json')
-    .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
-    .then(render)
-    .catch(function () { if (!fallback()) fail(); });
+  var table = {};
+  var hash = location.hash.slice(1);
+  var goal = "../safe.html";
+  for (var key in table) if (hash.indexOf(key) === 0) { goal = table[key]; break; }
+  location.replace(goal);
 })();
 </script>
+<meta http-equiv="refresh" content="1; url=../safe.html">
+</head>
+<body style="font:18px/1.7 system-ui,'Malgun Gothic',sans-serif;padding:48px 24px;color:#16233A">
+<p>새 주소로 옮겼어요. 저절로 열리지 않으면 눌러 주세요.</p>
+<p><a href="../safe.html" style="font-weight:700">새 쪽 열기</a></p>
 </body>
 </html>
