@@ -131,3 +131,18 @@ test('추천 사이트 목록에 빠진 것과 겹친 것이 없다', () => {
   }
   for (const id of NOT_SEEN) assert.ok(SITES.some(site => site.id === id), `${id}: 목록에 없음`);
 });
+
+test('링크 확인 도구가 없어진 곳, 옮긴 곳, 막힌 곳을 가려낸다', async () => {
+  const { look, siteLinks, pageLinks } = require('./check-links.js');
+  const reply = (status, url) => async asked => ({ status, ok: status < 400, url: url || asked, body: null });
+  const fail = code => async () => { throw Object.assign(new TypeError('fetch failed'), { cause: { code } }); };
+  const state = async fetcher => (await look('https://www.example.com/a', fetcher)).state;
+  assert.equal(await state(reply(200)), 'ok');
+  assert.equal(await state(reply(200, 'https://example.com/b')), 'ok');
+  assert.equal(await state(reply(200, 'https://other.example.net/')), 'moved');
+  assert.equal(await state(reply(404)), 'gone');
+  assert.equal(await state(reply(403)), 'ask');
+  assert.equal(await state(fail('ENOTFOUND')), 'gone');
+  assert.equal(await state(fail('ECONNRESET')), 'ask');
+  assert.ok(siteLinks().length >= 59 && pageLinks().length > 3);
+});

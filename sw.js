@@ -1,7 +1,7 @@
 /* 노안중 AI 안내서 — 오프라인용 서비스 워커.
    화면 글과 데이터는 미리 담아 두고(precache), 그림은 본 만큼 담는다(runtime).
    CACHE_VERSION 과 CORE 는 `node tools/build.js` 가 만든다. 손으로 고치지 않는다. */
-var CACHE_VERSION = 'noan-guide-f2d9f96066';
+var CACHE_VERSION = 'noan-guide-3eeef65603';
 var CACHE_PREFIX = 'noan-guide-';
 var CORE = [
   'about/index.html',

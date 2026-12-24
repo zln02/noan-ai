@@ -218,6 +218,19 @@
   }
   addEventListener('resize', () => Array.prototype.forEach.call(document.querySelectorAll('.stage2'), point));
   /* 한 화면에 한 단계: 단계 = [할 일, 왜, 창, 덧붙임, (고르면) 왜 제목] */
+  /* 단계를 옮길 때마다 기록을 남겨, 브라우저의 뒤로 가기가 이전 단계로 가게 한다 */
+  const wizards = {};
+  addEventListener('popstate', (e) => {
+    const mark = e.state && e.state.wizard;
+    if (mark && wizards[mark.id]) wizards[mark.id](mark.n);
+  });
+  const remember = (id, n, first) => {
+    try {
+      history[first ? 'replaceState' : 'pushState']({ wizard: { id, n } }, '');
+    } catch (e) {
+      /* 기록을 못 남겨도 단계는 그대로 움직인다 */
+    }
+  };
   function wizard(root, steps, end) {
     let n = 0;
     root.innerHTML =
@@ -265,7 +278,16 @@
     root.onclick = (e) => {
       const b = e.target.closest('[data-go],[data-n]');
       if (!b || b.disabled) return;
-      n = b.dataset.n ? +b.dataset.n : n + +b.dataset.go;
+      const to = b.dataset.n ? +b.dataset.n : n + +b.dataset.go;
+      if (to === n) return;
+      const now = history.state && history.state.wizard;
+      if (!now || now.id !== root.id || now.n !== n) remember(root.id, n, true);
+      n = to;
+      remember(root.id, n);
+      step(true);
+    };
+    wizards[root.id] = (to) => {
+      n = Math.max(0, Math.min(to, L - 1));
       step(true);
     };
     step();

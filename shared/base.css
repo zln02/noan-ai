@@ -63,6 +63,10 @@ button {
     padding-inline: 0;
   }
 }
+/* 화면이 바뀔 때 읽어 주려고 옮긴 초점은 누르는 곳이 아니라서 테두리를 그리지 않는다 */
+:is(h1, h2, h3)[tabindex='-1']:focus-visible {
+  outline: none;
+}
 /* 머리글 */
 .g-header {
   position: sticky;

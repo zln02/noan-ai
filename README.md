@@ -54,7 +54,7 @@
 ```bash
 node tools/sync-data.js            # 업무 안내서 글을 고쳤을 때
 node tools/build.js                # 꼬리말, 옛 주소, 오프라인 목록 다시 만들기
-node --test tools/test-portal.js   # 화면과 링크 시험 9개
+node --test tools/test-portal.js   # 화면과 링크 시험 10개
 ```
 
 ## 어디에 무엇이 있나

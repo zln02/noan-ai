@@ -6,6 +6,7 @@
 | --- | --- |
 | `build.js` | 꼬리말, 옛 주소, 오프라인 목록을 다시 만든다. **고칠 때마다 돌린다** |
 | `test-portal.js` | 화면과 링크 시험 |
+| `check-links.js` | 추천 사이트와 바깥 링크가 열리는지 본다. 학기마다 한 번 돌린다 |
 | `sync-data.js`, `gen-home-static.js` | `data/*.json`을 화면용 파일과 `work.html` 목록으로 만든다 |
 | `guide-build.py` | 업무 안내서 인쇄본(PDF)을 만든다 |
 | `gen-terms.js` | AI 알기의 20초 그림을 만든다 |

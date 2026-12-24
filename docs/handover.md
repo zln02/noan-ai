@@ -53,7 +53,7 @@ node --test tools/test-portal.js   # 화면과 링크 시험
 ## 5. 때마다 볼 것
 
 - **요금과 화면 그림**: AI 회사가 자주 바꿉니다. 고치면 화면에 적힌 확인 날짜도 함께 바꿉니다.
-- **추천 사이트**: 학기마다 한 번씩 눌러 봅니다. 열리지 않으면 `make/sites-data.js`에서 뺍니다.
+- **추천 사이트**: 학기마다 한 번 `node tools/check-links.js`를 돌립니다. 「없어짐」이 나온 곳은 눌러 보고, 정말 열리지 않으면 `make/sites-data.js`에서 뺍니다.
 - **교사 스튜디오**: 새 판이 나오면 `make/teacher-studio.zip`을 바꿉니다. 원본은 [teacher-studio](https://github.com/zln02/teacher-studio)의 `dist/teacher-studio-bag.zip`입니다.
 
 ## 6. 서버가 필요한 두 가지
