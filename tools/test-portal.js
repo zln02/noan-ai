@@ -35,9 +35,6 @@ test('업무 안내서는 찾기와 상세 열기에 필요한 실제 데이터�
       assert.match(source.checked, /^\d{4}-\d{2}-\d{2}$/, `${task.id}: 확인일 없음`);
     }
   }
-  for (const shortcut of json('data/quicktasks.json')) {
-    assert.ok(numbers.has(shortcut.no), `${shortcut.label}: 연결되지 않은 카드`);
-  }
   assert.ok(numbers.has('16'), '업무 지시서 바로가기 없음');
 });
 
@@ -58,7 +55,7 @@ test('모든 업무 카드에 실제 화면과 결과 예시가 연결된다', (
 });
 
 test('예전 주소는 새 쪽으로 넘어가고, 넘어갈 파일이 있다', () => {
-  for (const page of ['sueopseoga', 'iamodu', 'contest', 'showcase', 'start', 'library']) {
+  for (const page of ['sueopseoga', 'iamodu', 'contest', 'showcase', 'start', 'library', 'guide', 'class', 'ai']) {
     const html = read(`${page}/index.html`);
     assert.match(html, /location\.replace/, `${page}: 자동 이동이 없음`);
     const goals = [...html.matchAll(/"(\.\.\/[^"#]+)/g)].map(match => match[1]);
@@ -79,25 +76,43 @@ test('안내서 검색 화면과 모든 정보 페이지가 공유 스타일을 
   }
   assert.match(home, /guide\/previews\.js/);
   assert.match(home, /id="16"/);
-  assert.match(read('training/index.html'), /home-v2\.css/, '연수 쪽: 공유 스타일 누락');
-  for (const page of ['about/index.html', 'class/index.html', 'library/rules.html', 'library/approval.html']) {
-    assert.match(read(page), /portal-pages\.css/, `${page}: 공유 스타일 누락`);
-  }
+  assert.match(read('training/index.html'), /base\.css/, '연수 쪽: 공유 스타일 누락');
 });
 
 test('포털의 내부 이동과 이미지 주소는 게시 파일에 연결된다', () => {
-  const pages = ['index.html', 'work.html', 'about/index.html', 'class/index.html',
-    'contest/index.html', 'library/index.html', 'library/rules.html',
-    'library/approval.html', 'start/index.html', 'showcase/index.html',
-    'training/index.html'];
+  const pages = ['index.html', 'recipe.html', 'attach.html', 'plans.html', 'share.html', 'safe.html', 'code.html',
+    'sites.html', 'work.html', '404.html', 'offline.html', 'about/index.html', 'terms/index.html',
+    'training/index.html', 'studio/index.html', 'how-ai-answers/index.html', 'library/rules.html'];
   for (const page of pages) {
     const html = read(page).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
-    /* :href · x-bind:href 같은 Alpine 묶음 주소는 글자 조립식이라 건너뛴다 */
+    /* :href · x-bind:href 같은 묶음 주소는 글자 조립식이라 건너뛴다 */
     for (const [, raw] of html.matchAll(/(?<![:\w-])(?:href|src)="([^"<>]+)"/g)) {
       if (!raw || raw.startsWith('#') || /^(https?:|mailto:|data:|javascript:)/i.test(raw)) continue;
       if (raw.includes('{') || raw.includes('$')) continue;
       const target = path.resolve(root, path.dirname(page), decodeURIComponent(raw.split(/[?#]/)[0]));
       assert.ok(fs.existsSync(target), `${page}: 없는 내부 파일 ${raw}`);
     }
+  }
+});
+
+test('꼬리말, 옛 주소, 오프라인 목록이 최신이다', () => {
+  const { spawnSync } = require('node:child_process');
+  const run = spawnSync(process.execPath, [path.join(__dirname, 'build.js'), '--check'], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stdout);
+});
+
+test('오프라인 목록의 파일이 모두 있다', () => {
+  const list = read('sw.js').match(/var CORE = \[([\s\S]*?)\];/)[1].match(/'([^']+)'/g).map(name => name.slice(1, -1));
+  assert.ok(list.length > 50);
+  for (const file of list) assert.ok(exists(file), `없는 파일 ${file}`);
+});
+
+test('AI 알기 열두 가지는 그림과 움직이는 설명을 갖는다', () => {
+  const code = read('terms/play.js');
+  const ids = [...code.matchAll(/^\s+id: '([a-z]+)'/gm)].map(match => match[1]);
+  assert.equal(ids.length, 12);
+  for (const id of ids) {
+    assert.ok(exists(`terms/anim/${id}.html`), `${id}: 움직이는 설명 없음`);
+    assert.match(code, new RegExp(`^\\s+${id}:`, 'm'), `${id}: 카드 그림 없음`);
   }
 });

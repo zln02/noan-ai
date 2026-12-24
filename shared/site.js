@@ -1,4 +1,4 @@
-/* shared/site.js — 일반 페이지 공통 동작 (외부 요청 0건, tools/CONTRACT.md 준수) */
+/* shared/site.js — 일반 페이지 공통 동작 (외부 요청 0건) */
 (function () {
   'use strict';
 
@@ -7,8 +7,11 @@
     var path = location.pathname;
     for (var i = 0; i < links.length; i++) {
       var href = links[i].getAttribute('href') || '';
-      var seg = href.replace(/^(\.\.\/)+/, '').replace(/^\.?\//, '')
-        .replace(/index\.html$/, '').replace(/\/$/, '');
+      var seg = href
+        .replace(/^(\.\.\/)+/, '')
+        .replace(/^\.?\//, '')
+        .replace(/index\.html$/, '')
+        .replace(/\/$/, '');
       if (seg && path.indexOf('/' + seg + '/') !== -1) {
         links[i].classList.add('is-active');
       }
@@ -28,7 +31,9 @@
   function initOnlineDot() {
     var dot = document.querySelector('.online-dot');
     if (!dot) return;
-    function update() { dot.classList.toggle('is-online', navigator.onLine); }
+    function update() {
+      dot.classList.toggle('is-online', navigator.onLine);
+    }
     update();
     window.addEventListener('online', update);
     window.addEventListener('offline', update);
@@ -61,14 +66,17 @@
       for (var i = 0; i < cards.length; i++) cards[i].classList.add('is-in');
       return;
     }
-    var io = new IntersectionObserver(function (entries) {
-      for (var i = 0; i < entries.length; i++) {
-        if (entries[i].isIntersecting) {
-          entries[i].target.classList.add('is-in');
-          io.unobserve(entries[i].target);
+    var io = new IntersectionObserver(
+      function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          if (entries[i].isIntersecting) {
+            entries[i].target.classList.add('is-in');
+            io.unobserve(entries[i].target);
+          }
         }
-      }
-    }, { threshold: .2 });
+      },
+      { threshold: 0.2 }
+    );
     for (var i = 0; i < cards.length; i++) io.observe(cards[i]);
   }
 

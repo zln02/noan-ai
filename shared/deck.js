@@ -1,4 +1,4 @@
-/* shared/deck.js — 프레젠테이션 덱 동작 (외부 요청 0건, tools/CONTRACT.md 준수)
+/* shared/deck.js — 프레젠테이션 덱 동작 (외부 요청 0건)
  * 상태: slides, idx, startedAt, projector, blackout, notesOn
  */
 (function (global) {
@@ -17,8 +17,12 @@
   var tocEl = null;
 
   /* ---------- 유틸 ---------- */
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
-  function formatTime(sec) { return pad(Math.floor(sec / 60)) + ':' + pad(sec % 60); }
+  function pad(n) {
+    return (n < 10 ? '0' : '') + n;
+  }
+  function formatTime(sec) {
+    return pad(Math.floor(sec / 60)) + ':' + pad(sec % 60);
+  }
   function escapeHtml(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
@@ -28,14 +32,22 @@
     var hud = document.querySelector('.hud');
     if (!hud) return;
     hudNum = hud.querySelector('.hud-num');
-    if (!hudNum) { hudNum = document.createElement('span'); hudNum.className = 'hud-num'; hud.appendChild(hudNum); }
+    if (!hudNum) {
+      hudNum = document.createElement('span');
+      hudNum.className = 'hud-num';
+      hud.appendChild(hudNum);
+    }
     hudTime = hud.querySelector('.hud-time');
-    if (!hudTime) { hudTime = document.createElement('span'); hudTime.className = 'hud-time'; hud.appendChild(hudTime); }
+    if (!hudTime) {
+      hudTime = document.createElement('span');
+      hudTime.className = 'hud-time';
+      hud.appendChild(hudTime);
+    }
     updateHudNum();
     updateHudTime();
   }
   function updateHudNum() {
-    if (hudNum) hudNum.textContent = (idx + 1) + ' / ' + slides.length;
+    if (hudNum) hudNum.textContent = idx + 1 + ' / ' + slides.length;
   }
   function updateHudTime() {
     if (!hudTime) return;
@@ -47,7 +59,10 @@
   function markStart() {
     if (startedAt) return;
     startedAt = performance.now();
-    tickTimer = setInterval(function () { updateHudTime(); updateNotes(); }, 1000);
+    tickTimer = setInterval(function () {
+      updateHudTime();
+      updateNotes();
+    }, 1000);
   }
 
   /* ---------- 이동 ---------- */
@@ -55,7 +70,7 @@
     var cards = el.querySelectorAll('.card3d');
     for (var i = 0; i < cards.length; i++) {
       cards[i].classList.remove('is-in');
-      cards[i].style.transitionDelay = (i * 60) + 'ms';
+      cards[i].style.transitionDelay = i * 60 + 'ms';
     }
     requestAnimationFrame(function () {
       requestAnimationFrame(function () {
@@ -71,7 +86,9 @@
     var el = slides[idx];
     if (!el) return;
     if (opts.scroll) el.scrollIntoView({ behavior: opts.behavior || 'smooth', block: 'start' });
-    try { history.replaceState(null, '', '#' + (el.id || ('s' + (idx + 1)))); } catch (e) {}
+    try {
+      history.replaceState(null, '', '#' + (el.id || 's' + (idx + 1)));
+    } catch (e) {}
     for (var i = 0; i < slides.length; i++) slides[i].classList.toggle('is-active', i === idx);
     updateHudNum();
     updateHudTime();
@@ -79,21 +96,32 @@
     initMapForSlide(el);
     updateNotes();
   }
-  function go(n) { setCurrent(n, { scroll: true }); }
-  function next() { markStart(); go(idx + 1); }
-  function prev() { markStart(); go(idx - 1); }
+  function go(n) {
+    setCurrent(n, { scroll: true });
+  }
+  function next() {
+    markStart();
+    go(idx + 1);
+  }
+  function prev() {
+    markStart();
+    go(idx - 1);
+  }
 
   function setupScrollObserver() {
     if (!('IntersectionObserver' in global)) return;
-    var io = new IntersectionObserver(function (entries) {
-      for (var i = 0; i < entries.length; i++) {
-        var entry = entries[i];
-        if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
-          var n = slides.indexOf(entry.target);
-          if (n >= 0 && n !== idx) setCurrent(n, { scroll: false });
+    var io = new IntersectionObserver(
+      function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          var entry = entries[i];
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+            var n = slides.indexOf(entry.target);
+            if (n >= 0 && n !== idx) setCurrent(n, { scroll: false });
+          }
         }
-      }
-    }, { threshold: [0.5] });
+      },
+      { threshold: [0.5] }
+    );
     for (var i = 0; i < slides.length; i++) io.observe(slides[i]);
   }
 
@@ -111,14 +139,17 @@
     }
     var t = parseFloat(el.getAttribute('data-t'));
     if (!startedAt) {
-      pace.textContent = isNaN(t) ? '아직 시작 전' : ('목표 ' + t + '분 · 아직 시작 전');
+      pace.textContent = isNaN(t) ? '아직 시작 전' : '목표 ' + t + '분 · 아직 시작 전';
       return;
     }
     var elapsedSec = (performance.now() - startedAt) / 1000;
     var cur = formatTime(Math.floor(elapsedSec));
-    if (isNaN(t)) { pace.textContent = '현재 ' + cur; return; }
+    if (isNaN(t)) {
+      pace.textContent = '현재 ' + cur;
+      return;
+    }
     var diff = Math.round(elapsedSec / 60 - t);
-    var label = diff === 0 ? '정시' : (diff > 0 ? '+' + diff + '분 밀림' : diff + '분 빠름');
+    var label = diff === 0 ? '정시' : diff > 0 ? '+' + diff + '분 밀림' : diff + '분 빠름';
     pace.textContent = '목표 ' + t + '분 · 현재 ' + cur + ' · ' + label;
   }
 
@@ -138,8 +169,11 @@
       (function (i) {
         var btn = document.createElement('button');
         btn.type = 'button';
-        btn.textContent = slides[i].getAttribute('data-title') || ('슬라이드 ' + (i + 1));
-        btn.addEventListener('click', function () { closeToc(); go(i); });
+        btn.textContent = slides[i].getAttribute('data-title') || '슬라이드 ' + (i + 1);
+        btn.addEventListener('click', function () {
+          closeToc();
+          go(i);
+        });
         list.appendChild(btn);
       })(i);
     }
@@ -152,9 +186,12 @@
     var first = tocEl.querySelector('a, button');
     if (first) first.focus();
   }
-  function closeToc() { if (tocEl) tocEl.classList.remove('is-open'); }
+  function closeToc() {
+    if (tocEl) tocEl.classList.remove('is-open');
+  }
   function toggleToc() {
-    if (tocEl && tocEl.classList.contains('is-open')) closeToc(); else openToc();
+    if (tocEl && tocEl.classList.contains('is-open')) closeToc();
+    else openToc();
   }
 
   /* ---------- 블랙아웃 / 노트 / 프로젝터 / 전체화면 ---------- */
@@ -173,7 +210,9 @@
     projector = !projector;
     if (projector) document.documentElement.setAttribute('data-projector', '');
     else document.documentElement.removeAttribute('data-projector');
-    try { localStorage.setItem('noan-projector', projector ? '1' : '0'); } catch (e) {}
+    try {
+      localStorage.setItem('noan-projector', projector ? '1' : '0');
+    } catch (e) {}
   }
   function toggleFullscreen() {
     try {
@@ -193,13 +232,19 @@
     return { w: +a[2] || 1200, h: +a[3] || 760 };
   }
   function centerFromCache(nodeList) {
-    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, any = false;
+    var minX = Infinity,
+      minY = Infinity,
+      maxX = -Infinity,
+      maxY = -Infinity,
+      any = false;
     for (var i = 0; i < nodeList.length; i++) {
       var c = nodeList[i].__bbox;
       if (!c) continue;
       any = true;
-      minX = Math.min(minX, c.x); maxX = Math.max(maxX, c.x);
-      minY = Math.min(minY, c.y); maxY = Math.max(maxY, c.y);
+      minX = Math.min(minX, c.x);
+      maxX = Math.max(maxX, c.x);
+      minY = Math.min(minY, c.y);
+      maxY = Math.max(maxY, c.y);
     }
     return any ? { x: (minX + maxX) / 2, y: (minY + maxY) / 2 } : null;
   }
@@ -228,11 +273,21 @@
     var nodes = svg.querySelectorAll('.node');
     for (var i = 0; i < nodes.length; i++) {
       (function (node) {
-        node.addEventListener('click', function () { setZoom(svg, 2, node); });
-        node.addEventListener('mouseenter', function () { showNodeInfo(svg, node); });
-        node.addEventListener('focus', function () { showNodeInfo(svg, node); });
-        node.addEventListener('mouseleave', function () { restorePanel(svg); });
-        node.addEventListener('blur', function () { restorePanel(svg); });
+        node.addEventListener('click', function () {
+          setZoom(svg, 2, node);
+        });
+        node.addEventListener('mouseenter', function () {
+          showNodeInfo(svg, node);
+        });
+        node.addEventListener('focus', function () {
+          showNodeInfo(svg, node);
+        });
+        node.addEventListener('mouseleave', function () {
+          restorePanel(svg);
+        });
+        node.addEventListener('blur', function () {
+          restorePanel(svg);
+        });
       })(nodes[i]);
     }
   }
@@ -247,7 +302,9 @@
     } else if (level === 1) {
       var c = svg.__jneCenter;
       if (c && zoomer) {
-        var s = 1.6, tx = vb.w / 2 - s * c.x, ty = vb.h / 2 - s * c.y;
+        var s = 1.6,
+          tx = vb.w / 2 - s * c.x,
+          ty = vb.h / 2 - s * c.y;
         zoomer.setAttribute('transform', 'translate(' + tx + ',' + ty + ') scale(' + s + ')');
       }
     } else if (level === 2) {
@@ -262,7 +319,9 @@
           } catch (e) {}
         }
         if (c2 && zoomer) {
-          var s2 = 3.2, tx2 = vb.w / 2 - s2 * c2.x, ty2 = vb.h / 2 - s2 * c2.y;
+          var s2 = 3.2,
+            tx2 = vb.w / 2 - s2 * c2.x,
+            ty2 = vb.h / 2 - s2 * c2.y;
           zoomer.setAttribute('transform', 'translate(' + tx2 + ',' + ty2 + ') scale(' + s2 + ')');
         }
         node.classList.add('is-focus');
@@ -285,9 +344,16 @@
     } else if (level === 2) {
       var node = focusNode || svg.querySelector('.node.is-focus');
       if (node) {
-        panel.innerHTML = '<h3>' + escapeHtml(node.getAttribute('data-name') || '') + '</h3>' +
-          '<p>' + escapeHtml(node.getAttribute('data-desc') || '') + '</p>' +
-          '<p>' + escapeHtml(node.getAttribute('data-use') || '') + '</p>';
+        panel.innerHTML =
+          '<h3>' +
+          escapeHtml(node.getAttribute('data-name') || '') +
+          '</h3>' +
+          '<p>' +
+          escapeHtml(node.getAttribute('data-desc') || '') +
+          '</p>' +
+          '<p>' +
+          escapeHtml(node.getAttribute('data-use') || '') +
+          '</p>';
       }
     }
   }
@@ -295,8 +361,13 @@
     var slideEl = svg.closest ? svg.closest('.slide') : null;
     var panel = slideEl && slideEl.querySelector('.map-panel');
     if (!panel) return;
-    panel.innerHTML = '<h3>' + escapeHtml(node.getAttribute('data-name') || '') + '</h3>' +
-      '<p>' + escapeHtml(node.getAttribute('data-desc') || '') + '</p>';
+    panel.innerHTML =
+      '<h3>' +
+      escapeHtml(node.getAttribute('data-name') || '') +
+      '</h3>' +
+      '<p>' +
+      escapeHtml(node.getAttribute('data-desc') || '') +
+      '</p>';
   }
   function restorePanel(svg) {
     updateMapPanel(svg, +svg.getAttribute('data-zoom') || 0, svg.querySelector('.node.is-focus'));
@@ -312,10 +383,12 @@
   /* ---------- 키보드 ---------- */
   function handleKey(e) {
     var t = e.target;
-    var typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+    var typing =
+      t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
     if (typing && e.key !== 'Escape') return;
 
-    var key = e.key, code = e.code;
+    var key = e.key,
+      code = e.code;
 
     if (key === 'Escape') {
       if (t && t.blur) t.blur();
@@ -341,11 +414,14 @@
     }
 
     if (key === 'ArrowRight' || key === ' ' || key === 'Spacebar' || key === 'Enter' || key === 'PageDown') {
-      e.preventDefault(); next();
+      e.preventDefault();
+      next();
     } else if (key === 'ArrowLeft' || key === 'Backspace' || key === 'PageUp') {
-      e.preventDefault(); prev();
+      e.preventDefault();
+      prev();
     } else if (key === 'F5' || code === 'F5') {
-      e.preventDefault(); toggleFullscreen();
+      e.preventDefault();
+      toggleFullscreen();
     } else if (key === 'f' || key === 'F' || code === 'KeyF') {
       toggleFullscreen();
     } else if (key === '.' || key === 'b' || key === 'B' || code === 'KeyB') {
@@ -360,22 +436,30 @@
   }
 
   /* ---------- 터치 ---------- */
-  var touchX = 0, touchY = 0;
+  var touchX = 0,
+    touchY = 0;
   function onTouchStart(e) {
     var tt = e.changedTouches[0];
-    touchX = tt.clientX; touchY = tt.clientY;
+    touchX = tt.clientX;
+    touchY = tt.clientY;
   }
   function onTouchEnd(e) {
     var tt = e.changedTouches[0];
-    var dx = tt.clientX - touchX, dy = tt.clientY - touchY;
-    if (Math.abs(dx) > 60 && Math.abs(dy) < 40) { if (dx < 0) next(); else prev(); }
+    var dx = tt.clientX - touchX,
+      dy = tt.clientY - touchY;
+    if (Math.abs(dx) > 60 && Math.abs(dy) < 40) {
+      if (dx < 0) next();
+      else prev();
+    }
   }
 
   /* ---------- 온라인 표시 ---------- */
   function initOnlineDot() {
     var dot = document.querySelector('.online-dot');
     if (!dot) return;
-    function update() { dot.classList.toggle('is-online', navigator.onLine); }
+    function update() {
+      dot.classList.toggle('is-online', navigator.onLine);
+    }
     update();
     window.addEventListener('online', update);
     window.addEventListener('offline', update);
@@ -389,8 +473,12 @@
         var src = el.getAttribute('data-src');
         if (!src) return;
         var video = document.createElement('video');
-        video.autoplay = true; video.muted = true; video.loop = true;
-        video.playsInline = true; video.preload = 'metadata'; video.src = src;
+        video.autoplay = true;
+        video.muted = true;
+        video.loop = true;
+        video.playsInline = true;
+        video.preload = 'metadata';
+        video.src = src;
         video.setAttribute('aria-label', el.getAttribute('data-label') || '시연 영상');
         el.innerHTML = '';
         el.appendChild(video);
@@ -407,9 +495,14 @@
         if (!src) return;
         el.innerHTML = '';
         var iframe = document.createElement('iframe');
-        iframe.src = src; iframe.title = '설문 폼'; iframe.loading = 'lazy';
+        iframe.src = src;
+        iframe.title = '설문 폼';
+        iframe.loading = 'lazy';
         var btn = document.createElement('a');
-        btn.href = src; btn.target = '_blank'; btn.rel = 'noopener'; btn.className = 'btn';
+        btn.href = src;
+        btn.target = '_blank';
+        btn.rel = 'noopener';
+        btn.className = 'btn';
         btn.textContent = '폼 링크 열기';
         el.appendChild(iframe);
         el.appendChild(btn);
@@ -423,18 +516,36 @@
     for (var i = 0; i < timers.length; i++) {
       (function (el) {
         var total = (+el.getAttribute('data-min') || 0) * 60;
-        var remaining = total, running = false, done = false, iv = null;
-        function render() { el.textContent = formatTime(remaining); }
+        var remaining = total,
+          running = false,
+          done = false,
+          iv = null;
+        function render() {
+          el.textContent = formatTime(remaining);
+        }
         render();
         el.addEventListener('click', function () {
-          if (done) { done = false; remaining = total; el.classList.remove('is-done'); render(); return; }
-          if (running) { running = false; clearInterval(iv); return; }
+          if (done) {
+            done = false;
+            remaining = total;
+            el.classList.remove('is-done');
+            render();
+            return;
+          }
+          if (running) {
+            running = false;
+            clearInterval(iv);
+            return;
+          }
           running = true;
           iv = setInterval(function () {
             remaining--;
             if (remaining <= 0) {
-              remaining = 0; running = false; done = true;
-              clearInterval(iv); el.classList.add('is-done');
+              remaining = 0;
+              running = false;
+              done = true;
+              clearInterval(iv);
+              el.classList.add('is-done');
             }
             render();
           }, 1000);
@@ -466,7 +577,9 @@
     initTimers();
     initChecklist();
 
-    try { if (global.NoanIcons && global.NoanIcons.mount) global.NoanIcons.mount(); } catch (e) {}
+    try {
+      if (global.NoanIcons && global.NoanIcons.mount) global.NoanIcons.mount();
+    } catch (e) {}
 
     try {
       if (localStorage.getItem('noan-projector') === '1') {
@@ -478,7 +591,12 @@
     var hashIdx = -1;
     if (location.hash) {
       var hid = location.hash.slice(1);
-      for (var i = 0; i < slides.length; i++) { if (slides[i].id === hid) { hashIdx = i; break; } }
+      for (var i = 0; i < slides.length; i++) {
+        if (slides[i].id === hid) {
+          hashIdx = i;
+          break;
+        }
+      }
     }
     /* 'auto' 는 CSS 의 scroll-behavior:smooth 를 따라가서 첫 페인트 도중 취소되는 일이 있다.
        첫 진입만 즉시 이동시킨다. 좌우 이동은 setCurrent 가 'smooth' 를 직접 넘기므로 그대로다. */

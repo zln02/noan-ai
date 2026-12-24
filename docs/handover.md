@@ -1,69 +1,67 @@
-# 인수인계 — 노안중 AI교육 사이트
+# 이어받는 분께
 
-준비 중. 다음 사람이 이 저장소를 처음 열었을 때 읽는 문서다.
-지금은 뼈대만 있고, 내용은 채워 나간다.
+이 사이트를 처음 맡은 분이 읽는 글입니다. 개발자가 아니어도 글과 그림은 고칠 수 있습니다.
 
-## 1. 먼저 읽을 것
-1. `tools/CONTRACT.md` — 구현 계약. 토큰·클래스·내비·금지사항. 여기서 벗어나지 않는다.
-2. `tools/copy-s1-a.txt` · `tools/copy-s1-b.txt` — 1회차 덱 원고. **연수 대본이므로 한 글자도 고치지 않는다.**
-3. `README.md` — 구조와 원칙.
+## 1. 열어 보기
 
-## 2. 저장소 구조
+저장소를 내려받아 `index.html`을 두 번 누르면 열립니다. 설치할 것은 없습니다.
+사이트는 GitHub Pages가 `main` 가지를 그대로 보여 줍니다. `main`에 올리면 몇 분 뒤 바뀝니다.
+
+## 2. 무엇을 고치려면 어디를 여나
+
+| 고칠 것 | 여는 파일 |
+| --- | --- |
+| 만들 것 목록과 AI에게 할 말 | `make/data.js`의 `ITEMS` |
+| 선거, 행사 도구 설명 | `make/data.js`의 `EVENTS` |
+| 요금, 환율, 사용량 | `make/data.js`의 `PLANS`, `WON`, `TASKS` |
+| 만드는 순서 | `make/build.js` |
+| 추천 사이트 | `make/sites.js` |
+| AI 알기 열두 가지 | `terms/play.js`의 `L` 표 |
+| 나눠 주는 방법 | `make/share.js` |
+| 학생에게 주기 전 확인표 | `make/safe.js`, 설명은 `safe.html` |
+| 업무 안내서 25장 | `data/tasks.json` 고친 뒤 `node tools/sync-data.js` |
+| 위쪽과 아래쪽 메뉴 | `shared/app.js`의 `TABS` |
+| 꼬리말 | `tools/build.js`의 `FOOTER` |
+| 옛 주소가 갈 곳 | `tools/build.js`의 `MOVED` |
+
+## 3. 고친 뒤에 꼭 하기
+
+```bash
+node tools/build.js                # 꼬리말, 옛 주소, 오프라인 목록 다시 만들기
+node --test tools/test-portal.js   # 화면과 링크 시험
 ```
-index.html            랜딩
-404.html              없는 쪽 안내
-training/index.html   회차 목록
-training/s1.html      1회차 덱 (슬라이드 1~24)
-training/s2.html      2회차 — 「AI에게 무기를 주면」 발표자료 안내
-class/index.html      학생 수업 — 준비 중
-library/index.html    교육청 지원 도구 5 + 시작법
-library/rules.html    안전 규칙 한 장 (인쇄 A4)
-library/approval.html 도구 승인 현황 (data/approval.json 을 읽어 렌더)
-data/approval.json   승인 현황 사본 — 원천은 노션 DB
-start/index.html      하네스 설치 + 「막혔을 때」(#stuck) · 처음 순서(#journey)
-about/index.html      코디네이터 소개
-showcase/index.html   학생 작품 — 준비 중 (data/showcase.json, consent:true 만 렌더)
-shared/               tokens.css site.css deck.css deck.js site.js icons.js
-tools/                원고·계약·생성 스크립트 (사이트가 읽지 않음)
-private/              (gitignore) 학교 실물 자료 — 절대 커밋하지 않는다
-```
 
-## 3. 발표 전 점검 (1회차 덱)
-- `P` 를 눌러 프로젝터 모드로 바꾸고 뒷자리에서 읽히는지 본다.
-- `N` 으로 발표자 노트, `Esc` 로 목차, `.` 또는 `B` 로 블랙아웃.
-- 시연 영상은 `private/` 에 mp4 로 두고 `.demo` 의 `data-src` 에 경로를 넣는다. GIF 는 쓰지 않는다.
-- 네트워크가 끊겨도 덱은 그대로 돈다. 외부 요청이 0건이기 때문이다.
+`build.js`를 빼먹으면 예전에 와 본 기기에 옛 화면이 남을 수 있습니다.
 
-## 4. 아직 비어 있는 것
-- 요청하기(`request/`)·요청 게시판은 2026-11 에 없앴다 (받은 요청 0건, 사람에게 기대는 약속을 남기지 않기 위해).
-  자주 막히는 8가지와 처음 7단계는 `start/index.html` 의 `#stuck` · `#journey` 로 옮겼다.
-  (덱 쪽 폼 자리는 2026-09-13 새 시안 18장으로 바뀌면서 없어졌다. 연수 설문은 18번 장 QR → 구글 폼.)
-- `assets/qr-site.svg` — GitHub Pages 주소가 확정된 뒤 생성한다.
-  ```bash
-  pip install "qrcode[pil]"
-  python -m qrcode "<사이트 주소>" --factory=svg-path --output=assets/qr-site.svg
-  ```
-  파일이 없으면 화면에서 자동으로 숨겨진다.
-- `assets/shots/*.png` — 자료실 도구별 스크린샷 3장씩. 개인정보가 없는 화면만.
-- `[확인 필요]` 표기 — ThinQ Sentinel 내용, CX 프로젝트명, 장비 수량·상태, 미리캔버스 인증 경로, 아이모두 접속 URL, 교육청 가이드라인 원문 링크.
-- `data/showcase.json` — 학생 동의를 받은 작품만.
+## 4. 폴더
 
-## 5. 스크린샷 자리
-<!-- 사이트 각 쪽 스크린샷을 여기에 붙인다 (준비 중) -->
-- 랜딩 —
-- 1회차 덱 표지 —
-- AI 전체 지도 (줌 1) —
-- 자료실 —
-- 안전 규칙 인쇄 미리보기 —
+| 폴더 | 내용 |
+| --- | --- |
+| 맨 위의 `.html` | 선생님이 보는 쪽 |
+| `make/` | 만들기 쪽의 글, 움직임, 모양, 보기 영상 |
+| `terms/`, `how-ai-answers/` | AI 알기 |
+| `studio/` | 학교 프로그램(선거, 독도, 퀴즈쇼, 내 그림 살리기) |
+| `training/` | 연수 자료 두 번 |
+| `guide/`, `data/` | 업무 안내서(`work.html`) |
+| `shared/` | 여러 쪽이 함께 쓰는 모양과 동작. 새 쪽은 `tokens.css`, `app.css`, `base.css`를 씁니다 |
+| `supabase/` | 내 그림 살리기와 선거 함께 개표가 쓰는 서버 |
+| `tools/` | 만들기와 점검 도구. 사이트는 읽지 않습니다 |
+| `docs/` | 기록. [결정 기록](decisions.md)에 이유가 있습니다 |
+| `guide/index.html`, `sueopseoga/`, `start/`, `library/`, `iamodu/`, `contest/`, `showcase/`, `class/`, `ai/` | 옛 주소를 새 쪽으로 보내는 파일. 인쇄한 QR 때문에 남겨 두었습니다 |
 
-## 6. 손대면 안 되는 것
-- 외부 CDN · 웹폰트 · 프레임워크 · 빌드도구를 들이지 않는다.
-- 트래킹 · 애널리틱스를 넣지 않는다.
-- `shared/*` 의 기존 토큰·클래스·로직은 고치지 않는다. 필요하면 **아래에 덧붙인다.**
-- 학생 이름 · 사진 · 성적이 들어간 예시를 넣지 않는다.
+## 5. 때마다 볼 것
 
-## 7. 미해결
-운영 홈(`/ops/`)이 이 절을 그대로 읽어 보여준다. 해결되면 여기서 지운다.
+- **요금과 화면 그림**: AI 회사가 자주 바꿉니다. 고치면 화면에 적힌 확인 날짜도 함께 바꿉니다.
+- **추천 사이트**: 학기마다 한 번씩 눌러 봅니다. 열리지 않으면 `make/sites.js`에서 뺍니다.
+- **교사 스튜디오**: 새 판이 나오면 `make/teacher-studio.zip`을 바꿉니다. 원본은 [teacher-studio](https://github.com/zln02/teacher-studio)의 `dist/teacher-studio-bag.zip`입니다.
 
-- **계약 200시간 대 시간표 249시간.** 시간표대로 근무하면 계약 시간을 넘긴다. 정산 방식을 정해야 한다. 근거 숫자는 운영 홈의 「이번 달 근무 시간」에서 나온다.
-- **빌린 계정의 범위.** 아이모두 교사 계정을 빌려 쓰고 있다. 어디까지 써도 되는지, 언제까지인지 합의된 문서가 없다.
+## 6. 서버가 필요한 두 가지
+
+「내 그림 살리기」와 「선거 함께 개표」만 Supabase를 씁니다. 계정 주인이 바뀌면 [supabase/README.md](../supabase/README.md)를 보고 새 계정에 다시 설치해야 합니다. 나머지는 서버 없이 돕니다.
+
+## 7. 지키기로 한 것
+
+- 학생 이름, 사진, 성적이 들어간 보기를 넣지 않습니다.
+- 외부 글꼴, 광고, 방문자 추적을 넣지 않습니다. 교실 인터넷이 끊겨도 열려야 합니다.
+- 누르는 곳은 44px 이상, 설명 글은 16px 이상으로 둡니다.
+- 비밀번호와 열쇠를 저장소에 올리지 않습니다.

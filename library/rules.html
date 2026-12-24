@@ -3,96 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>안전 규칙 한 장 · 노안중 AI교육</title>
+<title>새 주소로 옮겼어요 | 노안중 AI</title>
 <meta name="robots" content="noindex">
-<meta name="description" content="AI를 쓸 때 해도 되는 것과 안 되는 것">
-<link rel="icon" href="../assets/noan-ai-icon-32.png">
-<link rel="stylesheet" href="../shared/tokens.css">
-<link rel="stylesheet" href="../shared/site.css">
-<link rel="stylesheet" href="../shared/portal.css">
-<link rel="stylesheet" href="../shared/portal-pages.css?v=20261021">
-<link rel="stylesheet" href="../shared/app.css">
-<link rel="stylesheet" href="../shared/vendor/open-props/open-props.subset.css">
-<link rel="stylesheet" href="../shared/premium.css">
-<link rel="stylesheet" href="../shared/readability.css">
-<link rel="manifest" href="../manifest.webmanifest">
-<meta name="theme-color" content="#1568D2">
-<script src="../shared/app.js"></script>
+<!-- tools/build.js 가 만든다. 보낼 곳은 그 파일의 MOVED 표에서 고친다. -->
+<script>
+(function () {
+  var table = {};
+  var hash = location.hash.slice(1);
+  var goal = "../safe.html#rules";
+  for (var key in table) if (hash.indexOf(key) === 0) { goal = table[key]; break; }
+  location.replace(goal);
+})();
+</script>
+<meta http-equiv="refresh" content="1; url=../safe.html#rules">
 </head>
-<body class="portal p-legacy page-rules">
-<a class="skip" href="#main">본문으로</a>
-<header class="p-header">
-  <div class="p-wrap p-header-inner">
-    <a class="p-brand" href="../index.html" aria-label="노안중학교 AI교육 홈">
-      <img src="../assets/logo.png" alt="노안중학교" width="120" height="40">
-      <span class="p-brand-name">AI교육 포털</span>
-    </a>
-
-    <nav class="p-nav" aria-label="주요 메뉴">
-      <a href="../training/index.html">연수</a>
-      <a href="../studio/index.html">활용 사례</a>
-      <a class="is-here" href="../sites.html">추천 사이트</a>
-      <a href="../studio/index.html">수업 도구</a>
-      <a href="../attach.html#alt">막혔을 때</a>
-      <a class="p-nav-cta" href="https://ai.jne.kr/" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path></svg>
-        아이모두 바로가기
-      </a>
-    </nav>
-  </div>
-</header>
-<main id="main" class="print-sheet">
-
-<div class="hero">
-  <div class="wrap">
-    <span class="badge mint">안전 규칙</span>
-    <h1>학생의 이름 · 사진 · 성적을 AI에 넣지 않습니다</h1>
-    <p class="lede">AI에게 시킬 때는 "우리 반 김OO" 대신 "중학교 2학년 학생"이라고 씁니다. 이 하나로 개인정보 문제 대부분이 없어집니다.</p>
-    <p class="no-print"><button class="btn btn-primary" type="button" onclick="window.print()">인쇄하기 (A4 한 장)</button></p>
-  </div>
-</div>
-
-<section class="section">
-  <div class="wrap">
-    <h2 class="section-title">해도 되는 것 · 안 되는 것</h2>
-    <div class="tw">
-      <table class="rules">
-        <thead>
-          <tr>
-            <th scope="col" class="yes">✅ 해도 됩니다</th>
-            <th scope="col" class="no">❌ 안 됩니다</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>통신문·안내문 초안</td><td>학생 이름·사진·성적 입력</td></tr>
-          <tr><td>공문 요약 (개인정보 없는 것)</td><td>생활기록부 문구 생성</td></tr>
-          <tr><td>수업 자료 초안</td><td>민원 답변 작성</td></tr>
-          <tr><td>회의 녹음 (참석자 동의 후)</td><td>학생 평가·채점</td></tr>
-          <tr><td>팜플렛·포스터 디자인</td><td>학부모 상담 무단 녹음</td></tr>
-          <tr><td>학생 없는 예시로 질문</td><td>개인 유료 계정 학생에게 강요</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="wrap stack">
-    <p>애매하면 → 넣지 않아요. 넣기 전에 학교 개인정보 담당 선생님께 확인하고, <a href="../attach.html#alt">막혔을 때</a>도 살펴보세요.</p>
-    <p>연수·수업 사진은 뒷모습·화면·작품 위주, 얼굴은 동의 후.</p>
-    <p class="muted small">근거: 전남교육청 「AI 활용 가이드라인」 5대 원칙 — 정직 · 안전 · 공정 · 책임 · 도구적 활용</p>
-  </div>
-</section>
-
-</main>
-<footer class="p-footer">
-  <div class="p-wrap p-footer-grid">
-    <img src="../assets/logo.png" alt="노안중학교" width="120" height="40">
-    <div><strong>노안중학교 AI교육</strong> · 근거: 전남교육청 「AI 활용 가이드라인」</div>
-    <p><a href="../index.html">업무별 안내서</a> · <a href="../studio/index.html">수업 도구</a> · <a href="../class/index.html">수업</a> · <a href="../about/index.html">소개</a> · <a href="../library/rules.html">안전 규칙 한 장</a></p>
-  </div>
-</footer>
-<script src="../shared/icons.js"></script>
-<script src="../shared/site.js"></script>
+<body style="font:18px/1.7 system-ui,'Malgun Gothic',sans-serif;padding:48px 24px;color:#16233A">
+<p>새 주소로 옮겼어요. 저절로 열리지 않으면 눌러 주세요.</p>
+<p><a href="../safe.html#rules" style="font-weight:700">새 쪽 열기</a></p>
 </body>
 </html>

@@ -5,11 +5,7 @@ import sys, json, os, threading, http.server, socketserver, functools, glob
 from playwright.sync_api import sync_playwright
 ROOT = os.environ.get("NOAN_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = sys.argv[1]
-PAGES = sys.argv[2:] or ["index.html", "iamodu/index.html", "terms/index.html", "start/index.html",
-  "training/index.html", "library/index.html", "library/approval.html",
-  "library/rules.html", "contest/index.html", "about/index.html", "class/index.html",
-  "showcase/index.html", "studio/index.html", "ai/index.html", "how-ai-answers/index.html",
-  "guide/index.html", "404.html"]
+PAGES = sys.argv[2:] or ["index.html","recipe.html","attach.html","plans.html","share.html","safe.html","code.html","sites.html","work.html","404.html","about/index.html","terms/index.html","training/index.html","training/s1.html","training/s2.html","studio/index.html","how-ai-answers/index.html"]
 VPS = {"p360": (360, 780), "p390": (390, 844), "t768": (768, 1024), "d1366": (1366, 768), "d1440": (1440, 900)}
 SHOTS = os.environ.get("SHOTS", "")  # 예: "p390,d1440"
 _ax = glob.glob(r"C:\Users\User\Downloads\teacher-studio\shared\vendor\axe-core\axe*.min.js")

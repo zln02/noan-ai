@@ -5,9 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>새 주소로 옮겼어요 | 노안중 AI</title>
 <meta name="robots" content="noindex">
+<!-- tools/build.js 가 만든다. 보낼 곳은 그 파일의 MOVED 표에서 고친다. -->
 <script>
-/* 예전 주소와 QR로 온 분을 새 쪽으로 보낸다. 표의 왼쪽은 예전 주소 뒤에 붙던 # 이름의 앞부분이다. */
-(function () { var to = {}, h = location.hash.slice(1), go = "../studio/index.html"; for (var k in to) if (h.indexOf(k) === 0) { go = to[k]; break; } location.replace(go); })();
+(function () {
+  var table = {};
+  var hash = location.hash.slice(1);
+  var goal = "../studio/index.html";
+  for (var key in table) if (hash.indexOf(key) === 0) { goal = table[key]; break; }
+  location.replace(goal);
+})();
 </script>
 <meta http-equiv="refresh" content="1; url=../studio/index.html">
 </head>

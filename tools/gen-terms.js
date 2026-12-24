@@ -8,8 +8,7 @@
  * 공통 모션 토큰(연수 deck-v3 와 같음): 박자 0.16/0.32/0.62/0.9초 · 사이 0.09초 · 거리 26/46 · 곡선 snap 1-(1-t)^5, spring 1-e^(-6.2t)cos(12.5t).
  * 뜻에 따라 고른다: spring = 친근한 것(요리사·재료·그릇) · snap = 결과·숫자 · stamp = 판정(꼬리표·도장) · flip = 전→후(카드 뒤집기)
  *   · wipe = 장면 머리표(가림막) · kinetic = 핵심 낱말만(용어 제목·한 줄 정리). 한 박자에 한 움직임, 자리 잡으면 가만히(끝없는 반복 없음).
- * 보기 모드: ?autoplay=1 바로 재생 · ?poster=1 대표 한 장(썸네일) · #t=초 그 시각에 멈춘 장면. 동작 줄이기를 켜면 장면마다 멈춘 그림으로 넘긴다.
- * 썸네일 다시 찍기: python tools/shoot-terms.py (?poster=1 을 960×540 으로 찍어 assets/terms/<id>.webp). */
+ * 보기 모드: ?autoplay=1 바로 재생 · ?poster=1 대표 한 장(썸네일) · #t=초 그 시각에 멈춘 장면. 동작 줄이기를 켜면 장면마다 멈춘 그림으로 넘긴다. */
 'use strict';
 const fs = require('fs');
 const path = require('path');
