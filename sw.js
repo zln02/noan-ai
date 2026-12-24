@@ -144,7 +144,8 @@ self.addEventListener('install', function (event) {
         /* 파일 하나가 없어도 설치가 멎지 않게 하나씩 담는다 */
         return Promise.all(
           CORE.map(function (p) {
-            return cache.add(abs(p)).catch(function () {});
+            /* 브라우저가 기억한 옛 파일 말고 서버의 새 파일을 담는다 */
+            return cache.add(new Request(abs(p), { cache: 'reload' })).catch(function () {});
           })
         );
       })
@@ -181,11 +182,11 @@ self.addEventListener('fetch', function (event) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return; /* 바깥 주소는 건드리지 않는다 */
   var path = url.pathname.replace(new URL(scopeURL).pathname, '');
-  if (path.indexOf('studio/') === 0 || path.indexOf('ops/') === 0) return; /* 수업 도구는 자기 워커가 있다 */
+  if (path.indexOf('studio/') === 0) return; /* 수업 도구는 자기 워커가 있다 */
 
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
+      fetch(req.url, { cache: 'no-cache', credentials: 'same-origin', redirect: 'manual' })
         .then(function (res) {
           var copy = res.clone();
           caches.open(CACHE_VERSION).then(function (c) {
