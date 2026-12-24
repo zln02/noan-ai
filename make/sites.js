@@ -51,7 +51,7 @@ $('#side').innerHTML = S.map((s, i) => '<a href="#' + s[0] + '"' + (i ? '' : ' a
 $('#secs').innerHTML = S.map((s) => '<section class="ss" id="' + s[0] + '"><h2>' + s[1] + '</h2><p class="when">' + s[2] + '</p><ul class="sts n' + s[4].length + '">' + s[4].map((x) =>
   '<li>' + pic(x[3], s[3]) + '<div class="sb"><h3>' + x[0] + '</h3><p class="by">' + x[1] + '</p><p class="ln2">' + x[2] + '</p><p class="tg">' + x[5].map((t) => '<span>' + t + '</span>').join('') + '</p>' +
   '<details><summary>이렇게 써요</summary><ol>' + x[6].map((t) => '<li>' + U.esc(t) + '</li>').join('') + '</ol>' + (x[8] ? '' : '<p class="un">이번에는 다시 열어 보지 못했어요. 화면이 설명과 다를 수 있어요.</p>') + '</details>' +
-  '<p class="sgo"><a class="go2" href="' + U.esc(x[4]) + '" target="_blank" rel="noopener" aria-label="' + x[0] + ' 새 창으로 열기">열어 보기</a>' + (x[7] ? '<a class="mlink" href="recipe.html#' + x[7] + '">비슷한 ' + name(x[7]) + ' 만들기</a>' : '') + '</p></div></li>').join('') + '</ul></section>').join('');
+  '<p class="sgo"><a class="go2" href="' + U.esc(x[4]) + '" target="_blank" rel="noopener" aria-label="열어 보기, ' + x[0] + ' 새 창">열어 보기</a>' + (x[7] ? '<a class="mlink" href="recipe.html#' + x[7] + '">비슷한 ' + name(x[7]) + ' 만들기</a>' : '') + '</p></div></li>').join('') + '</ul></section>').join('');
 $('#seen').textContent = SEEN + '에 직접 열어서 확인했어요. 확인하지 못한 곳은 「이렇게 써요」 안에 적어 두었어요.';
 /* 지금 보고 있는 구역을 옆 목록에 표시 */
 const links = Array.prototype.slice.call($('#side').children), secs = links.map((a) => document.getElementById(a.hash.slice(1)));
