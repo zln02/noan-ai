@@ -79,18 +79,24 @@
 
   var ICON = {
     home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
-    iamodu: '<rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+    tool: '<rect x="3.5" y="5" width="17" height="12" rx="2"/><path d="M10 8.5l4.500 2.500-4.500 2.500zM8 20h8"/>',
+    site: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+    plug: '<path d="M9 3v5M15 3v5M6.500 8h11v3.500a5.500 5.500 0 0 1-11 0zM12 17v4"/>',
+    plan: '<rect x="3" y="7.500" width="15.500" height="9.500" rx="2.500"/><path d="M21 11v2.500M6.500 11v2.500M10 11v2.500"/>',
     ai: '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V5"/><circle cx="12" cy="4" r="1"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/>',
     learn: '<path d="M12 6.3c-2-1.6-5-2.1-8-1.7v13c3-.4 6 .1 8 1.7 2-1.6 5-2.1 8-1.7v-13c-3-.4-6 .1-8 1.7z"/><path d="M12 6.3v13"/>',
     help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><path d="M12 17h.01"/>'
   };
+  /* 메뉴: 만들기가 중심이다(2026-12-23). 업무 안내서와 아이모두는 메뉴에서 뺐고 주소만 살아 있다 */
   var TABS = [
-    { key: 'home',   label: '홈',       href: 'index.html',          ico: 'home',   at: [] },
-    { key: 'iamodu', label: '아이모두', href: 'iamodu/index.html',   ico: 'iamodu', at: ['iamodu'] },
-    { key: 'ai',     label: 'AI 알기',  href: 'terms/index.html',       ico: 'ai',     at: ['ai', 'terms', 'how-ai-answers'] },
-    { key: 'learn',  label: '연수', href: 'training/index.html', ico: 'learn',  at: ['training', 'library', 'showcase', 'contest', 'start'] },
-    { key: 'help',   label: '도움',     href: 'start/index.html#stuck', ico: 'help', at: ['about'] }
+    { key: 'home',  label: '만들기',  href: 'index.html',          ico: 'home',  at: ['recipe.html', 'code.html', 'share.html', 'studio', 'class'] },
+    { key: 'site',  label: '추천 사이트', short: '사이트', href: 'sites.html',    ico: 'site',  at: ['sites.html'] },
+    { key: 'plug',  label: '시작하기', href: 'attach.html',         ico: 'plug',  at: ['attach.html'] },
+    { key: 'plan',  label: '요금',    href: 'plans.html',          ico: 'plan',  at: ['plans.html'] },
+    { key: 'ai',    label: 'AI 알기', href: 'terms/index.html',    ico: 'ai',    at: ['ai', 'terms', 'how-ai-answers'] },
+    { key: 'learn', label: '연수',    href: 'training/index.html', ico: 'learn', at: ['training'] }
   ];
+  var OLD = ['work.html', 'iamodu', 'library', 'showcase', 'contest', 'start', 'about', 'sueopseoga'];
 
   function currentKey() {
     var rel = location.href.replace(ROOT, '').replace(/[?#].*$/, '');
@@ -98,7 +104,7 @@
     for (var i = 0; i < TABS.length; i++) {
       if (TABS[i].at.indexOf(seg) !== -1) return TABS[i].key;
     }
-    if (seg === 'studio' || seg === 'class') return '';
+    if (OLD.indexOf(seg) !== -1) return '';
     return 'home';
   }
 
@@ -111,7 +117,7 @@
     nav.className = 'tabbar';
     nav.setAttribute('aria-label', '아래 메뉴');
     nav.innerHTML = TABS.map(function (t) {
-      return '<a href="' + ROOT + t.href + '"' + (t.key === key ? ' aria-current="page"' : '') + '>' + svg(t.ico) + '<span>' + t.label + '</span></a>';
+      return '<a href="' + ROOT + t.href + '"' + (t.key === key ? ' aria-current="page"' : '') + '>' + svg(t.ico) + '<span>' + (t.short || t.label) + '</span></a>';
     }).join('');
     var idx = 0;
     for (var i = 0; i < TABS.length; i++) if (TABS[i].key === key) idx = i;
@@ -136,22 +142,17 @@
     } catch (e) { /* 저장이 막혀 있어도 괜찮다 */ }
   }
 
-  /* 위쪽 메뉴를 한 벌로 맞춘다. 아이모두 바로가기(CTA)는 그대로 둔다. */
+  /* 위쪽 메뉴를 한 벌로 맞춘다. 오른쪽 단추는 「내 AI에 붙이기」로 바꾼다. */
   function unifyTopNav(key) {
     var navs = document.querySelectorAll('.g-nav, .p-nav');
     for (var i = 0; i < navs.length; i++) {
       var nav = navs[i];
       var cta = nav.querySelector('[class*="cta"]');
-      /* 자주 쓰는 순서: 업무 안내서 · 수업 도구 · 아이모두 · AI 알기 · 연수 · 도움 */
-      var links = TABS.map(function (t) {
-        var label = t.key === 'home' ? '업무 안내서' : t.label;
-        return '<a href="' + ROOT + t.href + '"' + (t.key === key ? ' class="is-here" aria-current="page"' : '') + '>' + label + '</a>';
-      });
-      var tool = /\/studio\//.test(location.pathname);
-      links.splice(1, 0, '<a href="' + ROOT + 'studio/index.html"' + (tool ? ' class="is-here" aria-current="page"' : '') + '>수업 도구</a>');
-      var html = links.join('');
+      var html = TABS.map(function (t) {
+        return '<a href="' + ROOT + t.href + '"' + (t.key === key ? ' class="is-here" aria-current="page"' : '') + '>' + t.label + '</a>';
+      }).join('');
       nav.innerHTML = html;
-      if (cta) nav.appendChild(cta);
+      
     }
   }
 

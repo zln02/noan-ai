@@ -55,7 +55,7 @@ const ASK = {
   propro: ['미리캔버스 Pro가 안 보여요', '교육용 Pro가 붙었는지 확인하는 곳이에요.']
 };
 /* 화면 그림(shot)이 어느 단계의 화면인지 */
-const SHOT_STEP = { auth: 4, letter: 2, review: 2, official: 2, plan: 2, minutes: 3, print: 2, propro: 3, slides: 2, survey: 3, notice: 1, consent: 3, character: 1, solar: 1, worksheet: 3, quiz: 2, teachable: 2, regread: 2, manyfiles: 2, directive: 3, 'event-plan': 3, 'lesson-plan': 3, rubric: 3, 'parent-faq': 3, handover: 3 };
+const SHOT_STEP = { auth: 4, letter: 2, review: 2, official: 2, plan: 2, minutes: 3, print: 2, propro: 3, slides: 2, survey: 3, notice: 1, consent: 3, character: 1, solar: 1, worksheet: 2, quiz: 2, teachable: 2, regread: 2, manyfiles: 2, directive: 3, 'event-plan': 3, 'lesson-plan': 3, rubric: 3, 'parent-faq': 3, handover: 3 };
 window.NoanPreview = {
   items: W, kinds: KINDS, ask: ASK, shotStep: SHOT_STEP,
   html: function (id) { return W[id] ? '<div class="pv k' + W[id][0] + '" aria-hidden="true">' + W[id][3] + '</div>' : ''; }

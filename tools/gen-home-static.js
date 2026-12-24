@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-/* tools/gen-home-static.js — 첫 화면(index.html)의 「자바스크립트 없이도 보이는 목록」을 data/tasks.json 으로 만든다.
+/* tools/gen-home-static.js — 첫 화면(work.html)의 「자바스크립트 없이도 보이는 목록」을 data/tasks.json 으로 만든다.
  *
  * 왜: 자바스크립트가 꺼져 있거나 아주 오래된 크롬이면 Alpine(찾기·찜 목록)이 돌지 않는다.
  *     그때도 안내서 25장을 펼쳐 읽고 부탁 글을 손으로 복사할 수 있게, 같은 내용을 평범한 HTML 로 넣어 둔다.
  *     카드마다 id 가 번호(#02)라서 QR 주소로 들어와도 그 카드 자리로 내려간다.
  *
- *   node tools/gen-home-static.js          index.html 의 표시 사이를 다시 쓴다
+ *   node tools/gen-home-static.js          work.html 의 표시 사이를 다시 쓴다
  *   node tools/gen-home-static.js --check  어긋났는지만 본다 (다르면 종료코드 1)
  *
- * `node tools/sync-data.js` 를 돌리면 이것도 같이 돈다. index.html 의 표시 사이는 손으로 고치지 마라.
+ * `node tools/sync-data.js` 를 돌리면 이것도 같이 돈다. work.html 의 표시 사이는 손으로 고치지 마라.
  */
 'use strict';
 const fs = require('fs');
@@ -44,15 +44,15 @@ function build(data) {
 
 function run(check) {
   const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/tasks.json'), 'utf8'));
-  const file = path.join(ROOT, 'index.html');
+  const file = path.join(ROOT, 'work.html');
   const html = fs.readFileSync(file, 'utf8');
   const a = html.indexOf(START), b = html.indexOf(END);
-  if (a === -1 || b === -1) { console.error('index.html 에 정적 목록 표시가 없습니다'); return 1; }
+  if (a === -1 || b === -1) { console.error('work.html 에 정적 목록 표시가 없습니다'); return 1; }
   const next = html.slice(0, a) + build(data) + html.slice(b + END.length);
-  if (next === html) { console.log('그대로  index.html (정적 목록)'); return 0; }
-  if (check) { console.error('어긋남  index.html 정적 목록 — `node tools/gen-home-static.js` 를 돌려라'); return 1; }
+  if (next === html) { console.log('그대로  work.html (정적 목록)'); return 0; }
+  if (check) { console.error('어긋남  work.html 정적 목록 — `node tools/gen-home-static.js` 를 돌려라'); return 1; }
   fs.writeFileSync(file, next);
-  console.log('생성    index.html 정적 목록  <-  data/tasks.json');
+  console.log('생성    work.html 정적 목록  <-  data/tasks.json');
   return 0;
 }
 

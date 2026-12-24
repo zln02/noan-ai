@@ -69,7 +69,7 @@ test('공개 작품은 동의 기준을 갖고, 실제 도구 링크는 파일�
 });
 
 test('안내서 검색 화면과 모든 정보 페이지가 공유 스타일을 사용한다', () => {
-  const home = read('index.html');
+  const home = read('work.html');
   /* 홈은 결과 그림으로 고르는 화면: 안내서마다 그림(items)이나 「막힐 때」 줄(ask)이 있어야 한다 */
   const box = {};
   new Function('window', read('guide/previews.js'))(box);
@@ -89,7 +89,7 @@ test('안내서 검색 화면과 모든 정보 페이지가 공유 스타일을 
 });
 
 test('포털의 내부 이동과 이미지 주소는 게시 파일에 연결된다', () => {
-  const pages = ['index.html', 'about/index.html', 'class/index.html',
+  const pages = ['index.html', 'work.html', 'about/index.html', 'class/index.html',
     'contest/index.html', 'library/index.html', 'library/rules.html',
     'library/approval.html', 'start/index.html', 'showcase/index.html',
     'training/index.html'];

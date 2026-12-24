@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>수업 도구 · 노안중 AI교육</title>
+<title>학교 프로그램 | 노안중 AI</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="선생님이 수업과 행사에 바로 쓰는 도구 모음. 설치도 가입도 없이 열면 바로 씁니다.">
 <link rel="icon" href="../assets/noan-ai-icon-32.png" sizes="32x32">
@@ -113,6 +113,13 @@
 #student-election .s-thumb{background:#0c1d42}
 #student-election .s-thumb img{height:80%;object-fit:cover}
 #student-election .s-thumb span{position:absolute;inset:auto 0 0;height:31%;display:flex;align-items:end;justify-content:center;padding-bottom:4%;background:linear-gradient(transparent,#0c1d42 38%);font-size:clamp(18px,1.55vw,24px);letter-spacing:-.04em;color:white;font-weight:800;line-height:1.15}
+/* 2026-12-23 새 모양: 만들기 쪽과 같은 결. 그림이 먼저, 테두리와 그림자는 없앰 */
+.s-top{padding:clamp(20px,3vw,40px) 0 0}.s-top h1{font-size:clamp(31px,3.7vw,44px);letter-spacing:-.045em;line-height:1.2;margin:0;color:#16233A}.s-top p{margin:6px 0 0;font-size:19px;color:#4F5D70}
+body.portal{background:#fff}.p-panel.s-list{background:none;border:0;box-shadow:none;padding:0;margin-top:20px}.s-grid{gap:44px 22px}
+.s-card,.s-card:hover{border:0;border-radius:0;box-shadow:none;transform:none;overflow:visible}.s-thumb,#student-election .s-thumb{border:0;border-radius:18px}.s-body{padding:14px 0 0}.s-card h3{font-size:22px;color:#16233A}.s-desc{font-size:16px;color:#4F5D70}
+.s-tags span{background:#F3F5F8;color:#16233A;font-size:14px;font-weight:700}.s-tags span.ev{background:#FFF1BF;color:#5E4300}.s-meta{background:none;padding:0;font-size:16px}.s-meta svg{color:#4F5D70}
+.s-open,.s-open:hover{box-shadow:none;background:#1568D2;border-radius:12px}.s-how{border:0;border-radius:12px;background:#F3F5F8}.s-how summary{font-size:16px}.s-how ol{font-size:16px}
+.p-panel.s-offline{background:#D8E9FD;border:0;box-shadow:none;border-radius:22px;margin-top:56px;padding:clamp(20px,2.8vw,36px)}.s-offline-status{border:0;font-size:16px}.s-filter{border:0;background:#F3F5F8}.s-filter button{font-size:16px;min-height:44px}.s-filter button[aria-pressed="true"]{color:#1558B8}
 </style>
 <link rel="stylesheet" href="../shared/app.css">
 <link rel="stylesheet" href="../shared/vendor/open-props/open-props.subset.css">
@@ -146,77 +153,14 @@
 
 <main id="main" class="p-wrap p-main">
 
-  <!-- 히어로: 연수 쪽과 같은 틀, 오른쪽은 도구 미리보기 그림 -->
-  <section class="p-hero s-hero" aria-labelledby="sHeroTitle">
-    <figure class="p-hero-visual s-hero-art" aria-hidden="true">
-      <svg viewBox="0 0 900 340" preserveAspectRatio="xMaxYMid slice">
-        <defs>
-          <linearGradient id="hSky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EEF5FF"/><stop offset="1" stop-color="#DCEAFF"/></linearGradient>
-          <radialGradient id="hQuiz" cx=".5" cy=".3" r=".9"><stop offset="0" stop-color="#7b5cf0"/><stop offset="1" stop-color="#2e1c86"/></radialGradient>
-          <linearGradient id="hSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset=".5" stop-color="#4dabf7"/><stop offset=".51" stop-color="#1c7ed6"/><stop offset="1" stop-color="#0b3d91"/></linearGradient>
-          <filter id="hSh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#1e3c78" flood-opacity=".18"/></filter>
-        </defs>
-        <rect width="900" height="340" fill="url(#hSky)"/>
-        <circle cx="780" cy="40" r="120" fill="#fff" opacity=".45"/><circle cx="470" cy="330" r="90" fill="#fff" opacity=".35"/>
-        <!-- 도형 카드 -->
-        <g filter="url(#hSh)" transform="translate(410 58) rotate(-6)">
-          <rect width="200" height="140" rx="14" fill="#fff"/>
-          <g stroke="#E3EDFB"><path d="M0 28H200M0 56H200M0 84H200M0 112H200M28 0V140M56 0V140M84 0V140M112 0V140M140 0V140M168 0V140"/></g>
-          <path d="M26 112 L70 34 L106 112Z" fill="#bfdbfe" stroke="#2563EB" stroke-width="3" stroke-linejoin="round"/>
-          <circle cx="150" cy="72" r="28" fill="#fde68a" stroke="#b45309" stroke-width="3"/>
-        </g>
-        <!-- 퀴즈 카드 -->
-        <g filter="url(#hSh)" transform="translate(560 120) rotate(4)">
-          <rect width="210" height="150" rx="14" fill="url(#hQuiz)"/>
-          <rect x="16" y="16" width="178" height="34" rx="9" fill="#fff"/><text x="105" y="39" font-size="15" font-weight="800" fill="#24184f" text-anchor="middle" font-family="system-ui,sans-serif">도전! 퀴즈쇼</text>
-          <rect x="16" y="62" width="85" height="32" rx="8" fill="#ff5c5c"/><rect x="109" y="62" width="85" height="32" rx="8" fill="#339af0"/>
-          <rect x="16" y="102" width="85" height="32" rx="8" fill="#ffc933"/><rect x="109" y="102" width="85" height="32" rx="8" fill="#20c997"/>
-        </g>
-        <!-- 독도 카드 -->
-        <g filter="url(#hSh)" transform="translate(700 28) rotate(-3)">
-          <rect width="170" height="120" rx="14" fill="url(#hSea)"/>
-          <path d="M36 62 C42 46 52 34 62 33 C70 32 73 46 77 62Z" fill="#1e3a8a"/><path d="M80 62 C86 50 94 40 104 38 C112 37 116 32 122 35 C128 42 130 52 132 62Z" fill="#1e40af"/>
-          <g transform="translate(40 76)"><rect width="26" height="34" rx="5" fill="#2fb36b"/><text x="13" y="22" font-size="11" font-weight="900" fill="#fff" text-anchor="middle" font-family="system-ui,sans-serif">초</text></g>
-          <g transform="translate(72 76)"><rect width="26" height="34" rx="5" fill="#f08c00"/><text x="13" y="22" font-size="11" font-weight="900" fill="#fff" text-anchor="middle" font-family="system-ui,sans-serif">남</text></g>
-          <g transform="translate(104 76)"><rect width="26" height="34" rx="5" fill="#1971c2"/><text x="13" y="22" font-size="11" font-weight="900" fill="#fff" text-anchor="middle" font-family="system-ui,sans-serif">중</text></g>
-        </g>
-        <!-- 반짝이 -->
-        <g fill="#1877E6" opacity=".55"><path d="M392 210 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4z"/><path d="M860 230 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/></g>
-      </svg>
-    </figure>
-
-    <div class="p-hero-copy">
-      <span class="p-hero-eyebrow">설치도, 가입도, 로그인도 없이</span>
-      <h1 id="sHeroTitle">열면 바로 쓰는 수업 도구</h1>
-      <p>주소를 열면 그 자리에서 쓰고, 인쇄하면 그대로 학습지가 됩니다.<br>수업은 물론 축제·독도의 날 부스에도 바로 쓰세요.</p>
-      <ul class="s-facts">
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>미리 저장하면 오프라인</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M10.5 18h3"/></svg>태블릿·전자칠판</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg>A4 인쇄</li>
-      </ul>
-    </div>
-  </section>
-
-  <section class="p-panel s-offline" aria-labelledby="offlineTitle">
-    <div>
-      <span class="s-offline-kicker">인터넷 없는 행사 준비</span>
-      <h2 id="offlineTitle">태블릿에 게임을 미리 저장하세요</h2>
-      <p>행사 전에 사용할 브라우저에서 홈 화면에 추가하고, 그 아이콘으로 다시 연 다음 아래 버튼을 누르세요. 퀴즈쇼·독도 기억력·독도 OX·독도 생물 합치기·도형 만들기와 필요한 그림·소리가 저장됩니다. 게임이 업데이트되면 인터넷에 연결해 이 버튼을 다시 눌러 주세요.</p>
-    </div>
-    <div class="s-offline-actions">
-      <button id="offlineDownload" type="button">오프라인 다운로드</button>
-      <a class="s-compat-link" href="compat.html">태블릿 호환성 확인</a>
-    </div>
-    <p class="s-offline-status" id="offlineStatus" role="status" aria-live="polite">홈 화면 아이콘으로 연 화면에서 저장 완료 메시지를 확인하고, 비행기 모드에서 다시 실행해 보세요. 갤럭시 탭의 삼성 인터넷과 Chrome은 각각 따로 저장됩니다.</p>
-    <p class="s-offline-small">게임 기록과 랭킹은 인터넷에 연결돼 있어도 각 태블릿(기기)에만 저장되고, 인터넷으로 보내지 않아요. 여러 대의 랭킹은 합쳐지지 않아요.</p>
-  </section>
+  <section class="s-top"><h1>학교 프로그램</h1><p>새로 만들지 않아도 돼요. 열면 바로 쓸 수 있어요.</p></section>
 
   <!-- 도구 목록 -->
   <section class="p-panel s-list" aria-labelledby="sListTitle">
     <div class="s-list-head">
       <div>
         <h2 id="sListTitle">지금 쓸 수 있는 도구<span id="sCount">7</span></h2>
-        <p>카드의 「열기」를 누르면 바로 시작합니다. 「선생님 사용법」에 관리 방법이 있어요.</p>
+        <p>「열기」를 누르면 바로 시작해요. 쓰는 방법은 「선생님 사용법」에 있어요.</p>
       </div>
       <div class="s-filter" role="group" aria-label="용도로 거르기">
         <button type="button" data-f="all" aria-pressed="true">전체</button>
@@ -432,6 +376,21 @@
     <p class="s-empty" id="sEmpty" hidden>이 용도의 도구는 아직 없어요.</p>
   </section>
 
+  <section class="p-panel s-offline" aria-labelledby="offlineTitle">
+    <div>
+      <span class="s-offline-kicker">인터넷 없는 행사 준비</span>
+      <h2 id="offlineTitle">태블릿에 게임을 미리 저장하세요</h2>
+      <p>행사 전에 사용할 브라우저에서 홈 화면에 추가하고, 그 아이콘으로 다시 연 다음 아래 버튼을 누르세요. 퀴즈쇼·독도 기억력·독도 OX·독도 생물 합치기·도형 만들기와 필요한 그림·소리가 저장됩니다. 게임이 업데이트되면 인터넷에 연결해 이 버튼을 다시 눌러 주세요.</p>
+    </div>
+    <div class="s-offline-actions">
+      <button id="offlineDownload" type="button">오프라인 다운로드</button>
+      <a class="s-compat-link" href="compat.html">태블릿 호환성 확인</a>
+    </div>
+    <p class="s-offline-status" id="offlineStatus" role="status" aria-live="polite">홈 화면 아이콘으로 연 화면에서 저장 완료 메시지를 확인하고, 비행기 모드에서 다시 실행해 보세요. 갤럭시 탭의 삼성 인터넷과 Chrome은 각각 따로 저장됩니다.</p>
+    <p class="s-offline-small">게임 기록과 랭킹은 인터넷에 연결돼 있어도 각 태블릿(기기)에만 저장되고, 인터넷으로 보내지 않아요. 여러 대의 랭킹은 합쳐지지 않아요.</p>
+  </section>
+
+
   <!-- 이렇게 써요 -->
   <section class="p-panel s-steps-panel" aria-labelledby="sStepsTitle">
     <div>
@@ -450,8 +409,7 @@
 <footer class="p-footer">
   <div class="p-wrap p-footer-grid">
     <img src="../assets/logo.png" alt="노안중학교" width="120" height="40">
-    <div><strong>AI교육 코디네이터 박진영</strong></div>
-    <p><a href="../index.html">업무별 안내서</a> · <a href="../class/index.html">수업</a> · <a href="../contest/index.html">대회</a> · <a href="../about/index.html">소개</a> · <a href="../library/rules.html">안전 규칙 한 장</a></p>
+    <p><a href="../index.html">만들기</a> · <a href="../class/index.html">수업</a> · <a href="../contest/index.html">대회</a> · <a href="../about/index.html">소개</a> · <a href="../library/rules.html">안전 규칙 한 장</a></p>
   </div>
 </footer>
 
