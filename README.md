@@ -42,19 +42,19 @@
 ## 고칠 점
 
 - [ ] **얼마나 쓰였는지 세지 않았습니다.** 교사 12명은 안내한 사람 수입니다. 실제로 쓴 사람 수와 줄어든 시간은 모릅니다. 이름 없이 횟수만 세는 기능이 먼저 필요합니다.
-- [ ] 작은 글씨가 자료실에 14곳 남아 있습니다. 메뉴에 있는 화면은 한 곳씩입니다. (12월 24일, 휴대전화 화면)
+- [ ] 업무 안내서의 결과 예시 그림 안에는 14px보다 작은 글씨가 남아 있습니다. (12월 24일)
 - [ ] 점검을 손으로 돌립니다. 올릴 때마다 저절로 돌게 해야 합니다.
 
 ## 고치는 방법
 
 저장소를 내려받아 `index.html`을 열면 됩니다. 설치할 것이 없습니다.
 
-글은 [`data/`](data/) 안의 JSON에 있습니다. 고친 뒤 아래를 실행합니다.
+무엇을 어느 파일에서 고치는지는 [이어받는 분께](docs/handover.md)에 표로 정리했습니다. 고친 뒤 아래를 실행합니다.
 
 ```bash
-node tools/sync-data.js            # 화면용 파일 다시 만들기
-node tools/sync-data.js --check    # 빠진 것이 없는지 확인
-node --test tools/test-portal.js   # 화면과 링크 시험 5개
+node tools/sync-data.js            # 업무 안내서 글을 고쳤을 때
+node tools/build.js                # 꼬리말, 옛 주소, 오프라인 목록 다시 만들기
+node --test tools/test-portal.js   # 화면과 링크 시험 8개
 ```
 
 ## 어디에 무엇이 있나
@@ -64,8 +64,10 @@ node --test tools/test-portal.js   # 화면과 링크 시험 5개
 | [`index.html`](index.html), [`make/`](make/) | 말 한 줄로 수업 자료 만들기. 12월부터 첫 화면 |
 | [`work.html`](work.html), [`guide/`](guide/) | 하려는 일별 안내서 |
 | [`sites.html`](sites.html) | 쓸 만한 다른 사이트 |
+| [`safe.html`](safe.html) | 학생에게 주기 전에 확인할 것 |
+| [`studio/`](studio/) | 선거, 독도, 퀴즈쇼 같은 학교 프로그램 |
 | [`training/`](training/) | 연수 자료 두 번 |
-| [`terms/`](terms/) | AI 낱말을 움직이는 그림으로 설명 |
+| [`terms/`](terms/) | AI가 움직이는 방법을 눌러 보며 배우기 |
 | [`docs/README_자세한기록.md`](docs/README_자세한기록.md) | 폴더 구조, 자료 흐름, 점검 도구, 모든 측정값 |
 
 코드와 글은 Claude와 함께 썼습니다. 무엇을 만들고 버릴지는 학교에서 직접 확인하고 제가 정했습니다. 수업 자료는 [교사 스튜디오](https://github.com/zln02/teacher-studio)로 만들었습니다.

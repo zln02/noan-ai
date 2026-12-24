@@ -3,125 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>학생 수업 · 노안중 AI교육</title>
+<title>새 주소로 옮겼어요 | 노안중 AI</title>
 <meta name="robots" content="noindex">
-<meta name="description" content="학생과 함께하는 AI 수업 예정 목록">
-<link rel="icon" href="../assets/noan-ai-icon-32.png">
-<link rel="stylesheet" href="../shared/tokens.css">
-<link rel="stylesheet" href="../shared/site.css">
-<link rel="stylesheet" href="../shared/portal.css">
-<link rel="stylesheet" href="../shared/portal-pages.css?v=20261021">
-<link rel="stylesheet" href="../shared/app.css">
-<link rel="stylesheet" href="../shared/vendor/open-props/open-props.subset.css">
-<link rel="stylesheet" href="../shared/premium.css">
-<link rel="stylesheet" href="../shared/readability.css">
-<link rel="manifest" href="../manifest.webmanifest">
-<meta name="theme-color" content="#1568D2">
-<script src="../shared/app.js"></script>
+<!-- tools/build.js 가 만든다. 보낼 곳은 그 파일의 MOVED 표에서 고친다. -->
+<script>
+(function () {
+  var table = {};
+  var hash = location.hash.slice(1);
+  var goal = "../studio/index.html";
+  for (var key in table) if (hash.indexOf(key) === 0) { goal = table[key]; break; }
+  location.replace(goal);
+})();
+</script>
+<meta http-equiv="refresh" content="1; url=../studio/index.html">
 </head>
-<body id="page-class" class="portal p-legacy page-class">
-<a class="skip" href="#main">본문으로</a>
-<header class="p-header">
-  <div class="p-wrap p-header-inner">
-    <a class="p-brand" href="../index.html" aria-label="노안중학교 AI교육 홈">
-      <img src="../assets/logo.png" alt="노안중학교" width="120" height="40">
-      <span class="p-brand-name">AI교육 포털</span>
-    </a>
-
-    <nav class="p-nav" aria-label="주요 메뉴">
-      <a href="../training/index.html">연수</a>
-      <a href="../studio/index.html">활용 사례</a>
-      <a href="../sites.html">추천 사이트</a>
-      <a href="../studio/index.html">수업 도구</a>
-      <a href="../attach.html#alt">막혔을 때</a>
-      <a class="p-nav-cta" href="https://ai.jne.kr/" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path></svg>
-        아이모두 바로가기
-      </a>
-    </nav>
-  </div>
-</header>
-<main id="main">
-
-<section class="section">
-  <div class="wrap">
-    <div class="card card-hero portal-page-hero">
-      <div>
-        <span class="badge mint">학생 수업</span>
-        <h1>학생과 함께할 AI 수업</h1>
-        <p class="lede">학교의 도구 사용 절차를 확인하며 수업 주제를 준비하고 있습니다. 아래 내용은 확정된 일정이 아닌 검토 중인 주제입니다.</p>
-        <div class="portal-action-row">
-          <a class="portal-action is-primary" href="../studio/index.html">지금 쓸 수 있는 수업 도구</a>
-          <a class="portal-action" href="../library/approval.html">도구 승인 현황</a>
-        </div>
-      </div>
-      <div class="portal-hero-note">
-        <b>수업 전에 확인합니다</b>
-        <ul><li>학교의 도구 도입 절차</li><li>학생 계정과 보호자 동의 여부</li><li>학생 자료와 작품 공개 범위</li></ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="wrap">
-    <h2 class="section-title">검토 중인 수업 주제</h2>
-    <div class="grid cols-4">
-      <div class="card tilt">
-        <svg class="ab-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.2 19 6v5.5c0 5-3 7.7-7 9.3-4-1.6-7-4.3-7-9.3V6z"/><path d="m9 12 2 2 4-4"/></svg>
-        <h3 class="card-title">AI 윤리</h3>
-        <p class="card-lede">AI가 틀릴 수 있다는 것부터. 만든 것에 이름을 붙이는 법, 남의 것을 쓰는 법.</p>
-        <span class="badge">학교 확인 후 진행</span>
-      </div>
-      <div class="card tilt">
-        <svg class="ab-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-8 8"/></svg>
-        <h3 class="card-title">티처블머신</h3>
-        <p class="card-lede">코딩 없이 이미지 분류 AI를 직접 만들어 봅니다. 브라우저에서 학습하고 로그인이 필요 없습니다.</p>
-        <span class="badge">학교 확인 후 진행</span>
-      </div>
-      <div class="card tilt">
-        <svg class="ab-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="8" height="6" rx="1.5"/><rect x="13" y="4" width="8" height="6" rx="1.5"/><rect x="8" y="14" width="8" height="6" rx="1.5"/><path d="M7 10v2h10v-2"/><path d="M12 12v2"/></svg>
-        <h3 class="card-title">엔트리</h3>
-        <p class="card-lede">블록코딩으로 AI 블록을 붙여 봅니다. 교육부 AI 수업 표준 도구입니다.</p>
-        <span class="badge">학교 확인 후 진행</span>
-      </div>
-      <div class="card tilt">
-        <svg class="ab-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M12 12 20 7.5"/><path d="M12 12v9"/><path d="M12 12 4 7.5"/></svg>
-        <h3 class="card-title">3D프린터 × AI 설계</h3>
-        <p class="card-lede">AI로 모형을 설계해 학교 3D 프린터로 출력합니다. 2학기 프로젝트 후보.</p>
-        <span class="badge">학교 확인 후 진행</span>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="wrap">
-    <div class="card warn">
-      <h2 class="card-title">학생이 쓰는 건 절차가 따로 있습니다</h2>
-      <p class="card-lede">중1은 만 13세인 경우가 있어 보호자 동의가 필요하고, 학교 차원의 도입 절차도 있습니다. 학생과 쓰기 전에 학교 개인정보 담당 선생님께 절차를 먼저 확인하세요.</p>
-      <p><a class="btn" href="../library/approval.html">도구 승인 현황 보기</a></p>
-    </div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="wrap">
-    <h2 class="section-title">학생 작품</h2>
-    <p class="muted">수업이 시작되면 학생 동의를 받은 작품만 골라 올립니다.</p>
-    <p><a class="btn" href="../studio/index.html">학생 작품 공간 보기</a></p>
-  </div>
-</section>
-
-</main>
-<footer class="p-footer">
-  <div class="p-wrap p-footer-grid">
-    <img src="../assets/logo.png" alt="노안중학교" width="120" height="40">
-    <div><strong>노안중학교 AI교육</strong> · 근거: 전남교육청 「AI 활용 가이드라인」</div>
-    <p><a href="../index.html">업무별 안내서</a> · <a href="../studio/index.html">수업 도구</a> · <a href="../class/index.html">수업</a> · <a href="../about/index.html">소개</a> · <a href="../library/rules.html">안전 규칙 한 장</a></p>
-  </div>
-</footer>
-<script src="../shared/icons.js"></script>
-<script src="../shared/site.js"></script>
+<body style="font:18px/1.7 system-ui,'Malgun Gothic',sans-serif;padding:48px 24px;color:#16233A">
+<p>새 주소로 옮겼어요. 저절로 열리지 않으면 눌러 주세요.</p>
+<p><a href="../studio/index.html" style="font-weight:700">새 쪽 열기</a></p>
 </body>
 </html>

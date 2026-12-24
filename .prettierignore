@@ -1,0 +1,10 @@
+data/*.js
+docs/
+make/code/
+make/demo/
+shared/vendor/
+shared/deck-stage.js
+studio/
+terms/anim/
+training/
+*.html
